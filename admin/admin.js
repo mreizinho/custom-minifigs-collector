@@ -1,5 +1,5 @@
-import { app, auth, administratorUid, completeGoogleSignInWithSms } from '../collector-auth.js?v=1';
-import { renderFerdiumSetup } from './ferdium.js?v=1';
+import { app, auth, administratorUid, completeGoogleSignInWithMfa } from '../collector-auth.js?v=2';
+import { renderFerdiumSetup } from './ferdium.js?v=2';
 import { browserLocalPersistence, GoogleAuthProvider, onAuthStateChanged, setPersistence, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, deleteDoc, doc, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
@@ -28,7 +28,7 @@ authButton.onclick=async()=>{
     try { await signInWithPopup(auth,provider); }
     catch(error){
       if(error.code!=='auth/multi-factor-auth-required')throw error;
-      await completeGoogleSignInWithSms(error);
+      await completeGoogleSignInWithMfa(error);
     }
   }catch(error){setStatus(authStatus,error.message,true)}
   finally{authButton.disabled=false}

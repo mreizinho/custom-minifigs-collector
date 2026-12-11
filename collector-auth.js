@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {
-  getAuth, getMultiFactorResolver, PhoneAuthProvider, PhoneMultiFactorGenerator, RecaptchaVerifier
+  getAuth, getMultiFactorResolver, PhoneAuthProvider, PhoneMultiFactorGenerator, RecaptchaVerifier, TotpMultiFactorGenerator
 } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 
 export const app = initializeApp({
@@ -14,7 +14,7 @@ export const app = initializeApp({
 export const auth = getAuth(app);
 export const administratorUid = 'rh8WrITlLTXrsDj5mbJHzA1D4Bk2';
 
-export async function sendSms(container, options) {
+async function sendSms(container, options) {
   const widget = document.createElement('div');
   container.append(widget);
   let verifier;
@@ -28,7 +28,14 @@ export async function sendSms(container, options) {
   }
 }
 
-export async function requestSignInCode(error, container) {
+export function getAuthenticatorChallenge(error) {
+  const resolver = getMultiFactorResolver(auth, error);
+  const factor = resolver.hints.find(hint => hint.factorId === TotpMultiFactorGenerator.FACTOR_ID);
+  if (!factor) return null;
+  return code => resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(factor.uid, code.trim()));
+}
+
+async function getLegacySmsChallenge(error, container) {
   const resolver = getMultiFactorResolver(auth, error);
   const multiFactorHint = resolver.hints.find(hint => hint.factorId === PhoneMultiFactorGenerator.FACTOR_ID);
   if (!multiFactorHint) throw new Error('This account has no SMS verification method.');
@@ -36,16 +43,17 @@ export async function requestSignInCode(error, container) {
   return code => resolver.resolveSignIn(assertion(code));
 }
 
-export function completeGoogleSignInWithSms(error) {
+export function completeGoogleSignInWithMfa(error) {
+  const authenticatorChallenge = getAuthenticatorChallenge(error);
   const dialog = document.createElement('dialog');
-  dialog.setAttribute('aria-labelledby', 'googleSmsTitle');
+  dialog.setAttribute('aria-labelledby', 'googleMfaTitle');
   dialog.innerHTML = `
-    <h2 id="googleSmsTitle">Verify your sign-in</h2>
+    <h2 id="googleMfaTitle">Verify your sign-in</h2>
     <form>
-      <label>SMS code <input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+      <label>${authenticatorChallenge ? 'Authenticator code' : 'SMS code'} <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
       <button type="submit" disabled>Verify</button>
       <button type="button">Cancel</button>
-      <p role="status">Sending a verification code…</p>
+      <p role="status"></p>
     </form>
     <div data-recaptcha></div>`;
   const form = dialog.querySelector('form');
@@ -61,11 +69,15 @@ export function completeGoogleSignInWithSms(error) {
       dialog.remove();
       reject(new Error('Verification cancelled.'));
     };
-    requestSignInCode(error, dialog.querySelector('[data-recaptcha]')).then(complete => {
+    if (!authenticatorChallenge) status.textContent = 'Sending a verification code…';
+    const challenge = authenticatorChallenge || getLegacySmsChallenge(error, dialog.querySelector('[data-recaptcha]'));
+    Promise.resolve(challenge).then(complete => {
       working = false;
       verify.disabled = false;
       form.elements.code.focus();
-      status.textContent = 'Enter the code sent to your mobile number.';
+      status.textContent = authenticatorChallenge
+        ? 'Enter the current code from your authenticator app.'
+        : 'Enter the code sent to your mobile number.';
       form.onsubmit = async event => {
         event.preventDefault();
         if (working) return;

@@ -1,4 +1,4 @@
-import { app, auth, completeGoogleSignInWithSms } from './collector-auth.js?v=1';
+import { app, auth, completeGoogleSignInWithMfa } from './collector-auth.js?v=2';
 import {
   browserLocalPersistence,
   getRedirectResult,
@@ -354,7 +354,7 @@ function installSettingsUi() {
           rememberGoogleCredential(await signInWithPopup(auth, provider));
         } catch (error) {
           if (error.code !== 'auth/multi-factor-auth-required') throw error;
-          rememberGoogleCredential(await completeGoogleSignInWithSms(error));
+          rememberGoogleCredential(await completeGoogleSignInWithMfa(error));
         }
       }
     } catch (error) {
@@ -725,10 +725,10 @@ setPersistence(auth, browserLocalPersistence)
       if (error.code === 'auth/multi-factor-auth-required') {
         try {
           promptOnNextUserConnection = true;
-          rememberGoogleCredential(await completeGoogleSignInWithSms(error));
-        } catch (smsError) {
+          rememberGoogleCredential(await completeGoogleSignInWithMfa(error));
+        } catch (verificationError) {
           promptOnNextUserConnection = false;
-          status(`Sign-in failed: ${smsError.message}`, true);
+          status(`Sign-in failed: ${verificationError.message}`, true);
         }
       } else {
         status(`Sign-in failed: ${error.message}`, true);

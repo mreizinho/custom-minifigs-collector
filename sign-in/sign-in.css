@@ -21,4 +21,4 @@ button:disabled { opacity: .65; cursor: wait; }
 .restart { background: white; border-color: #aaa9a1; }
 :focus-visible { outline: 2px solid #173b93; outline-offset: 3px; }
 [role="status"] { margin: 0; }
-[role="status"]:empty, [data-recaptcha]:empty { display: none; }
+[role="status"]:empty { display: none; }

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261211-01">
+  <link rel="stylesheet" href="admin.css?v=20261211-02">
   <link rel="stylesheet" href="../date-time-picker.css?v=20260910-12">
 </head>
 <body>
@@ -20,15 +20,17 @@
       <section class="editor ferdium-editor">
         <div>
           <h2>Ferdium sign-in</h2>
-          <p>Set a separate CM Collector password and verify your mobile number. Then use <a href="/sign-in">the sign-in page</a> in Ferdium.</p>
+          <p>Set a separate CM Collector password and pair your authenticator app. Then use <a href="/sign-in">the sign-in page</a> in Ferdium.</p>
         </div>
         <div>
           <form id="ferdiumSetup" hidden>
             <label>Password<input name="password" type="password" autocomplete="new-password" required></label>
-            <label>Mobile number with country code<input name="phone" type="tel" autocomplete="tel" required></label>
-            <label hidden>SMS code<input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
+            <div class="ferdium-key" hidden>
+              <p>In your authenticator app, add a time-based account named CM Collector and enter this setup key.</p>
+              <code id="ferdiumSetupKey"></code>
+            </div>
+            <label hidden>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
             <button type="submit">Enable Ferdium sign-in</button>
-            <div data-recaptcha></div>
           </form>
           <p id="ferdiumSetupStatus" role="status" aria-live="polite"></p>
         </div>
@@ -51,7 +53,7 @@
     </div>
   </main>
   <script src="../date-time-format.js?v=20260908-15"></script>
-  <script type="module" src="admin.js?v=20261211-01"></script>
+  <script type="module" src="admin.js?v=20261211-02"></script>
   <script type="module" src="../date-time-picker.js?v=20260918-1"></script>
 </body>
 </html>

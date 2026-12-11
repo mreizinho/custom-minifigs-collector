@@ -1,4 +1,4 @@
-import { auth, administratorUid, requestSignInCode } from '../collector-auth.js?v=1';
+import { auth, administratorUid, getAuthenticatorChallenge } from '../collector-auth.js?v=2';
 import {
   browserLocalPersistence, setPersistence, signInWithEmailAndPassword
 } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
@@ -43,13 +43,14 @@ form.addEventListener('submit', async event => {
       return;
     }
     const stopPasswordOnlySignIn = auth.beforeAuthStateChanged(user => {
-      if (user) throw new Error('SMS verification is required.');
+      if (user) throw new Error('Authenticator verification is required.');
     });
     try {
       await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
     } catch (error) {
       if (error.code !== 'auth/multi-factor-auth-required') throw error;
-      const complete = await requestSignInCode(error, form.querySelector('[data-recaptcha]'));
+      const complete = getAuthenticatorChallenge(error);
+      if (!complete) throw new Error('Set up an authenticator app in the CM Collector Admin Console first.');
       verifyCode = async value => {
         const stopOtherAccounts = auth.beforeAuthStateChanged(user => {
           if (user && user.uid !== administratorUid) throw new Error('Ferdium sign-in is restricted to the administrator account.');
@@ -62,7 +63,7 @@ form.addEventListener('submit', async event => {
       };
       password.value = '';
       showCode(true);
-      status.textContent = 'Enter the verification code sent to your mobile number.';
+      status.textContent = 'Enter the current code from your authenticator app.';
       code.focus();
     } finally {
       stopPasswordOnlySignIn();
@@ -70,9 +71,9 @@ form.addEventListener('submit', async event => {
   } catch (error) {
     status.textContent = ({
       'auth/invalid-credential': 'Check your email and CM Collector password.',
-      'auth/login-blocked': 'Use the administrator account with SMS verification enabled.',
-      'auth/invalid-verification-code': 'Check the SMS code and try again.',
-      'auth/code-expired': 'The code expired. Choose Start over to request a new one.'
+      'auth/login-blocked': 'Use the administrator account with an authenticator app enabled.',
+      'auth/invalid-verification-code': 'Check the current code in your authenticator app and try again.',
+      'auth/code-expired': 'Use the next code shown in your authenticator app.'
     })[error.code] || error.message;
   } finally {
     submit.disabled = false;
