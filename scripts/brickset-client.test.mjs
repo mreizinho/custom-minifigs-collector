@@ -107,7 +107,7 @@ test('Brickset account sync keeps an existing cloud value and uploads a pending 
     window:{addEventListener:(name,fn)=>callbacks.set(name,fn),dispatchEvent:event=>events.push(event)}
   };
   const start=firebaseCode.indexOf('// Brickset defaults sync independently');
-  const end=firebaseCode.indexOf('\nconst completeRedirectSignInWithSms =',start);
+  const end=firebaseCode.indexOf('\ninstallSettingsUi();',start);
   vm.runInNewContext(firebaseCode.slice(start,end),context);
   connect(context.auth.currentUser);
   notify({metadata:{fromCache:false,hasPendingWrites:false},data:()=>({bricksetDefaultTags:[]})});

@@ -28,6 +28,8 @@ const productionFiles = [
   'demo-catalogue.js',
   'assets/demo',
   'firebase-sync.js',
+  'collector-auth.js',
+  'sign-in',
   'release-calendar.js',
   'OneSignalSDKWorker.js',
   'mobile-tag-behavior.js',
@@ -76,7 +78,4 @@ for (const platform of ['mobile', 'desktop']) {
   }
   await writeFile(path.join(directory, 'index.html'), html);
 }
-const signInDirectory = path.join(outputDirectory, 'sign-in');
-await mkdir(signInDirectory, { recursive: true });
-await writeFile(path.join(signInDirectory, 'index.html'), appHtml.replace('<head>', '<head>\n  <base href="/">'));
 console.log(`Static production site created at ${outputDirectory}`);

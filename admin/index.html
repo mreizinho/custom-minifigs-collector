@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20260918-1">
+  <link rel="stylesheet" href="admin.css?v=20261211-01">
   <link rel="stylesheet" href="../date-time-picker.css?v=20260910-12">
 </head>
 <body>
@@ -17,6 +17,22 @@
   <main>
     <section id="accessPanel" class="access-panel"><h1>Premium administration</h1><p>Sign in with the authorised administrator account.</p><p id="authStatus" role="status" aria-live="polite"></p></section>
     <div id="adminWorkspace" hidden>
+      <section class="editor ferdium-editor">
+        <div>
+          <h2>Ferdium sign-in</h2>
+          <p>Set a separate CM Collector password and verify your mobile number. Then use <a href="/sign-in">the sign-in page</a> in Ferdium.</p>
+        </div>
+        <div>
+          <form id="ferdiumSetup" hidden>
+            <label>Password<input name="password" type="password" autocomplete="new-password" required></label>
+            <label>Mobile number with country code<input name="phone" type="tel" autocomplete="tel" required></label>
+            <label hidden>SMS code<input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
+            <button type="submit">Enable Ferdium sign-in</button>
+            <div data-recaptcha></div>
+          </form>
+          <p id="ferdiumSetupStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
       <section class="summary"><article><span>Premium users</span><strong id="premiumCount">0</strong></article><article><span>Active</span><strong id="activeCount">0</strong></article><article><span>Suspended or revoked</span><strong id="inactiveCount">0</strong></article></section>
       <section class="editor">
         <div><h2>Maintain premium access</h2><p>Customers must sign in once before their email can be granted access.</p></div>
@@ -35,7 +51,7 @@
     </div>
   </main>
   <script src="../date-time-format.js?v=20260908-15"></script>
-  <script type="module" src="admin.js?v=20261109-41"></script>
+  <script type="module" src="admin.js?v=20261211-01"></script>
   <script type="module" src="../date-time-picker.js?v=20260918-1"></script>
 </body>
 </html>
