@@ -56,15 +56,30 @@ main {
 .admin-brand-accent { color: var(--accent); }
 
 .admin-topbar #authButton {
+  --auth-button-background: #282925;
+  --auth-button-border: #4c4e48;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 40px;
   padding: 6px 12px;
-  border: 1px solid #ffffff55;
-  background: transparent;
-  color: inherit;
+  border: 1px solid var(--auth-button-border);
+  background: var(--auth-button-background);
+  color: #f4f5f0;
   white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .admin-topbar #authButton {
+    transition: color .16s ease, border-color .16s ease, background-color .16s ease, opacity .16s ease, transform .16s ease, box-shadow .16s ease;
+  }
+  .admin-topbar #authButton:hover:enabled {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--auth-button-border));
+    background: color-mix(in srgb, var(--accent) 9%, var(--auth-button-background));
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .admin-topbar #authButton:active:enabled { opacity: .72; transform: scale(.96); }
 }
 
 @media (min-width: 601px) {
