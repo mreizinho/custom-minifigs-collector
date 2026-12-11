@@ -896,6 +896,15 @@ setPersistence(auth, browserLocalPersistence)
         status(`Sign-in failed: ${error.message}`, true);
       }
     }
+    if (/^\/sign-in\/?$/.test(location.pathname) && !document.querySelector('#settingsDialog')?.open) {
+      renderAccount(auth.currentUser);
+      const passwordAccess = document.querySelector('#collectorPasswordAccess');
+      if (passwordAccess && !passwordAccess.hidden) {
+        passwordAccess.open = true;
+        document.querySelector('#settingsToggle')?.click();
+        passwordAccess.querySelector(auth.currentUser ? '[name="password"]' : '[name="email"]').focus();
+      }
+    }
     onAuthStateChanged(auth, user => connectUser(user).catch(error => status(`Sync failed: ${error.message}`, true)));
   })
   .catch(error => status(`Sign-in persistence failed: ${error.message}`, true));
