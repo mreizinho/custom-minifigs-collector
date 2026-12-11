@@ -21,7 +21,7 @@ function editGlobalRelease(release){clearGlobalRelease();$('#globalReleaseId').v
 function renderGlobalReleases(){const container=$('#globalReleaseList');container.replaceChildren(...globalReleases.map(release=>{const item=document.createElement('article');item.className='global-release-item';const time=document.createElement('time');time.textContent=displayDate(release.startsAt);const copy=document.createElement('div'),title=document.createElement('h3'),site=document.createElement('small');title.textContent=release.name;site.textContent=release.siteName||release.siteUrl||'No website';copy.append(title,site);const actions=document.createElement('div');actions.className='global-release-item-actions';const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.onclick=()=>editGlobalRelease(release);const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';remove.onclick=async()=>{if(!confirm(`Delete “${release.name}”?`))return;await deleteDoc(doc(db,'releaseEvents',release.id));await loadData()};actions.append(edit,remove);item.append(time,copy,actions);return item}));$('#emptyGlobalReleases').hidden=globalReleases.length>0}
 async function loadData(){const [entitlements,audit,releases]=await Promise.all([getDocs(query(collection(db,'premiumEntitlements'),orderBy('updatedAt','desc'))),getDocs(query(collection(db,'premiumAuditLog'),orderBy('createdAt','desc'),limit(100))),getDocs(query(collection(db,'releaseEvents'),orderBy('startsAt','asc')))]);users=entitlements.docs.map(item=>({uid:item.id,...item.data()}));globalReleases=releases.docs.map(item=>({id:item.id,...item.data()}));renderUsers();renderAudit(audit.docs.map(item=>({id:item.id,...item.data()})));renderGlobalReleases()}
 async function authorize(user) {
-  authButton.textContent = 'Sign out';
+  $('#authButtonLabel').textContent = 'Sign out';
   workspace.hidden = true;
   accessPanel.hidden = false;
   setStatus(authStatus, 'Checking administrator access…');
@@ -58,5 +58,5 @@ $('#globalReleaseForm').onsubmit=async event=>{event.preventDefault();const butt
 $('#cancelGlobalRelease').onclick=clearGlobalRelease;$('#userSearch').oninput=renderUsers;$('#refreshData').onclick=()=>loadData().catch(error=>setStatus(authStatus,error.message,true));clearGlobalRelease();
 await setPersistence(auth,browserLocalPersistence);onAuthStateChanged(auth,user=>{
   renderFerdiumSetup(null);
-  if(user)authorize(user);else{authButton.textContent='Sign in';workspace.hidden=true;accessPanel.hidden=false;setStatus(authStatus,'Sign in with the administrator Google account.')}
+  if(user)authorize(user);else{$('#authButtonLabel').textContent='Sign in';workspace.hidden=true;accessPanel.hidden=false;setStatus(authStatus,'Sign in with the administrator Google account.')}
 });

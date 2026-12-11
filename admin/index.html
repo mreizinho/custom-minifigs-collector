@@ -4,18 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Premium Backoffice · Custom Minifigs Collector</title>
+  <title>Admin Console · Custom Minifigs Collector</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261211-02">
+  <link rel="stylesheet" href="admin.css?v=20261211-03">
   <link rel="stylesheet" href="../date-time-picker.css?v=20260910-12">
 </head>
 <body>
-  <header><a href="../" aria-label="Back to Custom Minifigs Collector">Custom Minifigs <span>Collector</span></a><div><strong>Premium backoffice</strong><button id="authButton" type="button">Sign in</button></div></header>
+  <header class="admin-topbar">
+    <div class="admin-brand">
+      <a href="/" aria-label="Back to Custom Minifigs Collector">
+        <img src="/lego-head.svg?v=8#filled" width="28" height="28" alt="">
+        <span class="admin-wordmark">Custom Minifigs <span>Collector</span></span>
+      </a>
+      <span class="admin-badge">Admin Console</span>
+    </div>
+    <button id="authButton" type="button">
+      <span class="material-symbols-rounded" aria-hidden="true">person</span>
+      <span id="authButtonLabel">Sign in</span>
+    </button>
+  </header>
   <main>
-    <section id="accessPanel" class="access-panel"><h1>Premium administration</h1><p>Sign in with the authorised administrator account.</p><p id="authStatus" role="status" aria-live="polite"></p></section>
+    <section id="accessPanel" class="access-panel"><h1>Admin Console</h1><p id="authStatus" role="status" aria-live="polite">Sign in with the administrator Google account.</p></section>
     <div id="adminWorkspace" hidden>
       <section class="editor ferdium-editor">
         <div>
@@ -53,7 +65,7 @@
     </div>
   </main>
   <script src="../date-time-format.js?v=20260908-15"></script>
-  <script type="module" src="admin.js?v=20261211-03"></script>
+  <script type="module" src="admin.js?v=20261211-04"></script>
   <script type="module" src="../date-time-picker.js?v=20260918-1"></script>
 </body>
 </html>
