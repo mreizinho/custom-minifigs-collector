@@ -29,6 +29,8 @@ const productionFiles = [
   'assets/demo',
   'firebase-sync.js',
   'collector-auth.js',
+  'wishlist-bricklink.html',
+  'wishlist-bricklink.js',
   'ferdium-access.js',
   'sign-in',
   'release-calendar.js',
