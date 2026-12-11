@@ -17,7 +17,7 @@ html { scrollbar-gutter: stable; }
 
 html.desktop-scrollbars {
   --desktop-gutter-line: #474842;
-  background: linear-gradient(#171814 var(--desktop-topbar-height, 60px), #f2f2ef var(--desktop-topbar-height, 60px));
+  background: #f2f2ef linear-gradient(#171814, #171814) top / 100% var(--desktop-topbar-height, 60px) no-repeat;
 }
 
 main {
