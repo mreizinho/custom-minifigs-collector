@@ -1,11 +1,19 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
 import {
   browserLocalPersistence,
+  EmailAuthProvider,
+  getMultiFactorResolver,
   getRedirectResult,
   getAuth,
   GoogleAuthProvider,
+  linkWithCredential,
+  multiFactor,
   onAuthStateChanged,
+  PhoneAuthProvider,
+  PhoneMultiFactorGenerator,
+  RecaptchaVerifier,
   setPersistence,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut
@@ -106,7 +114,7 @@ function cachedGoogleAccessToken() {
 
 function announceGoogleAuth(user, accessToken = '', premium = currentUserPremium) {
   window.collectorGetIdToken = async () => {
-    if (!auth.currentUser) throw new Error('Sign in with Google first.');
+    if (!auth.currentUser) throw new Error('Sign in to CM Collector first.');
     return auth.currentUser.getIdToken();
   };
   window.collectorFirebaseAuthenticatedUser = user?.uid || '';
@@ -231,6 +239,26 @@ function renderAccount(user, premium = currentUserPremium) {
   button.innerHTML = `<span class="material-symbols-rounded">${user ? 'logout' : 'login'}</span>${user ? 'Sign out' : 'Sign in'}`;
   button.setAttribute('aria-pressed', String(Boolean(user)));
   document.querySelectorAll('[data-firebase-required]').forEach(control => { control.disabled = !user || !premium; });
+  const passwordAccess = document.querySelector('#collectorPasswordAccess');
+  if (passwordAccess) {
+    passwordAccess.hidden = Boolean(user && (
+      user.email !== 'mreizinho@gmail.com' || !user.emailVerified ||
+      !user.providerData.some(provider => provider.providerId === 'google.com') ||
+      user.providerData.some(provider => provider.providerId === 'password')
+    ));
+    passwordAccess.querySelector('summary').textContent = user ? 'Set up Ferdium sign-in' : 'Sign in with a CM Collector password';
+    const form = passwordAccess.querySelector('form');
+    if (form.dataset.account !== (user?.uid || '')) {
+      form.reset();
+      form.dataset.account = user?.uid || '';
+      passwordAccess.open = false;
+    }
+    form.elements.email.defaultValue = user?.email || '';
+    form.elements.email.readOnly = Boolean(user);
+    form.elements.password.autocomplete = user ? 'new-password' : 'current-password';
+    form.elements.phone.closest('label').hidden = !user;
+    form.querySelector('button').textContent = user ? 'Set password' : 'Sign in';
+  }
   status(user ? `Signed in as ${user.email || 'Google user'}.` : 'Demo mode. Sign in with Google to find or create your personal collection spreadsheet.');
 }
 
@@ -277,6 +305,125 @@ function chooseInitialSyncDirection(hasRemoteSettings) {
   });
 }
 
+function installPasswordAccess(section) {
+  const form = section.querySelector('#collectorPasswordAccess form');
+  const details = form.closest('details');
+  const button = form.querySelector('[type="submit"]');
+  const reset = form.querySelector('[type="reset"]');
+  const codeField = form.elements.code.closest('label');
+  const feedback = form.querySelector('[role="status"]');
+  let challenge;
+
+  form.addEventListener('reset', () => {
+    challenge = undefined;
+    codeField.hidden = true;
+    form.elements.code.required = false;
+    form.elements.email.disabled = false;
+    form.elements.password.disabled = false;
+    form.elements.phone.disabled = false;
+    feedback.textContent = '';
+  });
+
+  async function sendCode(options, complete) {
+    const verifier = new RecaptchaVerifier(auth, form.querySelector('[data-recaptcha]'), { size: 'invisible' });
+    try {
+      const verificationId = await new PhoneAuthProvider(auth).verifyPhoneNumber(options, verifier);
+      challenge = code => complete(PhoneMultiFactorGenerator.assertion(PhoneAuthProvider.credential(verificationId, code)));
+      codeField.hidden = false;
+      form.elements.code.required = true;
+      form.elements.email.disabled = true;
+      form.elements.password.disabled = true;
+      form.elements.phone.disabled = true;
+      feedback.textContent = 'Enter the verification code sent by SMS.';
+      form.elements.code.focus();
+    } finally {
+      verifier.clear();
+    }
+  }
+
+  async function completeSignInWithSms(error) {
+    const resolver = getMultiFactorResolver(auth, error);
+    const multiFactorHint = resolver.hints.find(hint => hint.factorId === PhoneMultiFactorGenerator.FACTOR_ID);
+    if (!multiFactorHint) throw new Error('This account has no SMS factor enrolled for CM Collector.');
+    details.open = true;
+    await sendCode({ multiFactorHint, session: resolver.session }, async assertion => {
+      promptOnNextUserConnection = true;
+      const result = await resolver.resolveSignIn(assertion);
+      rememberGoogleCredential(result);
+    });
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (authActionPending) return;
+    authActionPending = true;
+    button.disabled = true;
+    reset.disabled = true;
+    try {
+      if (challenge) {
+        await challenge(form.elements.code.value.trim());
+        form.reset();
+      } else if (auth.currentUser) {
+        const user = auth.currentUser;
+        const factors = multiFactor(user);
+        const credential = EmailAuthProvider.credential(user.email, form.elements.password.value);
+        if (factors.enrolledFactors.some(factor => factor.factorId === PhoneMultiFactorGenerator.FACTOR_ID)) {
+          await linkWithCredential(user, credential);
+          form.reset();
+          renderAccount(user);
+          feedback.textContent = 'Ferdium sign-in is ready.';
+          status('Ferdium sign-in is ready.');
+        } else {
+          const phoneNumber = form.elements.phone.value.trim();
+          if (!/^\+[1-9]\d{6,14}$/.test(phoneNumber)) {
+            feedback.textContent = 'Enter your mobile number with its country code, such as +351.';
+            return;
+          }
+          await sendCode({ phoneNumber, session: await factors.getSession() }, async assertion => {
+            if (auth.currentUser?.uid !== user.uid) throw new Error('Sign in again before setting a password.');
+            await factors.enroll(assertion, 'Ferdium SMS');
+            form.reset();
+            await linkWithCredential(user, credential);
+            renderAccount(user);
+            status('Ferdium sign-in is ready.');
+          });
+        }
+      } else {
+        promptOnNextUserConnection = true;
+        try {
+          await signInWithEmailAndPassword(auth, form.elements.email.value, form.elements.password.value);
+          form.reset();
+        } catch (error) {
+          if (error.code !== 'auth/multi-factor-auth-required') throw error;
+          await completeSignInWithSms(error);
+        }
+      }
+    } catch (error) {
+      promptOnNextUserConnection = false;
+      feedback.textContent = ({
+        'auth/operation-not-allowed': 'Enable email/password sign-in and SMS MFA in the Firebase project before trying again.',
+        'auth/requires-recent-login': 'Sign out and sign in with Google again in your regular browser before completing setup.',
+        'auth/invalid-credential': 'Check your CM Collector password and try again.',
+        'auth/invalid-verification-code': 'Check the SMS code and try again.'
+      })[error.code] || error.message;
+    } finally {
+      authActionPending = false;
+      button.disabled = false;
+      reset.disabled = false;
+    }
+  });
+  return completeSignInWithSms;
+}
+
+function rememberGoogleCredential(result) {
+  const accessToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
+  if (!accessToken) return;
+  pendingGoogleAccessToken = accessToken;
+  if (currentUser?.uid === result.user.uid && currentUserPremium) {
+    announceGoogleAuth(result.user, accessToken, true);
+  }
+}
+
 function installSettingsUi() {
   const pickerButton = document.querySelector('#chooseSpreadsheet');
   const spreadsheetField = document.querySelector('.settings-spreadsheet-field');
@@ -308,8 +455,23 @@ function installSettingsUi() {
       <button type="button" id="firebaseUpload" data-firebase-required><span class="material-symbols-rounded">save</span>Save</button>
       <button type="button" id="firebaseDownload" data-firebase-required><span class="material-symbols-rounded">folder_open</span>Load</button>
     </div>
+    <details id="collectorPasswordAccess">
+      <summary>Sign in with a CM Collector password</summary>
+      <form>
+        <p>Use a separate password for CM Collector. Set it up while signed in with Google in your regular browser.</p>
+        <div><label>Email <input name="email" type="email" autocomplete="username" required></label></div>
+        <div><label>CM Collector password <input name="password" type="password" required></label></div>
+        <div><label hidden>Mobile number with country code <input name="phone" type="tel" autocomplete="tel"></label></div>
+        <div><label hidden>SMS code <input name="code" inputmode="numeric" autocomplete="one-time-code"></label></div>
+        <div data-recaptcha></div>
+        <button type="submit">Sign in</button>
+        <button type="reset">Start over</button>
+        <p role="status" aria-live="polite"></p>
+      </form>
+    </details>
     <p class="settings-save-warning"><span class="material-symbols-rounded" aria-hidden="true">warning</span><span><strong>Important:</strong> After adding or deleting custom tags, choose Save to back up those changes to your Google Account.</span></p>
     <p id="firebaseStatus" class="settings-status" role="status" aria-live="polite"></p>`;
+  const completeSignInWithSms = installPasswordAccess(section);
   if (pickerButton) section.querySelector('.google-settings-heading')?.append(pickerButton);
   const spreadsheetInput = spreadsheetSection?.querySelector('#spreadsheetUrl');
   if (spreadsheetInput) section.append(spreadsheetInput);
@@ -353,13 +515,11 @@ function installSettingsUi() {
           await signInWithRedirect(auth, provider);
           return;
         }
-        const result = await signInWithPopup(auth, provider);
-        pendingGoogleAccessToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken || '';
-        // onAuthStateChanged may finish before the popup promise resolves. Do not
-        // overwrite that completed connection with a temporary signed-out event;
-        // only publish here when connectUser has already granted app access.
-        if (currentUser?.uid === result.user.uid && currentUserPremium) {
-          announceGoogleAuth(result.user, pendingGoogleAccessToken, true);
+        try {
+          rememberGoogleCredential(await signInWithPopup(auth, provider));
+        } catch (error) {
+          if (error.code !== 'auth/multi-factor-auth-required') throw error;
+          await completeSignInWithSms(error);
         }
       }
     } catch (error) {
@@ -435,6 +595,7 @@ function installSettingsUi() {
   });
   renderAccount(auth.currentUser);
   if (auth.currentUser) announceGoogleAuth(auth.currentUser, '', false);
+  return completeSignInWithSms;
 }
 
 function settingsFromRemoteData(data = {}) {
@@ -713,23 +874,27 @@ onAuthStateChanged(auth, user => {
   }, error => console.warn('Brickset default tags subscription failed.', error));
 });
 
-installSettingsUi();
+const completeRedirectSignInWithSms = installSettingsUi();
 setPersistence(auth, browserLocalPersistence)
   .then(async () => {
     if (sessionStorage.getItem(REDIRECT_SIGN_IN_KEY) === '1') promptOnNextUserConnection = true;
     try {
       const result = await getRedirectResult(auth);
-      if (result) {
-        pendingGoogleAccessToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken || '';
-        if (currentUser?.uid === result.user.uid && currentUserPremium) {
-          announceGoogleAuth(result.user, pendingGoogleAccessToken, true);
-        }
-      }
+      if (result) rememberGoogleCredential(result);
       sessionStorage.removeItem(REDIRECT_SIGN_IN_KEY);
     } catch (error) {
       promptOnNextUserConnection = false;
       sessionStorage.removeItem(REDIRECT_SIGN_IN_KEY);
-      status(`Sign-in failed: ${error.message}`, true);
+      if (error.code === 'auth/multi-factor-auth-required' && completeRedirectSignInWithSms) {
+        if (!document.querySelector('#settingsDialog')?.open) document.querySelector('#settingsToggle')?.click();
+        try {
+          await completeRedirectSignInWithSms(error);
+        } catch (smsError) {
+          status(`Sign-in failed: ${smsError.message}`, true);
+        }
+      } else {
+        status(`Sign-in failed: ${error.message}`, true);
+      }
     }
     onAuthStateChanged(auth, user => connectUser(user).catch(error => status(`Sync failed: ${error.message}`, true)));
   })
