@@ -1,101 +1,65 @@
 import { auth, administratorUid } from '../collector-auth.js?v=2';
+import { getFerdiumUsername, ownerEmail, saveFerdiumUsername, usernamePattern } from '../ferdium-access.js?v=2';
 import {
-  EmailAuthProvider, linkWithCredential, multiFactor, TotpMultiFactorGenerator, validatePassword
+  EmailAuthProvider, linkWithCredential, updatePassword, validatePassword
 } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 
 const form = document.querySelector('#ferdiumSetup');
 const status = document.querySelector('#ferdiumSetupStatus');
-const { password, code } = form.elements;
-const setupKey = form.querySelector('#ferdiumSetupKey');
+const { username, password } = form.elements;
 const button = form.querySelector('button');
-let pending;
 
-function showCode(show) {
-  code.closest('label').hidden = !show;
-  code.required = show;
-  password.disabled = show;
-  setupKey.closest('div').hidden = !show;
-  if (!show) setupKey.textContent = '';
-  button.textContent = show ? 'Verify and enable' : 'Enable Ferdium sign-in';
+function hasPassword(user) {
+  return user.providerData.some(provider => provider.providerId === 'password');
 }
 
 export async function renderFerdiumSetup(user) {
   form.reset();
-  pending = undefined;
-  showCode(false);
   form.hidden = true;
   status.textContent = '';
-  if (user?.uid !== administratorUid) return;
-  const token = await user.getIdTokenResult();
-  if (auth.currentUser?.uid !== user.uid) return;
-  const hasAuthenticator = multiFactor(user).enrolledFactors.some(factor => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID);
-  const hasPassword = user.providerData.some(provider => provider.providerId === 'password');
-  if (hasAuthenticator && hasPassword) {
-    status.textContent = 'Ferdium sign-in is enabled.';
-    return;
-  }
-  if (token.signInProvider !== 'google.com' || !user.emailVerified) {
-    status.textContent = 'Sign in with the verified administrator Google account to enable Ferdium sign-in.';
-    return;
-  }
-  password.closest('label').hidden = hasPassword;
-  password.required = !hasPassword;
+  if (user?.uid !== administratorUid || user.email?.toLowerCase() !== ownerEmail) return;
+  const savedUsername = await getFerdiumUsername();
+  if (auth.currentUser !== user) return;
+  username.value = savedUsername;
+  password.required = !hasPassword(user);
+  password.placeholder = password.required ? '' : 'Leave blank to keep your password';
   form.hidden = false;
 }
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (button.disabled) return;
   const user = auth.currentUser;
-  if (user?.uid !== administratorUid) return;
+  if (button.disabled || user?.uid !== administratorUid || user.email?.toLowerCase() !== ownerEmail) return;
+  const name = username.value.trim().toLowerCase();
+  if (!usernamePattern.test(name)) {
+    status.textContent = 'Use 3–32 letters, numbers, dots, underscores or hyphens.';
+    return;
+  }
   button.disabled = true;
+  status.textContent = '';
   try {
     const token = await user.getIdTokenResult();
-    if (token.signInProvider !== 'google.com' || !user.emailVerified) {
-      throw new Error('Sign in with the verified administrator Google account first.');
+    if (auth.currentUser !== user || token.signInProvider !== 'google.com') throw new Error('Sign in with the administrator Google account first.');
+    const enteredPassword = password.value;
+    if (enteredPassword) {
+      if (!(await validatePassword(auth, enteredPassword)).isValid) throw new Error('Choose a password that meets the Firebase project’s password policy.');
+      if (auth.currentUser !== user) return;
+      if (hasPassword(user)) await updatePassword(user, enteredPassword);
+      else await linkWithCredential(user, EmailAuthProvider.credential(ownerEmail, enteredPassword));
+    } else if (!hasPassword(user)) {
+      throw new Error('Choose a Ferdium password.');
     }
-    if (pending) {
-      const { secret, credential } = pending;
-      const assertion = TotpMultiFactorGenerator.assertionForEnrollment(secret, code.value.trim());
-      await multiFactor(user).enroll(assertion, 'CM Collector authenticator');
-      if (auth.currentUser?.uid !== user.uid) return;
-      pending = undefined;
-      await renderFerdiumSetup(user);
-      if (credential) await linkWithCredential(user, credential);
-      await renderFerdiumSetup(user);
-      return;
-    }
-    let credential;
-    if (password.required) {
-      if (!(await validatePassword(auth, password.value)).isValid) {
-        throw new Error('Choose a password that meets the Firebase project’s password policy.');
-      }
-      credential = EmailAuthProvider.credential(user.email, password.value);
-    }
-    if (auth.currentUser?.uid !== user.uid) return;
-    const factors = multiFactor(user);
-    if (factors.enrolledFactors.some(factor => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID)) {
-      if (credential) await linkWithCredential(user, credential);
-      await renderFerdiumSetup(user);
-      return;
-    }
-    const secret = await TotpMultiFactorGenerator.generateSecret(await factors.getSession());
-    if (auth.currentUser?.uid !== user.uid) return;
-    pending = { secret, credential };
-    password.value = '';
-    showCode(true);
-    setupKey.textContent = secret.secretKey;
-    status.textContent = 'Enter the current code from your authenticator app.';
-    code.focus();
+    if (auth.currentUser !== user) return;
+    await saveFerdiumUsername(name);
+    await renderFerdiumSetup(user);
+    if (auth.currentUser === user) status.textContent = 'Ferdium sign-in details saved.';
   } catch (error) {
     status.textContent = ({
-      'auth/operation-not-allowed': 'Enable Email/Password sign-in and TOTP multi-factor authentication in Firebase first.',
-      'auth/unsupported-first-factor': 'Enable TOTP multi-factor authentication in Firebase with Identity Platform first.',
       'auth/requires-recent-login': 'Sign out and sign in with Google again, then retry.',
-      'auth/invalid-verification-code': 'Check the current code in your authenticator app and try again.',
-      'auth/code-expired': 'The setup key expired. Reload this page and add the new key to your authenticator app.'
+      'auth/operation-not-allowed': 'Enable Email/Password sign-in in Firebase Authentication first.'
     })[error.code] || error.message;
   } finally {
+    password.value = '';
     button.disabled = false;
   }
 });

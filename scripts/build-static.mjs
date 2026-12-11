@@ -29,6 +29,7 @@ const productionFiles = [
   'assets/demo',
   'firebase-sync.js',
   'collector-auth.js',
+  'ferdium-access.js',
   'sign-in',
   'release-calendar.js',
   'OneSignalSDKWorker.js',

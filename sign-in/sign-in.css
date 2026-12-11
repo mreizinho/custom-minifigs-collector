@@ -18,7 +18,6 @@ label { font-weight: 600; }
 input, button { min-width: 0; min-height: 44px; padding: 9px 12px; font: inherit; border: 1px solid #aaa9a1; }
 button { cursor: pointer; background: #ff5a35; border-color: #ff5a35; color: #181914; font-weight: 700; }
 button:disabled { opacity: .65; cursor: wait; }
-.restart { background: white; border-color: #aaa9a1; }
 :focus-visible { outline: 2px solid #173b93; outline-offset: 3px; }
 [role="status"] { margin: 0; }
 [role="status"]:empty { display: none; }

@@ -1,5 +1,5 @@
 import { app, auth, administratorUid, completeGoogleSignInWithMfa } from '../collector-auth.js?v=2';
-import { renderFerdiumSetup } from './ferdium.js?v=2';
+import { renderFerdiumSetup } from './ferdium.js?v=3';
 import { browserLocalPersistence, GoogleAuthProvider, onAuthStateChanged, setPersistence, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { addDoc, collection, deleteDoc, doc, getDocs, getFirestore, limit, orderBy, query, serverTimestamp, setDoc, where } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 

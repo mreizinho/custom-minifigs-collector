@@ -2,8 +2,6 @@
 .material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;word-wrap:normal;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased}
 .ferdium-editor { margin-bottom: 20px; }
 .ferdium-editor [hidden] { display: none; }
-.ferdium-key { grid-column: 1 / -1; min-width: 0; }
-.ferdium-key code { overflow-wrap: anywhere; user-select: all; }
 .ferdium-editor button { justify-self: start; }
 
 @font-face {

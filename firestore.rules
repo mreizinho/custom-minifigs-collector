@@ -58,6 +58,15 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid;
     }
 
+    match /users/{userId}/ferdium/settings {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow create, update: if isAdmin()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['username'])
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9][a-z0-9._-]{2,31}$');
+    }
+
     match /users/{userId}/releaseReminders/{reminderId} {
       allow read, delete: if signedIn()
         && request.auth.uid == userId;
