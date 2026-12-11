@@ -66,13 +66,15 @@ for (const entry of productionFiles) {
   });
 }
 
-// Both install entry points use the same application and shared-origin data.
+// The install and Ferdium entry points share the root app and origin data.
 const appHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
-for (const platform of ['mobile', 'desktop']) {
+for (const platform of ['mobile', 'desktop', 'ferdium']) {
   const directory = path.join(outputDirectory, platform);
   await mkdir(directory, { recursive: true });
-  let html = appHtml.replace('<head>', '<head>\n  <base href="/">')
-    .replace('/manifest-desktop.webmanifest', `/manifest-${platform}.webmanifest`);
+  let html = appHtml.replace('<head>', '<head>\n  <base href="/">');
+  if (platform !== 'ferdium') {
+    html = html.replace('/manifest-desktop.webmanifest', `/manifest-${platform}.webmanifest`);
+  }
   if (platform === 'desktop') {
     html = html.replace('</head>', '  <link rel="stylesheet" href="/desktop-window.css?v=20261120-04">\n  <script src="/desktop-window.js?v=20261120-02" defer></script>\n</head>')
       .replace('<body>', '<body>\n  <div id="desktopWindowTitlebar" aria-label="Application title bar" hidden><img src="/lego-head.svg?v=3#outline" alt=""><span class="desktop-window-title">Custom Minifigs <span class="desktop-window-accent">Collector</span></span></div>');

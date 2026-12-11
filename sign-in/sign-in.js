@@ -27,7 +27,8 @@ form.addEventListener('submit', async event => {
     }
     await updateCurrentUser(auth, user);
     sessionStorage.setItem('collector-password-sign-in', '1');
-    location.replace('/');
+    const ferdiumEntry = new URLSearchParams(location.search).get('ferdium') === '1';
+    location.replace(ferdiumEntry ? '/ferdium/' : '/');
   } catch (error) {
     status.textContent = ({
       'auth/invalid-credential': 'Check your Ferdium username and password.',

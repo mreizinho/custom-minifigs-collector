@@ -4,6 +4,7 @@
     || window.matchMedia('(display-mode: window-controls-overlay)').matches
     || window.matchMedia('(display-mode: fullscreen)').matches
     || window.navigator.standalone === true
+    || /^\/ferdium\/?$/.test(location.pathname)
     || new URLSearchParams(location.search).get('splash') === 'preview';
   if (!installed) return;
   const root = document.documentElement;
