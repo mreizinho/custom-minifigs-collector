@@ -8,7 +8,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn()
-        && request.auth.uid == 'rh8WrITlLTXrsDj5mbJHzA1D4Bk2';
+        && request.auth.uid == 'rh8WrITlLTXrsDj5mbJHzA1D4Bk2'
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
     match /premiumProfiles/{userId} {
