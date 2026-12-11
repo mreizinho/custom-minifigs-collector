@@ -838,6 +838,80 @@ const privatePhotoUrls=new Map(),privatePhotoRequests=new Map(),privatePhotoLoad
 const MAX_PRIVATE_PHOTO_LOADS=6;
 let privatePhotoLoadsActive=0,authenticatedLoadRevision=0;
 const usesAuthenticatedCatalogue=()=>!SECRET_DEMO_MODE&&SHEET_ID!==DEFAULT_SHEET_ID;
+const photoGrantProgress = new Map();
+const PHOTO_PICKER_BATCH_SIZE = 35;
+
+async function grantCollectionPhotoAccess() {
+  const uid = window.collectorFirebaseUser;
+  const collection = activeCollection;
+  const spreadsheet = SHEET_ID;
+  if (!uid || !usesAuthenticatedCatalogue() || collection === 'Brickset') {
+    throw Error('Open your personal collection before granting photo access.');
+  }
+  const fileIds = [...new Set(figures
+    .filter(figure => figure.sheetCollection === collection)
+    .flatMap(figure => [drivePhotoId(figure.image), drivePhotoId(figure.altImage)])
+    .filter(id => id && /^[a-zA-Z0-9_-]+$/.test(id)))];
+  if (!fileIds.length) throw Error('This collection has no linked Google Drive photos.');
+  const context = JSON.stringify([uid, spreadsheet, collection]);
+  const stillActive = () => window.collectorFirebaseUser === uid && SHEET_ID === spreadsheet && activeCollection === collection;
+  const progress = photoGrantProgress.get(context) || { confirmed: new Set(), nextIndex: 0 };
+  const { confirmed } = progress;
+  const remaining = () => fileIds.filter(id => !confirmed.has(id));
+  const ordered = fileIds.slice(progress.nextIndex).concat(fileIds.slice(0, progress.nextIndex));
+  const batch = ordered.filter(id => !confirmed.has(id)).slice(0, PHOTO_PICKER_BATCH_SIZE);
+  if (!batch.length) return `Access verified for all ${fileIds.length} linked ${collection} photos.`;
+  await restoreSheetsAccess();
+  await loadPickerLibrary();
+  if (!stillActive()) throw Error('The active collection or account changed. Please try again.');
+  const selectedIds = await new Promise(resolve => {
+    const api = google.picker;
+    const view = new api.DocsView(api.ViewId.DOCS);
+    view.setFileIds(batch.join(','));
+    view.setMode(api.DocsViewMode.LIST);
+    const picker = new api.PickerBuilder()
+      .addView(view)
+      .enableFeature(api.Feature.NAV_HIDDEN)
+      .enableFeature(api.Feature.MULTISELECT_ENABLED)
+      .setOAuthToken(sheetsAccessToken)
+      .setDeveloperKey(GOOGLE_PICKER_API_KEY)
+      .setAppId(GOOGLE_CLOUD_PROJECT_NUMBER)
+      .setOrigin(location.origin)
+      .setTitle(`Select ${collection} photos to grant access`)
+      .setCallback(data => {
+        if (data.action === api.Action.CANCEL) resolve([]);
+        if (data.action === api.Action.PICKED) {
+          resolve((data[api.Response.DOCUMENTS] || []).map(item => item[api.Document.ID]).filter(id => batch.includes(id)));
+        }
+      })
+      .build();
+    picker.setVisible(true);
+  });
+  if (!selectedIds.length) return 'Photo selection cancelled.';
+  if (!stillActive()) throw Error('The active collection or account changed. Please reopen the collection.');
+  const pending = [...new Set(selectedIds)];
+  await Promise.all(Array.from({ length: Math.min(6, pending.length) }, async () => {
+    while (pending.length && stillActive()) {
+      const id = pending.shift();
+      try {
+        await sheetsRequest(`https://www.googleapis.com/drive/v3/files/${id}?fields=id&supportsAllDrives=true`);
+        if (stillActive()) confirmed.add(id);
+      } catch (error) {
+        console.warn('Could not verify access to a selected photo.', error);
+      }
+    }
+  }));
+  if (!stillActive()) throw Error('The active collection or account changed. Please reopen the collection.');
+  progress.nextIndex = (fileIds.indexOf(batch.at(-1)) + 1) % fileIds.length;
+  photoGrantProgress.set(context, progress);
+  render();
+  const count = remaining().length;
+  return count
+    ? `Access verified for ${fileIds.length - count} of ${fileIds.length} photos. Choose Grant photo access again for the remaining photos.`
+    : `Access verified for all ${fileIds.length} linked ${collection} photos. Reload the collection in Ferdium.`;
+}
+window.collectorGrantCollectionPhotoAccess = grantCollectionPhotoAccess;
+
 function rowsFromSheetValues(values=[]){
   const headers=values[0]||[];
   return values.slice(1).map((cells,index)=>({

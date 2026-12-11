@@ -305,6 +305,7 @@ function installSettingsUi() {
       <button type="button" id="firebaseUpload" data-firebase-required><span class="material-symbols-rounded">save</span>Save</button>
       <button type="button" id="firebaseDownload" data-firebase-required><span class="material-symbols-rounded">folder_open</span>Load</button>
     </div>
+    <div class="google-settings-actions"><button type="button" id="grantCollectionPhotoAccess" data-firebase-required>Grant photo access</button></div>
     <p class="settings-save-warning"><span class="material-symbols-rounded" aria-hidden="true">warning</span><span><strong>Important:</strong> After adding or deleting custom tags, choose Save to back up those changes to your Google Account.</span></p>
     <p id="firebaseStatus" class="settings-status" role="status" aria-live="polite"></p>`;
   if (pickerButton) section.querySelector('.google-settings-heading')?.append(pickerButton);
@@ -320,6 +321,20 @@ function installSettingsUi() {
     document.querySelector('.settings-copy').append(settingsFooter);
   }
   const driveButton = document.querySelector('#connectGoogleDrive');
+  const grantPhotoButton = document.querySelector('#grantCollectionPhotoAccess');
+  grantPhotoButton.addEventListener('click', async () => {
+    const settings = document.querySelector('#settingsDialog');
+    grantPhotoButton.disabled = true;
+    settings?.close();
+    try {
+      status(await window.collectorGrantCollectionPhotoAccess());
+    } catch (error) {
+      status(error.message, true);
+    } finally {
+      if (settings && !settings.open) settings.showModal();
+      grantPhotoButton.disabled = !auth.currentUser || !currentUserPremium;
+    }
+  });
   window.addEventListener('collector-google-access-required', () => { driveButton.hidden = !auth.currentUser; });
   window.addEventListener('collector-google-access-ready', () => { driveButton.hidden = true; });
   window.addEventListener('collector-google-auth', event => {
