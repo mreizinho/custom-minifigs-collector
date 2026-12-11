@@ -1308,6 +1308,11 @@ body:not(.dark) .detail-edit-button { border-color:var(--line); background:#fff;
 .detail-picker-menu [data-picker-add] { border-top:1px solid var(--line); }
 .detail-edit-fields label { display:grid; gap:5px; color:var(--muted); font-size:12px; font-weight:600; }
 .detail-edit-fields input,.detail-edit-fields select { width:100%; min-width:0; height:40px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:0 11px; }
+:is(.add-figure-dialog, .detail-edit-fields) :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):focus,
+.add-figure-dialog .custom-currency-toggle:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
 .detail-edit-fields input[type="number"] { appearance:textfield; -moz-appearance:textfield; }
 .detail-edit-fields input[type="number"]::-webkit-inner-spin-button,
 .detail-edit-fields input[type="number"]::-webkit-outer-spin-button { margin:0; -webkit-appearance:none; appearance:none; }
