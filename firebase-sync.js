@@ -305,7 +305,7 @@ function installSettingsUi() {
       <button type="button" id="firebaseUpload" data-firebase-required><span class="material-symbols-rounded">save</span>Save</button>
       <button type="button" id="firebaseDownload" data-firebase-required><span class="material-symbols-rounded">folder_open</span>Load</button>
     </div>
-    <div class="google-settings-actions"><button type="button" id="grantCollectionPhotoAccess" data-firebase-required>Grant photo access</button></div>
+    <div class="google-settings-actions" hidden><button type="button" id="grantCollectionPhotoAccess" data-firebase-required>Grant photo access</button></div>
     <p class="settings-save-warning"><span class="material-symbols-rounded" aria-hidden="true">warning</span><span><strong>Important:</strong> After adding or deleting custom tags, choose Save to back up those changes to your Google Account.</span></p>
     <p id="firebaseStatus" class="settings-status" role="status" aria-live="polite"></p>`;
   if (pickerButton) section.querySelector('.google-settings-heading')?.append(pickerButton);
