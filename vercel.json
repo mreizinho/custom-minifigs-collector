@@ -4,6 +4,12 @@
   "outputDirectory": "dist",
   "headers": [
     {
+      "source": "/collector-auth.js",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "https://mreizinho.github.io" }
+      ]
+    },
+    {
       "source": "/manifest-:platform.webmanifest",
       "headers": [
         { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },

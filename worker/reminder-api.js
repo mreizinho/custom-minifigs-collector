@@ -2,6 +2,7 @@ import { lookup } from './bricklink.js';
 import { bricksetResponse } from './brickset.js';
 import { bricksetPricesResponse } from './brickset-prices.js';
 import { googleAccessResponse } from './google-access.js';
+import { wishlistOrigin, wishlistResponse } from './wishlist.js';
 const APP_ID = 'd9dcde89-f32c-46c1-89f8-61d98a8267f1';
 const FIREBASE_PROJECT_ID = 'custom-figures-collector';
 const ALLOWED_ORIGINS = new Set([
@@ -11,7 +12,7 @@ const ALLOWED_ORIGINS = new Set([
 
 function cors(origin) {
   return {
-    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.has(origin) ? origin : 'https://cmcollector.com',
+    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.has(origin) || origin === wishlistOrigin ? origin : 'https://cmcollector.com',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin'
@@ -144,6 +145,16 @@ export default {
     const imageMatch = request.method === 'GET' && url.pathname.match(/^\/image\/([a-zA-Z0-9_-]+)$/);
     if (imageMatch) return publicDriveImage(request, imageMatch[1]);
     const origin = request.headers.get('Origin') || '';
+    if (url.pathname === '/wishlist/sync') {
+      if (origin !== wishlistOrigin) return json('', { error: 'Not allowed.' }, 403);
+      if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
+      if (request.method !== 'POST') return json(origin, { error: 'Not allowed.' }, 405);
+      let user;
+      try { user = await authenticatedUser(request); }
+      catch { return json(origin, { error: 'Sign in with Google to open your wishlist.' }, 401); }
+      return wishlistResponse(request, env, user, origin, json, FIREBASE_PROJECT_ID);
+    }
+    if (origin === wishlistOrigin) return json('', { error: 'Not allowed.' }, 403);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
     if (request.method !== 'POST' || !ALLOWED_ORIGINS.has(origin)) return json(origin, { error: 'Not allowed.' }, 403);
 

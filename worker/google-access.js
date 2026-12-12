@@ -28,6 +28,26 @@ async function exchange(parameters, env) {
   if (!data.access_token) throw fail('Google did not return an access token.', 'google_temporarily_unavailable', 503);
   return data;
 }
+export async function refreshGoogleAccess(user, env, force = false) {
+  if (!env.GOOGLE_CONNECTIONS || !env.GOOGLE_OAUTH_CLIENT_SECRET || !env.GOOGLE_TOKEN_ENCRYPTION_KEY) {
+    throw fail('Background Google access is not configured yet.', 'google_not_configured', 503);
+  }
+  const key = `google:${user.localId}`;
+  const stored = await env.GOOGLE_CONNECTIONS.get(key);
+  if (!stored) throw fail('Connect Google Drive in CMCollector Settings.', 'google_reconnect_required', 401);
+  const connection = await unseal(stored, user.localId, env);
+  if (connection.googleId !== user.googleId) throw fail('Reconnect Google Drive to continue.', 'google_reconnect_required', 401);
+  if (!force && connection.expiresAt > Date.now() + 60000) return connection;
+  let token;
+  try { token = await exchange({ refresh_token: connection.refreshToken, grant_type: 'refresh_token' }, env); }
+  catch (error) {
+    if (error.code === 'google_reconnect_required') await env.GOOGLE_CONNECTIONS.delete(key);
+    throw error;
+  }
+  const refreshed = { ...connection, refreshToken: token.refresh_token || connection.refreshToken, accessToken: token.access_token, expiresAt: Date.now() + Number(token.expires_in || 3600) * 1000 };
+  await env.GOOGLE_CONNECTIONS.put(key, await seal(refreshed, user.localId, env));
+  return refreshed;
+}
 export async function googleAccessResponse(request, env, user, origin, json) {
   const reply = (data, status = 200) => {
     const response = json(origin, data, status);
@@ -67,20 +87,7 @@ export async function googleAccessResponse(request, env, user, origin, json) {
       connection = { refreshToken, googleId: profile.sub, accessToken: token.access_token, expiresAt: Date.now() + Number(token.expires_in || 3600) * 1000 };
       await env.GOOGLE_CONNECTIONS.put(key, await seal(connection, user.localId, env));
     } else {
-      const stored = await env.GOOGLE_CONNECTIONS.get(key);
-      if (!stored) throw fail('Connect Google Drive once to enable background access.', 'google_reconnect_required', 401);
-      connection = await unseal(stored, user.localId, env);
-      if (connection.googleId !== user.googleId) throw fail('Reconnect Google Drive to continue.', 'google_reconnect_required', 401);
-      if (body.force || connection.expiresAt <= Date.now() + 60000) {
-        let token;
-        try { token = await exchange({ refresh_token: connection.refreshToken, grant_type: 'refresh_token' }, env); }
-        catch (error) {
-          if (error.code === 'google_reconnect_required') await env.GOOGLE_CONNECTIONS.delete(key);
-          throw error;
-        }
-        connection = { ...connection, refreshToken: token.refresh_token || connection.refreshToken, accessToken: token.access_token, expiresAt: Date.now() + Number(token.expires_in || 3600) * 1000 };
-        await env.GOOGLE_CONNECTIONS.put(key, await seal(connection, user.localId, env));
-      }
+      connection = await refreshGoogleAccess(user, env, body.force);
     }
     return reply({ access_token: connection.accessToken, expires_in: Math.max(0, Math.floor((connection.expiresAt - Date.now()) / 1000)) });
   } catch (error) {
