@@ -316,8 +316,36 @@ const PHOTO_FOLDER_REGISTRY_SHEET='_CollectorPhotoFolders';
 let photoFolderRegistryCache=null,photoFolderRegistrySheetId='',photoFolderDialogResolve=null;
 function driveFolderId(value){const text=clean(value),match=text.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)/);return match?.[1]||(/^[a-zA-Z0-9_-]{10,}$/.test(text)?text:'')}
 async function ensurePhotoFolderRegistrySheet(){const base=`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}`,metadata=await sheetsRequest(`${base}?fields=sheets.properties(sheetId,title)`),sheets=(await metadata.json()).sheets||[];if(!sheets.some(sheet=>sheet.properties?.title===PHOTO_FOLDER_REGISTRY_SHEET)){await sheetsRequest(`${base}:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:[{addSheet:{properties:{title:PHOTO_FOLDER_REGISTRY_SHEET,hidden:true}}}]})});await sheetsRequest(`${base}/values/${encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A1:B1`)}?valueInputOption=RAW`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:[['Collection','Folder ID']]})})}}
-async function loadPhotoFolderRegistry({refresh=false}={}){if(photoFolderRegistrySheetId!==SHEET_ID){photoFolderRegistryCache=null;photoFolderRegistrySheetId=SHEET_ID}if(photoFolderRegistryCache&&!refresh)return photoFolderRegistryCache;await ensurePhotoFolderRegistrySheet();const response=await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A2:B`)}?majorDimension=ROWS`),rows=(await response.json()).values||[];photoFolderRegistryCache=Object.fromEntries(rows.map(row=>[clean(row[0]),clean(row[1])]).filter(([name,id])=>name&&id));return photoFolderRegistryCache}
-async function savePhotoFolderRegistration(collection,folderId){await ensurePhotoFolderRegistrySheet();const registry=await loadPhotoFolderRegistry(),names=Object.keys(registry),existingIndex=names.findIndex(name=>name.toLowerCase()===collection.toLowerCase());if(existingIndex>=0){const row=existingIndex+2;await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A${row}:B${row}`)}?valueInputOption=RAW`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:[[collection,folderId]]})})}else await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A:B`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:[[collection,folderId]]})});photoFolderRegistryCache={...registry,[collection]:folderId}}
+async function readPhotoFolderRows(){
+  const range=encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A2:B`);
+  const response=await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}?majorDimension=ROWS`);
+  return (await response.json()).values||[];
+}
+async function loadPhotoFolderRegistry({refresh=false}={}){
+  if(photoFolderRegistrySheetId!==SHEET_ID){photoFolderRegistryCache=null;photoFolderRegistrySheetId=SHEET_ID}
+  if(photoFolderRegistryCache&&!refresh)return photoFolderRegistryCache;
+  await ensurePhotoFolderRegistrySheet();
+  const rows=await readPhotoFolderRows();
+  photoFolderRegistryCache=Object.fromEntries(rows.map(row=>[clean(row[0]),clean(row[1])]).filter(([name,id])=>name&&id));
+  return photoFolderRegistryCache;
+}
+async function savePhotoFolderRegistration(collection,folderId){
+  await ensurePhotoFolderRegistrySheet();
+  const rows=await readPhotoFolderRows();
+  const matchingIndex=rows.findIndex(row=>clean(row[0]).toLowerCase()===collection.toLowerCase());
+  const rowIndex=matchingIndex>=0?matchingIndex:rows.findIndex(row=>!clean(row[0])&&!clean(row[1]));
+  const base=`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/`;
+  const body=JSON.stringify({values:[[collection,folderId]]});
+  if(rowIndex>=0){
+    const row=rowIndex+2;
+    const range=encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A${row}:B${row}`);
+    await sheetsRequest(`${base}${range}?valueInputOption=RAW`,{method:'PUT',headers:{'Content-Type':'application/json'},body});
+  }else{
+    const range=encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A:B`);
+    await sheetsRequest(`${base}${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',headers:{'Content-Type':'application/json'},body});
+  }
+  photoFolderRegistryCache=null;
+}
 const photoFolderDialog=$('#photoFolderDialog'),photoFolderForm=$('#photoFolderForm'),photoFolderChoices=$('#photoFolderChoices'),photoFolderUrl=$('#photoFolderUrl'),photoFolderStatus=$('#photoFolderStatus');
 function finishPhotoFolderDialog(folderId=''){if(photoFolderDialog.open)photoFolderDialog.close();const resolve=photoFolderDialogResolve;photoFolderDialogResolve=null;resolve?.(folderId)}
 async function chooseRegisteredPhotoFolder(registry){$('#photoFolderCollection').textContent=activeCollection;photoFolderUrl.value='';photoFolderStatus.textContent='';photoFolderChoices.replaceChildren(...Object.entries(registry).sort(([a],[b])=>a.localeCompare(b)).map(([name,id])=>{const button=document.createElement('button');button.type='button';button.dataset.folderId=id;button.textContent=name;return button}));photoFolderDialog.showModal();return new Promise(resolve=>{photoFolderDialogResolve=resolve})}
@@ -585,8 +613,53 @@ rebuildCollectionChoices();
 let collectionRefreshPromise=null,lastCollectionRefresh=0;
 function refreshCollectionsFromSpreadsheet(){if(collectionRefreshPromise)return collectionRefreshPromise;if(!sheetsAccessToken)return Promise.resolve();collectionRefreshPromise=(async()=>{await discoverSpreadsheetCollections();lastCollectionRefresh=Date.now()})().catch(error=>{console.warn('Could not refresh spreadsheet collections.',error);collectionManagerStatus.textContent=`Could not refresh collections: ${error.message}`}).finally(()=>{collectionRefreshPromise=null});return collectionRefreshPromise}
 $('#collectionToggle').onclick=async event=>{event.stopPropagation();const opening=$('#collectionMenu').hidden;if(opening&&sheetsAccessToken)await refreshCollectionsFromSpreadsheet();$('#collectionMenu').hidden=!opening;$('#collectionToggle').setAttribute('aria-expanded',String(opening))};
-async function removePhotoFolderRegistration(collection){await ensurePhotoFolderRegistrySheet();const range=encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A2:B`),response=await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}?majorDimension=ROWS`),rows=(await response.json()).values||[],rowIndex=rows.findIndex(row=>clean(row[0]).toLowerCase()===collection.toLowerCase());if(rowIndex>=0)await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${encodeURIComponent(`'${PHOTO_FOLDER_REGISTRY_SHEET}'!A${rowIndex+2}:B${rowIndex+2}`)}:clear`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});photoFolderRegistryCache=null}
-async function deleteCollection(collection,{onCancel}={}){if(COLLECTIONS.length<=1){collectionManagerStatus.textContent='The final collection cannot be deleted.';return}const confirmed=await askConfirmation(`Delete “${collection}”, its spreadsheet sheet, and its entire photo folder? This is permanent and cannot be recovered.`,'Delete collection');if(!confirmed){onCancel?.();return}closeCollectionMenu();const counter=$('#resultCount');counter.textContent=`Deleting ${collection}…`;try{await restoreSheetsAccess();const metadataResponse=await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}?fields=sheets.properties(sheetId,title)`),sheets=(await metadataResponse.json()).sheets||[],sheetId=sheets.find(sheet=>sheet.properties?.title===collection)?.properties?.sheetId;if(sheetId==null)throw Error(`The ${collection} sheet no longer exists.`);const registry=await loadPhotoFolderRegistry({refresh:true}),folderId=Object.entries(registry).find(([name])=>name.toLowerCase()===collection.toLowerCase())?.[1]||'';await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:[{deleteSheet:{sheetId}}]})});let folderError=null;if(folderId)try{await sheetsRequest(`https://www.googleapis.com/drive/v3/files/${folderId}?supportsAllDrives=true`,{method:'DELETE'})}catch(error){folderError=error}if(!folderError)await removePhotoFolderRegistration(collection);COLLECTIONS=COLLECTIONS.filter(name=>name!==collection);localStorage.setItem('minifig-collections',JSON.stringify(COLLECTIONS));collectionSettingsInput.value=COLLECTIONS.join('\n');const deletedActive=activeCollection===collection;if(deletedActive){activeCollection=COLLECTIONS[0];localStorage.setItem('minifig-collection',activeCollection);figures=[];$('#catalogue').replaceChildren()}rebuildCollectionChoices();if(deletedActive)load();counter.textContent=folderError?`${collection} was deleted, but its photo folder could not be deleted: ${folderError.message}`:`${collection} and its photo folder were deleted.`}catch(error){counter.textContent=`Could not delete ${collection}: ${error.message}`}}
+async function deleteCollection(collection,{onCancel}={}){
+  if(COLLECTIONS.length<=1){collectionManagerStatus.textContent='The final collection cannot be deleted.';return}
+  const confirmed=await askConfirmation(`Delete “${collection}”, its spreadsheet tab, and its photo folder if it is not shared with another collection? This is permanent and cannot be recovered.`,'Delete collection');
+  if(!confirmed){onCancel?.();return}
+  closeCollectionMenu();
+  const counter=$('#resultCount');
+  counter.textContent=`Deleting ${collection}…`;
+  try{
+    await restoreSheetsAccess();
+    const base=`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}`;
+    const response=await sheetsRequest(`${base}?fields=sheets.properties(sheetId,title)`);
+    const sheets=(await response.json()).sheets||[];
+    const sheetId=sheets.find(sheet=>sheet.properties?.title===collection)?.properties?.sheetId;
+    if(sheetId==null)throw Error(`The ${collection} sheet no longer exists.`);
+    const registryId=sheets.find(sheet=>sheet.properties?.title===PHOTO_FOLDER_REGISTRY_SHEET)?.properties?.sheetId;
+    const rows=registryId==null?[]:await readPhotoFolderRows();
+    const isCollection=row=>clean(row[0]).toLowerCase()===collection.toLowerCase();
+    const requests=[{deleteSheet:{sheetId}}];
+    rows.forEach((row,index)=>{
+      if(!isCollection(row))return;
+      requests.push({updateCells:{start:{sheetId:registryId,rowIndex:index+1,columnIndex:0},rows:[{values:[{},{}]}],fields:'userEnteredValue'}});
+    });
+    const folderId=clean(rows.find(row=>isCollection(row)&&clean(row[1]))?.[1]);
+    const shared=folderId&&rows.some(row=>!isCollection(row)&&clean(row[0])&&clean(row[1])===folderId);
+    await sheetsRequest(`${base}:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests})});
+    photoFolderRegistryCache=null;
+    let folderError=null;
+    if(folderId&&!shared){
+      try{await deleteDriveFileStrict(folderId)}catch(error){folderError=error}
+    }
+    COLLECTIONS=COLLECTIONS.filter(name=>name!==collection);
+    localStorage.setItem('minifig-collections',JSON.stringify(COLLECTIONS));
+    collectionSettingsInput.value=COLLECTIONS.join('\n');
+    const deletedActive=activeCollection===collection;
+    if(deletedActive){
+      activeCollection=COLLECTIONS[0];
+      localStorage.setItem('minifig-collection',activeCollection);
+      figures=[];
+      $('#catalogue').replaceChildren();
+    }
+    rebuildCollectionChoices();
+    if(deletedActive)load();
+    if(folderError)counter.textContent=`${collection} was deleted, but its photo folder could not be deleted: ${folderError.message}`;
+    else if(shared)counter.textContent=`${collection} was deleted. Its photo folder is still used by another collection.`;
+    else counter.textContent=folderId?`${collection} and its photo folder were deleted.`:`${collection} was deleted.`;
+  }catch(error){counter.textContent=`Could not delete ${collection}: ${error.message}`}
+}
 const collectionMenuElement=$('#collectionMenu');collectionMenuElement.addEventListener('click',event=>{const control=event.target.closest('[data-delete-collection]');if(!control)return;event.preventDefault();event.stopImmediatePropagation();deleteCollection(control.dataset.deleteCollection)},true);collectionMenuElement.addEventListener('keydown',event=>{const control=event.target.closest('[data-delete-collection]');if(control&&(event.key==='Enter'||event.key===' ')){event.preventDefault();event.stopImmediatePropagation();deleteCollection(control.dataset.deleteCollection)}},true);
 
 const COLLECTION_SCHEMA_VERSION=1,COLLECTION_SCHEMA=[{name:'#',width:55},{name:'Name',width:220},{name:'Character',width:180},{name:'Brand',width:130},{name:'Est. Value',width:110},{name:'Currency',width:90},{name:'Origin',width:160},{name:'Owned',width:90},{name:'Status',width:90},{name:'Photo URL',width:360},{name:'ALT Photo URL',width:360}];
