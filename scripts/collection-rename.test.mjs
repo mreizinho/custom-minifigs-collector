@@ -6,7 +6,7 @@ const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('function collectionRenameError('),source.indexOf('function updateRenamedCollectionLocally('));
 function fixture({fail=false,names=['Star Wars','Military']}={}){
  const calls=[];
- const context={SECRET_DEMO_MODE:false,window:{collectorFirebaseUser:'user'},SHEET_ID:'sheet',PHOTO_FOLDER_REGISTRY_SHEET:'_CollectorPhotoFolders',restoreSheetsAccess:async()=>{},clean:v=>String(v??'').trim(),sheetsRequest:async(url,options)=>{
+ const context={SECRET_DEMO_MODE:false,window:{collectorFirebaseUser:'user'},SHEET_ID:'sheet',synchronizeWorkbookPreferences:async()=>calls.push({sync:true}),restoreSheetsAccess:async()=>{},sheetsRequest:async(url,options)=>{
   calls.push({url,options});
   if(options){if(fail)throw Error('Save failed');return{json:async()=>({})}}
   if(url.includes('/values/'))return{json:async()=>({values:[['Star Wars'],['Military']]})};
@@ -14,13 +14,14 @@ function fixture({fail=false,names=['Star Wars','Military']}={}){
  }};
  vm.createContext(context);vm.runInContext(code,context);return{context,calls};
 }
-test('renames sheet title and folder mapping in one batch',async()=>{
+test('migrates legacy preferences before renaming the sheet by ID',async()=>{
  const {context,calls}=fixture();await context.renameCollectionSheet('Star Wars','LEGO');
  const writes=calls.filter(c=>c.options);assert.equal(writes.length,1);
  const requests=JSON.parse(writes[0].options.body).requests;
  assert.equal(requests[0].updateSheetProperties.properties.title,'LEGO');
- assert.equal(requests[1].updateCells.rows[0].values[0].userEnteredValue.stringValue,'LEGO');
- assert.equal(requests[1].updateCells.range.startRowIndex,1);
+ assert.equal(requests[0].updateSheetProperties.properties.sheetId,0);
+ assert.equal(requests.length,1);
+ assert.ok(calls.indexOf(calls.find(c=>c.sync))<calls.indexOf(writes[0]));
 });
 test('rejects duplicate and invalid names without writing',async()=>{
  const {context,calls}=fixture();

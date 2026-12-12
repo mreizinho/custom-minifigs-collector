@@ -4,64 +4,108 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-const registryCode = source.slice(source.indexOf('async function readPhotoFolderRows('), source.indexOf('const photoFolderDialog='));
-const deleteCode = source.slice(source.indexOf('async function deleteCollection('), source.indexOf('\n}', source.indexOf('async function deleteCollection(')) + 2);
+const registryCode = source.slice(source.indexOf("const PHOTO_FOLDER_REGISTRY_SHEET="), source.indexOf('const photoFolderDialog='));
+const deleteStart = source.indexOf('async function deleteCollection(');
+const deleteCode = source.slice(deleteStart, source.indexOf('\n}', deleteStart) + 2);
 
-function fixture(rows, { folderError } = {}) {
-  const writes = [], deletedFolders = [], counter = {};
+function fixture({ photoFolders = {}, legacyRows = [], folderError, sheetError, cleanupError } = {}) {
+  const operations = [], counter = {};
+  const sheets = ['Star Wars', 'Military', '_CollectorPhotoFolders', '_CollectorSettings']
+    .map((title, sheetId) => ({ properties: { title, sheetId, sheetType: 'GRID', hidden: sheetId >= 2 } }));
   const context = vm.createContext({
-    SHEET_ID: 'sheet', PHOTO_FOLDER_REGISTRY_SHEET: '_CollectorPhotoFolders',
-    photoFolderRegistryCache: {}, photoFolderRegistrySheetId: 'sheet',
+    SHEET_ID: 'sheet', SETTINGS_SHEET: '_CollectorSettings',
+    window: {
+      collectorFirebaseUser: 'user',
+      collectorWorkbookPreferences: {
+        async update(uid, spreadsheetId, { folder, remove }) {
+          assert.equal(uid, 'user');
+          assert.equal(spreadsheetId, 'sheet');
+          if (folder) {
+            operations.push(['register', folder.tabId, folder.folderId]);
+            photoFolders[folder.tabId] = folder.folderId;
+          }
+          if (remove != null) {
+            operations.push(['unregister', remove]);
+            if (cleanupError) throw Error(cleanupError);
+            delete photoFolders[remove];
+          }
+          return { photoFolders };
+        }
+      }
+    },
     COLLECTIONS: ['Star Wars', 'Military'], activeCollection: 'Star Wars',
     clean: value => String(value ?? '').trim(),
-    ensurePhotoFolderRegistrySheet: async () => {},
     restoreSheetsAccess: async () => {},
     askConfirmation: async () => true,
     closeCollectionMenu() {},
     $: () => counter,
     localStorage: { setItem() {} },
     collectionSettingsInput: {},
+    queueWorkbookPreferencesSync() {},
     rebuildCollectionChoices() {},
     async deleteDriveFileStrict(folderId) {
-      deletedFolders.push(folderId);
+      operations.push(['delete-folder', folderId]);
       if (folderError) throw Error(folderError);
     },
     async sheetsRequest(url, options) {
       if (options) {
-        writes.push({ url, body: JSON.parse(options.body) });
-        return { json: async () => ({}) };
+        const { requests } = JSON.parse(options.body);
+        assert.equal(requests.length, 1);
+        operations.push(['delete-sheet', requests[0].deleteSheet.sheetId]);
+        if (sheetError) throw Error(sheetError);
       }
-      if (url.includes('/values/')) return { json: async () => ({ values: rows }) };
-      const sheets = ['Star Wars', 'Military', '_CollectorPhotoFolders'].map((title, sheetId) => ({ properties: { title, sheetId } }));
-      return { json: async () => ({ sheets }) };
+      const values = url.includes('_CollectorPhotoFolders') ? legacyRows :
+        [[JSON.stringify({ settings: { 'minifig-view': 'list' } }), JSON.stringify({
+          collections: { Military: { accent: '#aabbcc', updatedAt: 123 } }
+        })]];
+      return { json: async () => ({ sheets, values }) };
     }
   });
   vm.runInContext(registryCode + '\n' + deleteCode, context);
-  return { context, writes, deletedFolders, counter };
+  return { context, operations, counter, sheets };
 }
 
-test('writes the actual registry row after gaps and reuses a blank row for a new registration', async () => {
-  const { context, writes } = fixture([['Star Wars', 'first'], [], ['Military', 'second']]);
-  await context.savePhotoFolderRegistration('Military', 'updated');
-  await context.savePhotoFolderRegistration('Misc', 'new');
-  assert.match(decodeURIComponent(writes[0].url), /A4:B4/);
-  assert.match(decodeURIComponent(writes[1].url), /A3:B3/);
+test('migrates only living tabs and keeps tab ID zero', async () => {
+  const { context, sheets } = fixture({ legacyRows: [
+    ['Star Wars', 'folder-star-wars'],
+    ['Deleted', 'folder-deleted'],
+    ['military', 'folder-military'],
+    ['Military', 'duplicate-folder'],
+    ['_CollectorSettings', 'folder-internal']
+  ] });
+  const legacy = await context.readLegacyWorkbookPreferences('https://sheets.example', sheets);
+  assert.deepEqual({ ...legacy.photoFolders }, { 0: 'folder-star-wars', 1: 'folder-military' });
+  assert.equal(legacy.accents[1].accent, '#aabbcc');
+  assert.equal(legacy.settings['minifig-view'], 'list');
 });
 
-test('deletes the tab and all matching registry rows together while preserving a shared folder', async () => {
-  const { context, writes, deletedFolders } = fixture([['Star Wars', 'shared'], [], ['Military', 'shared'], ['MILITARY', 'shared']]);
-  await context.deleteCollection('Military');
-  assert.equal(writes.length, 1);
-  const { requests } = writes[0].body;
-  assert.equal(requests[0].deleteSheet.sheetId, 1);
-  assert.deepEqual(requests.slice(1).map(request => request.updateCells.start.rowIndex), [3, 4]);
-  assert.deepEqual(deletedFolders, []);
+test('registers against the stable tab ID and resolves a renamed tab', async () => {
+  const { context, operations, sheets } = fixture();
+  await context.savePhotoFolderRegistration('Military', 'folder-military');
+  assert.deepEqual(operations, [['register', '1', 'folder-military']]);
+  sheets[1].properties.title = 'Army';
+  assert.deepEqual({ ...await context.loadPhotoFolderRegistry() }, { Army: 'folder-military' });
 });
 
-test('keeps the registry and collection list updated when Drive folder deletion fails', async () => {
-  const { context, writes, counter } = fixture([['Military', 'folder']], { folderError: 'Access denied' });
+test('unregisters after sheet deletion and preserves a shared folder', async () => {
+  const { context, operations } = fixture({ photoFolders: { 0: 'shared', 1: 'shared' } });
   await context.deleteCollection('Military');
-  assert.equal(writes[0].body.requests.length, 2);
-  assert.equal(context.COLLECTIONS.includes('Military'), false);
-  assert.match(counter.textContent, /photo folder could not be deleted/);
+  assert.deepEqual(operations, [['delete-sheet', 1], ['unregister', '1']]);
+});
+
+test('leaves the registry and folder intact if the spreadsheet rejects deletion', async () => {
+  const { context, operations } = fixture({ photoFolders: { 1: 'folder' }, sheetError: 'Access denied' });
+  await context.deleteCollection('Military');
+  assert.deepEqual(operations, [['delete-sheet', 1]]);
+  assert.ok(context.COLLECTIONS.includes('Military'));
+});
+
+test('removes the deleted collection from the UI even if cleanup fails', async () => {
+  for (const options of [{ folderError: 'Access denied' }, { cleanupError: 'Offline' }]) {
+    const { context, operations, counter } = fixture({ photoFolders: { 1: 'folder' }, ...options });
+    await context.deleteCollection('Military');
+    assert.deepEqual(operations.slice(0, 2), [['delete-sheet', 1], ['unregister', '1']]);
+    assert.equal(context.COLLECTIONS.includes('Military'), false);
+    assert.match(counter.textContent, /was deleted.*Cleanup could not finish/);
+  }
 });

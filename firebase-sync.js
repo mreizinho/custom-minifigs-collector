@@ -11,7 +11,9 @@ import {
 } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import {
   doc,
+  FieldPath,
   getDoc,
+  getDocFromServer,
   getFirestore,
   onSnapshot,
   runTransaction,
@@ -26,7 +28,8 @@ provider.addScope('https://www.googleapis.com/auth/drive.file');
 const GUEST_SPREADSHEET_ID = '1rDpFScTbHWIG3TEUatUNFVX7E68CoOmcgoDRQmrlwZE';
 const GUEST_SPREADSHEET_URL = `https://docs.google.com/spreadsheets/d/${GUEST_SPREADSHEET_ID}/`;
 const GUEST_COLLECTIONS = ['Star Wars'];
-const ignoredKeys = new Set(['minifig-exchange-rates', 'minifig-google-client-id', 'minifig-firebase-user-id']);
+const workbookAccentKeys = ['minifig-collection-accents', 'minifig-collection-custom-accents', 'minifig-collection-accent-updated-at'];
+const ignoredKeys = new Set(['minifig-exchange-rates', 'minifig-google-client-id', 'minifig-firebase-user-id', ...workbookAccentKeys]);
 const locallyProtectedKeys = new Set(['minifig-custom-tags', 'minifig-custom-tag-vocabulary']);
 const isCloudSettingKey = key => String(key).startsWith('minifig-') && !String(key).startsWith('minifig-theme') && !String(key).startsWith('minifig-collection-order-') && !ignoredKeys.has(String(key));
 const nativeSetItem = Storage.prototype.setItem;
@@ -46,6 +49,92 @@ let cloudSyncPaused = false;
 let authStateRevision = 0;
 let promptOnNextUserConnection = false;
 let pendingCloudSettings = null;
+
+function mergeWorkbookAccents(saved, incoming) {
+  const accents = { ...saved };
+  for (const [tabId, value] of Object.entries(incoming)) {
+    if (!accents[tabId] || value.updatedAt > accents[tabId].updatedAt) accents[tabId] = value;
+  }
+  return accents;
+}
+
+function workbookAccentSettings(settings, tabs) {
+  const [accents, customs, updated] = workbookAccentKeys.map(key => {
+    try { return JSON.parse(settings?.[key] || '{}') || {}; } catch { return {}; }
+  });
+  return Object.fromEntries(Object.entries(tabs)
+    .filter(([name]) => Object.hasOwn(accents, name) || Object.hasOwn(customs, name))
+    .map(([name, tabId]) => [tabId, {
+      accent: accents[name] || '',
+      customAccent: customs[name] || '',
+      updatedAt: Number(updated[name]) || 0
+    }]));
+}
+
+async function updateWorkbookPreferences(uid, spreadsheetId, { readLegacy, folder, accents, remove, stale } = {}) {
+  const checkAccount = () => {
+    if (auth.currentUser?.uid !== uid || !spreadsheetId || spreadsheetId === GUEST_SPREADSHEET_ID) {
+      throw new Error('Connect your personal spreadsheet and sign in to sync collection settings.');
+    }
+  };
+  checkAccount();
+  const reference = doc(db, 'users', uid);
+  const snapshot = await getDocFromServer(reference);
+  const saved = snapshot.data()?.workbookPreferences?.[spreadsheetId];
+  if (saved?.migrated && !folder && !accents && remove == null && !stale) return saved;
+  const legacy = saved?.migrated ? null : await readLegacy();
+  const result = await runTransaction(db, async transaction => {
+    checkAccount();
+    const data = (await transaction.get(reference)).data() || {};
+    const current = data.workbookPreferences?.[spreadsheetId] || {};
+    const next = {
+      ...current,
+      photoFolders: { ...current.photoFolders },
+      accents: { ...current.accents },
+      migrated: true
+    };
+    const restored = {};
+    if (!current.migrated && legacy) {
+      next.photoFolders = { ...legacy.photoFolders, ...next.photoFolders };
+      const backup = workbookAccentSettings(legacy.settings, legacy.tabs);
+      const cloudSpreadsheetId = data.spreadsheet?.id || data.settings?.['minifig-spreadsheet-id'];
+      const cloud = workbookAccentSettings(cloudSpreadsheetId === spreadsheetId ? data.settings : {}, legacy.tabs);
+      const imported = mergeWorkbookAccents(mergeWorkbookAccents(cloud, legacy.accents), backup);
+      next.accents = mergeWorkbookAccents(next.accents, imported);
+      for (const [key, value] of Object.entries(legacy.settings)) {
+        if (isCloudSettingKey(key) && typeof value === 'string' && !Object.hasOwn(data.settings || {}, key)
+          && !/^minifig-(?:spreadsheet-|google-|accent-|custom-accent-|.*cache)/.test(key)) restored[key] = value;
+      }
+    }
+    if (folder) next.photoFolders[folder.tabId] = folder.folderId;
+    if (accents) next.accents = mergeWorkbookAccents(next.accents, accents);
+    if (remove != null) {
+      delete next.photoFolders[remove];
+      delete next.accents[remove];
+    }
+    if (stale) {
+      for (const [tabId, folderId] of Object.entries(stale)) {
+        if (next.photoFolders[tabId] === folderId) delete next.photoFolders[tabId];
+      }
+    }
+    if (JSON.stringify(next) !== JSON.stringify(current)) {
+      const patch = { workbookPreferences: { [spreadsheetId]: next } };
+      const mergeFields = [new FieldPath('workbookPreferences', spreadsheetId)];
+      if (Object.keys(restored).length) {
+        patch.settings = restored;
+        mergeFields.push(...Object.keys(restored).map(key => new FieldPath('settings', key)));
+      }
+      transaction.set(reference, patch, { mergeFields });
+    }
+    return { next, restored };
+  });
+  checkAccount();
+  for (const [key, value] of Object.entries(result.restored)) {
+    if (localStorage.getItem(key) === null) nativeSetItem.call(localStorage, key, value);
+  }
+  return result.next;
+}
+window.collectorWorkbookPreferences = { update: updateWorkbookPreferences };
 // Premium licensing has not launched yet. Keep the entitlement implementation
 // available, but grant the current product to every authenticated Google user.
 const PREMIUM_ENTITLEMENTS_ENABLED = false;
