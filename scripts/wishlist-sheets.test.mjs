@@ -39,6 +39,7 @@ test('allows Wishlist only on its own route and requires sign-in for data', asyn
   const preflight = await worker.fetch(request('/wishlist/sync', 'OPTIONS'), {});
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST'), {})).status, 401);
+  assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://cmcollector.com'), {})).status, 401);
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://example.com'), {})).status, 403);
   assert.equal((await worker.fetch(request('/google/access', 'OPTIONS'), {})).status, 403);
 });

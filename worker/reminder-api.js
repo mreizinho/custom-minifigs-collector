@@ -146,7 +146,7 @@ export default {
     if (imageMatch) return publicDriveImage(request, imageMatch[1]);
     const origin = request.headers.get('Origin') || '';
     if (url.pathname === '/wishlist/sync') {
-      if (origin !== wishlistOrigin) return json('', { error: 'Not allowed.' }, 403);
+      if (!ALLOWED_ORIGINS.has(origin) && origin !== wishlistOrigin) return json('', { error: 'Not allowed.' }, 403);
       if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
       if (request.method !== 'POST') return json(origin, { error: 'Not allowed.' }, 405);
       let user;

@@ -1485,3 +1485,7 @@ $('#fetchBricklinkFigure').onclick=async()=>{
 
 window.addEventListener('collector-collection-order-updated',()=>rebuildCollectionChoices());
 window.addEventListener('collector-collection-order-error',()=>{$('#resultCount').textContent='Collection order saved on this device, but account sync failed. Try reordering again when connected.'});
+
+if(new URLSearchParams(location.search).get('open')==='settings'){
+  window.addEventListener('load',openSettings,{once:true});
+}

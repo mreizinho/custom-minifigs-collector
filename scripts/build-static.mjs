@@ -1,4 +1,5 @@
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -67,6 +68,26 @@ for (const entry of productionFiles) {
     force: true
   });
 }
+
+// Pin the Wishlist release that shares Collector's auth origin. Ship only its public browser files.
+const wishlistRevision = '71bfcd3acb1d527410fe5cc0ae1bf7f6b7f7b0a8';
+const wishlistDirectory = path.join(outputDirectory, 'wishlist');
+await mkdir(wishlistDirectory);
+await Promise.all(['index.html', 'app.js', 'wishlist-account.js', 'style.css', 'figure.svg', 'recent-minifigs.json'].map(async filename => {
+  let contents;
+  try {
+    contents = execFileSync('git', ['-C', path.join(projectRoot, 'wishlist'), 'show', `${wishlistRevision}:${filename}`], {
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+  } catch {
+    const url = `https://raw.githubusercontent.com/mreizinho/wishlist/${wishlistRevision}/${filename}`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw new Error(`Could not build Wishlist asset ${filename} (${response.status})`);
+    contents = Buffer.from(await response.arrayBuffer());
+  }
+  if (filename === 'index.html') contents = contents.toString('utf8').replace('<head>', '<head>\n  <base href="/wishlist/">');
+  await writeFile(path.join(wishlistDirectory, filename), contents);
+}));
 
 // The install and Ferdium entry points share the root app and origin data.
 const appHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
