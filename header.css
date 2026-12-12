@@ -2,6 +2,14 @@
 main { padding-top: 28px; }
 .stats { grid-template-columns: repeat(4, 1fr); }
 
+.header-actions .wishlist-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  mask: url('icons/wishlist-hard-hat.png') center / contain no-repeat;
+}
+
 @media (max-width: 1050px) {
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
