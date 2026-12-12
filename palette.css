@@ -2,6 +2,7 @@
 :root {
   --bg: #e6e7e4;
   --paper: #f5f5f3;
+  --filter-checkbox-background: var(--paper);
   --ink: #252624;
   --muted: #70716d;
   --line: #d1d2cf;
@@ -23,6 +24,7 @@ body.dark { --photo-background: #383934; }
 body.dark {
   --bg: #181917;
   --paper: #282925;
+  --filter-checkbox-background: #3a3b37;
   --ink: #f4f5f0;
   --muted: #b8bab2;
   --line: #4c4e48;
@@ -892,7 +894,7 @@ body.dark { color-scheme: dark; }
   height:16px;
   border:1px solid #858780;
   border-radius:3px;
-  background:var(--paper);
+  background:var(--filter-checkbox-background);
   margin:0 0 0 4px;
   transform:none;
 }
@@ -922,12 +924,6 @@ body.dark { color-scheme: dark; }
   border-width:0 2px 2px 0;
   transform:rotate(45deg);
 }
-.dark .filter-brand input[type='checkbox'],
-.dark .filter-collection input[type='checkbox'],
-.dark .filter-condition input[type='checkbox'] { background:#3a3b37; }
-.dark .filter-brand input[type='checkbox']:checked,
-.dark .filter-collection input[type='checkbox']:checked,
-.dark .filter-condition input[type='checkbox']:checked { background:var(--accent); }
 .dark .tag-filters label { background: #8f918b; }
 .dark .tag-filters label::before { background: var(--bg); }
 .dark .tag-filters label:has(input:checked),

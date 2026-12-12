@@ -21,7 +21,7 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=33';
+  stylesheet.href = '/wishlist/style.css?v=34';
   root.prepend(stylesheet);
   mounted = import('/wishlist/app.js?v=29');
   return mounted;
