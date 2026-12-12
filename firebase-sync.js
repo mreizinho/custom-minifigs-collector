@@ -71,7 +71,7 @@ function workbookAccentSettings(settings, tabs) {
     }]));
 }
 
-async function updateWorkbookPreferences(uid, spreadsheetId, { readLegacy, folder, accents, remove, stale } = {}) {
+async function updateWorkbookPreferences(uid, spreadsheetId, { readLegacy, folder, accents, remove, stale, includeBrickset } = {}) {
   const checkAccount = () => {
     if (auth.currentUser?.uid !== uid || !spreadsheetId || spreadsheetId === GUEST_SPREADSHEET_ID) {
       throw new Error('Connect your personal spreadsheet and sign in to sync collection settings.');
@@ -80,8 +80,16 @@ async function updateWorkbookPreferences(uid, spreadsheetId, { readLegacy, folde
   checkAccount();
   const reference = doc(db, 'users', uid);
   const snapshot = await getDocFromServer(reference);
-  const saved = snapshot.data()?.workbookPreferences?.[spreadsheetId];
-  if (saved?.migrated && !folder && !accents && remove == null && !stale) return saved;
+  const snapshotData = snapshot.data() || {};
+  const saved = snapshotData.workbookPreferences?.[spreadsheetId];
+  const bricksetAccent = data => {
+    const cloudSpreadsheetId = data.spreadsheet?.id || data.settings?.['minifig-spreadsheet-id'];
+    return includeBrickset && cloudSpreadsheetId === spreadsheetId
+      ? workbookAccentSettings(data.settings, { Brickset: 'brickset' })
+      : {};
+  };
+  const restoreBrickset = !saved?.accents?.brickset && bricksetAccent(snapshotData).brickset;
+  if (saved?.migrated && !folder && !accents && remove == null && !stale && !restoreBrickset) return saved;
   const legacy = saved?.migrated ? null : await readLegacy();
   const result = await runTransaction(db, async transaction => {
     checkAccount();
@@ -106,6 +114,7 @@ async function updateWorkbookPreferences(uid, spreadsheetId, { readLegacy, folde
           && !/^minifig-(?:spreadsheet-|google-|accent-|custom-accent-|.*cache)/.test(key)) restored[key] = value;
       }
     }
+    if (!next.accents.brickset) Object.assign(next.accents, bricksetAccent(data));
     if (folder) next.photoFolders[folder.tabId] = folder.folderId;
     if (accents) next.accents = mergeWorkbookAccents(next.accents, accents);
     if (remove != null) {

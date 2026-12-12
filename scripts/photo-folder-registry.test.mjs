@@ -34,6 +34,7 @@ function fixture({ photoFolders = {}, legacyRows = [], folderError, sheetError, 
       }
     },
     COLLECTIONS: ['Star Wars', 'Military'], activeCollection: 'Star Wars',
+    canReadBricksetCollection: () => false,
     clean: value => String(value ?? '').trim(),
     restoreSheetsAccess: async () => {},
     askConfirmation: async () => true,

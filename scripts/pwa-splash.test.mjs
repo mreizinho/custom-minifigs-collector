@@ -109,7 +109,7 @@ function sheetsAuthorization(p){
   let popupCount=0;
   p.window.collectorFirebaseUser='test-user';
   p.window.collectorGoogleAccess={connect(){popupCount++;return Promise.resolve({access_token:'test-token',expires_in:3600});},refresh(){return Promise.resolve({access_token:'test-token',expires_in:3600});}};
-  const request=vm.runInNewContext(acquire+'\nacquireSheetsToken',{window:p.window,google:p.window.google,APP_GOOGLE_CLIENT_ID:'test-client',GOOGLE_DRIVE_FILE_SCOPE:'drive.file',GOOGLE_IDENTITY_SCOPE:'openid',cacheSheetsAccessToken(){},rememberGoogleUser:async()=>{},sheetsAccessToken:''});
+  const request=vm.runInNewContext(acquire+'\nacquireSheetsToken',{window:p.window,google:p.window.google,APP_GOOGLE_CLIENT_ID:'test-client',GOOGLE_DRIVE_FILE_SCOPE:'drive.file',GOOGLE_IDENTITY_SCOPE:'openid',cacheSheetsAccessToken(){},queueWorkbookPreferencesSync(){},rememberGoogleUser:async()=>{},sheetsAccessToken:''});
   return{request,popupCount:()=>popupCount};
 }
 test('actual Sheets token entry point opens Google only after splash removal',async()=>{

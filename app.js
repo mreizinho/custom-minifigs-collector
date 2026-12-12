@@ -242,7 +242,7 @@ async function synchronizeWorkbookPreferences(){
   const context=workbookPreferencesContext();
   const initial=await context.update();
   const sheets=await context.sheets();
-  const tabs=workbookTabs(sheets);
+  const tabs=workbookAccentTabs(sheets);
   const ids=new Set(sheets.map(sheet=>String(sheet.properties.sheetId)));
   const stale=Object.fromEntries(Object.entries(initial.photoFolders).filter(([id])=>!ids.has(id)));
   const key=pendingAccentKey(context.uid,context.spreadsheetId),pending=storedColorMap(key);
@@ -363,6 +363,10 @@ function workbookTabs(sheets){
     .filter(({title,hidden,sheetType})=>!hidden&&sheetType==='GRID'&&!title.startsWith('_'))
     .map(({title,sheetId})=>[title,String(sheetId)]));
 }
+function workbookAccentTabs(sheets){
+  const tabs=workbookTabs(sheets);
+  return canReadBricksetCollection()&&!Object.hasOwn(tabs,'Brickset')?{...tabs,Brickset:'brickset'}:tabs;
+}
 function workbookPreferencesContext(){
   const spreadsheetId=SHEET_ID,uid=window.collectorFirebaseUser;
   const base='https://sheets.googleapis.com/v4/spreadsheets/'+spreadsheetId;
@@ -377,7 +381,11 @@ function workbookPreferencesContext(){
   })();
   const update=async options=>{
     assertCurrent();
-    const preferences=await window.collectorWorkbookPreferences.update(uid,spreadsheetId,{readLegacy:async()=>readLegacyWorkbookPreferences(base,await sheets()),...options});
+    const preferences=await window.collectorWorkbookPreferences.update(uid,spreadsheetId,{
+      readLegacy:async()=>readLegacyWorkbookPreferences(base,await sheets()),
+      includeBrickset:canReadBricksetCollection(),
+      ...options
+    });
     assertCurrent();
     return preferences;
   };
@@ -397,14 +405,16 @@ async function readLegacyWorkbookPreferences(base,sheets){
     const title=names.get(clean(name).toLowerCase()),folderId=driveFolderId(folder);
     if(title&&folderId&&!Object.hasOwn(photoFolders,tabs[title]))photoFolders[tabs[title]]=folderId;
   }
+  const accentTabs=workbookAccentTabs(sheets);
+  const accentNames=new Map(Object.keys(accentTabs).map(name=>[name.toLowerCase(),name]));
   const saved=JSON.parse(settingsRows.map(row=>row[0]||'').join('')||'{}');
   const savedAccents=JSON.parse(settingsRows[0]?.[1]||'{}');
   for(const [name,value] of Object.entries(savedAccents.collections||{})){
-    const title=names.get(name.toLowerCase());
+    const title=accentNames.get(name.toLowerCase());
     if(!title||!value)continue;
-    accents[tabs[title]]={accent:value.accent||'',customAccent:value.customAccent||'',updatedAt:Number(value.updatedAt)||0};
+    accents[accentTabs[title]]={accent:value.accent||'',customAccent:value.customAccent||'',updatedAt:Number(value.updatedAt)||0};
   }
-  return {tabs,photoFolders,accents,settings:saved.settings||{}};
+  return {tabs:accentTabs,photoFolders,accents,settings:saved.settings||{}};
 }
 async function loadPhotoFolderRegistry(){
   const context=workbookPreferencesContext();

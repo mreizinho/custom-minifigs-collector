@@ -80,3 +80,18 @@ test('refreshes accents by timestamp and prunes only unchanged stale registratio
   const after = await update({ accents: { 0: { accent: '#ffffff', updatedAt: 103 } } });
   assert.equal(after.accents[0].accent, '#aabbcc');
 });
+
+test('recovers the virtual Brickset accent for an already migrated workbook', async () => {
+  const { update } = fixture({
+    spreadsheet: { id: 'sheet' },
+    settings: {
+      'minifig-collection-accents': '{"Brickset":"#0070c0"}',
+      'minifig-collection-custom-accents': '{"Brickset":"#ff0000"}',
+      'minifig-collection-accent-updated-at': '{"Brickset":123}'
+    },
+    workbookPreferences: { sheet: { migrated: true, photoFolders: { 0: 'existing' }, accents: {} } }
+  });
+  const after = await update({ includeBrickset: true, readLegacy: () => assert.fail('Legacy sheets should not be needed') });
+  assert.deepEqual({ ...after.accents.brickset }, { accent: '#0070c0', customAccent: '#ff0000', updatedAt: 123 });
+  assert.deepEqual({ ...after.photoFolders }, { 0: 'existing' });
+});
