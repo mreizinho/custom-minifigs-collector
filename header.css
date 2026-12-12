@@ -9,6 +9,7 @@ main { padding-top: 28px; }
   background-color: currentColor;
   mask: url('icons/wishlist-hard-hat.png') center / contain no-repeat;
 }
+.header-actions > #wishlistLink[aria-current="page"] { color: var(--accent); }
 
 @media (max-width: 1050px) {
   .stats { grid-template-columns: repeat(2, 1fr); }

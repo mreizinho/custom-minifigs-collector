@@ -26,6 +26,18 @@
   --card-hover-shadow: 0 18px 38px #0007;
   --dialog-hover: color-mix(in srgb, var(--bg) 88%, var(--ink));
 }
+:host {
+  display: block;
+  color: var(--ink);
+  --photo: var(--photo-background);
+  --card-hover-border: color-mix(in srgb, var(--ink) 24%, var(--line));
+  --card-hover-shadow: var(--shadow);
+  --dialog-hover: color-mix(in srgb, var(--paper) 92%, var(--ink));
+  font: 16px/1.45 Outfit, Arial, sans-serif;
+}
+:host([hidden]) { display: none; }
+.wishlist-tabs { display: none; }
+:host .wishlist-tabs { display: flex; padding-top: 20px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); }

@@ -1,4 +1,7 @@
-const $ = selector => document.querySelector(selector);
+const panel = document.getElementById('collectorWishlist');
+const root = panel?.shadowRoot || document;
+const $ = selector => root.querySelector(selector);
+const asset = filename => new URL('./' + filename, import.meta.url).href;
 const statuses = {
   wanted: 'Wanted', priority: 'Priority', expensive: 'Too expensive',
   acquired: 'Got it', scrapped: 'Scrapped'
@@ -10,7 +13,7 @@ const formatPrice = amount => euroAmount.format(amount) + '€';
 const storageKey = 'lego-wishlist-v1';
 const syncStorageKey = 'lego-wishlist-sheets-v1';
 const collectorOrigin = location.origin;
-const hasLocalCatalogue = ['127.0.0.1', 'localhost'].includes(location.hostname);
+const hasLocalCatalogue = !panel && ['127.0.0.1', 'localhost'].includes(location.hostname);
 const patterns = {
   minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/,
   sets: /^\d{1,8}(?:-\d{1,3})?$/
@@ -19,9 +22,11 @@ const form = $('#form');
 const editor = $('#editor');
 const detail = $('#detail');
 const masthead = $('.masthead');
-const updateHeaderShadow = () => masthead.classList.toggle('is-scrolled', window.scrollY > 0);
-window.addEventListener('scroll', updateHeaderShadow, { passive: true });
-updateHeaderShadow();
+if (masthead) {
+  const updateHeaderShadow = () => masthead.classList.toggle('is-scrolled', window.scrollY > 0);
+  window.addEventListener('scroll', updateHeaderShadow, { passive: true });
+  updateHeaderShadow();
+}
 const idInput = $('#catalogue-id');
 const lookupButton = $('#lookup');
 const importButton = $('#open-bricklink-import');
@@ -91,7 +96,7 @@ function setTheme(theme) {
 
 function setView(view) {
   $('#items').dataset.view = view;
-  for (const button of document.querySelectorAll('.view-buttons button')) {
+  for (const button of root.querySelectorAll('.view-buttons button')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === view));
   }
 }
@@ -129,7 +134,6 @@ function persist(next) {
   }
   saveWishlist(next, { ...syncState, pending });
   if (accountUser || syncState.scope) {
-    syncStatus.textContent = 'Changes saved on this device. Waiting for Google Sheets.';
     clearTimeout(syncTimer);
     syncTimer = setTimeout(syncWishlist, 250);
   }
@@ -144,8 +148,6 @@ async function syncWishlist() {
   const sent = new Set(pending.map(change => change.operation));
   const request = {};
   syncRequest = request;
-  syncStatus.textContent = 'Syncing with Google Sheets…';
-  collectorLink.hidden = true;
   let uploaded = false;
   try {
     const data = await accountApi.syncAccount(user, transfer ? {
@@ -156,7 +158,9 @@ async function syncWishlist() {
     if (syncRequest !== request || accountUser !== user) return;
     const remaining = syncState.pending.filter(change => !sent.has(change.operation));
     saveWishlist(applyPending(data.items.map(normalizeItem), remaining), { scope: data.scope, pending: remaining });
-    syncStatus.textContent = 'Saved to Google Sheets.';
+    syncStatus.textContent = '';
+    collectorLink.hidden = true;
+    for (const id of ['add', 'export', 'import']) $('#' + id).disabled = false;
     uploaded = true;
     render();
     if (transfer) {
@@ -165,7 +169,9 @@ async function syncWishlist() {
     }
   } catch (error) {
     if (syncRequest !== request || accountUser !== user) return;
-    syncStatus.textContent = error.message || 'Sync failed. Edits are saved on this device.';
+    syncStatus.textContent = syncState.pending.length
+      ? 'Wishlist couldn’t sync. Your edits are saved on this device and will be retried.'
+      : error.message || 'Wishlist couldn’t load. It will retry automatically.';
     collectorLink.hidden = !['google_reconnect_required', 'spreadsheet_required'].includes(error.code);
     if (transfer) legacyOpener.postMessage({ type: 'wishlist-legacy-error', error: syncStatus.textContent }, legacyOrigin);
   } finally {
@@ -186,7 +192,7 @@ function accountChanged(user) {
   collectorLink.hidden = !!user;
   const allowed = ownsCachedWishlist(user);
   if (syncState.scope) items = allowed ? JSON.parse(localStorage.getItem(syncStorageKey)).items.map(normalizeItem) : [];
-  for (const id of ['add', 'export', 'import']) $('#' + id).disabled = !allowed;
+  for (const id of ['add', 'export', 'import']) $('#' + id).disabled = !allowed || (panel && !syncState.scope);
   if (editor.open) editor.close();
   if (detail.open) detail.close();
   syncStatus.textContent = user && !allowed ? 'Sign in with the account that saved the wishlist on this device.'
@@ -208,8 +214,25 @@ if (legacyOpener) window.addEventListener('message', event => {
 });
 
 window.addEventListener('online', syncWishlist);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) syncWishlist(); });
-setInterval(() => { if (!document.hidden && !editor.open && !detail.open) syncWishlist(); }, 60000);
+function refreshVisibleWishlist() {
+  if (!document.hidden && !editor.open && !detail.open && (!panel?.hidden || syncState.pending.length)) syncWishlist();
+}
+document.addEventListener('visibilitychange', refreshVisibleWishlist);
+setInterval(refreshVisibleWishlist, 60000);
+if (panel) {
+  window.addEventListener('collector-wishlist-route', () => {
+    if (editor.open) editor.close();
+    if (detail.open) detail.close();
+    if (!panel.hidden) {
+      switchSection();
+      refreshVisibleWishlist();
+    }
+  });
+  collectorLink.addEventListener('click', event => {
+    event.preventDefault();
+    document.getElementById('settingsToggle').click();
+  });
+}
 
 function catalogueLink(item, className) {
   const link = node('a', className);
@@ -234,7 +257,7 @@ function itemPhoto(item, expanded = false) {
   img.decoding = 'async';
   img.referrerPolicy = 'no-referrer';
   img.addEventListener('error', () => {
-    img.src = './figure.svg';
+    img.src = asset('figure.svg');
     img.classList.add('fallback');
   }, { once: true });
   img.src = item.image?.startsWith('https://') ? item.image : item.type === 'sets'
@@ -289,7 +312,7 @@ function minifigAction(item, state, symbol, label) {
     const keyboardFocus = button.matches(':focus-visible');
     render();
     if (keyboardFocus) {
-      document.querySelector('[data-minifig-id="' + CSS.escape(item.id) + '"] [data-state="' + state + '"]')?.focus();
+      root.querySelector('[data-minifig-id="' + CSS.escape(item.id) + '"] [data-state="' + state + '"]')?.focus();
     }
   });
   return button;
@@ -434,7 +457,7 @@ function switchSection() {
   $('#add').title = addLabel;
   $('#status-filter').parentElement.hidden = section === 'minifigs';
   $('#search').placeholder = 'Search name, ID or theme…';
-  for (const link of document.querySelectorAll('[data-section]')) {
+  for (const link of root.querySelectorAll('[data-section]')) {
     if (link.dataset.section === section) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -499,7 +522,7 @@ async function showRecentMinifigs() {
   updateRecentSelection();
   $('#recent-source').textContent = 'Loading recent minifigs…';
   try {
-    recentCatalogue ||= fetch('./recent-minifigs.json', { cache: 'no-cache' })
+    recentCatalogue ||= fetch(asset('recent-minifigs.json'), { cache: 'no-cache' })
       .then(response => {
         if (!response.ok) throw Error('Catalogue unavailable');
         return response.json();
@@ -867,7 +890,7 @@ $('#sort-menu').addEventListener('click', event => {
 });
 $('#sort-menu').addEventListener('keydown', event => {
   const buttons = [...event.currentTarget.querySelectorAll('button')];
-  const index = buttons.indexOf(document.activeElement);
+  const index = buttons.indexOf(root.activeElement);
   const offsets = { ArrowDown: 1, ArrowUp: -1 };
   if (event.key === 'Escape') {
     event.preventDefault();
@@ -880,7 +903,7 @@ $('#sort-menu').addEventListener('keydown', event => {
     buttons[next].focus();
   }
 });
-document.addEventListener('click', event => {
+root.addEventListener('click', event => {
   if (!event.target.closest('.sort-control')) closeSortMenu();
 });
 $('.sort-control').addEventListener('focusout', event => {
@@ -893,12 +916,13 @@ $('.view-buttons').addEventListener('click', event => {
   try { localStorage.setItem('lego-wishlist-view', button.dataset.view); } catch { /* The view still applies. */ }
 });
 window.addEventListener('hashchange', () => {
+  if (panel?.hidden) return;
   if (editor.open) editor.close();
   if (detail.open) detail.close();
   $('#notice').textContent = '';
   switchSection();
 });
-$('#theme').addEventListener('click', () => {
+$('#theme')?.addEventListener('click', () => {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   setTheme(theme);
   try { localStorage.setItem('lego-wishlist-theme', theme); } catch { /* Theme still applies for this visit. */ }
@@ -1026,7 +1050,7 @@ try {
 } catch { /* Use default sort preferences. */ }
 updateSortMenu();
 try {
-  setTheme(localStorage.getItem('lego-wishlist-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  if (!panel) setTheme(localStorage.getItem('lego-wishlist-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   setView(localStorage.getItem('lego-wishlist-view') === 'list' ? 'list' : 'grid');
   const synced = JSON.parse(localStorage.getItem(syncStorageKey) || 'null');
   const saved = localStorage.getItem(storageKey);
@@ -1042,9 +1066,7 @@ try {
   }
   if (!Array.isArray(items)) throw Error('Invalid saved wishlist.');
   items = items.map(normalizeItem);
-  $('#add').disabled = false;
-  $('#export').disabled = false;
-  $('#import').disabled = false;
+  for (const id of ['add', 'export', 'import']) $('#' + id).disabled = !!panel;
   if (!hasLocalCatalogue) {
     if (syncState.scope) {
       items = [];

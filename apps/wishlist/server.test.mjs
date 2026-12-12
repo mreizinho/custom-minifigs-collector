@@ -55,6 +55,7 @@ test('a restored account loads Sheets and acknowledges its pending changes', asy
     legacyTransfer: undefined,
     syncStatus: {},
     collectorLink: {},
+    $: () => ({}),
     ownsCachedWishlist: () => true,
     accountApi: {
       async syncAccount(user, data) {
@@ -72,7 +73,7 @@ test('a restored account loads Sheets and acknowledges its pending changes', asy
     render() {}
   };
   await vm.runInNewContext(sync + '\nsyncWishlist()', context);
-  assert.equal(context.syncStatus.textContent, 'Saved to Google Sheets.');
+  assert.equal(context.syncStatus.textContent, '');
   assert.equal(writes[0][0], item);
   assert.equal(context.syncState.pending.length, 0);
 });

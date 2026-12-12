@@ -71,18 +71,22 @@ const wishlistSource = path.join(projectRoot, 'apps', 'wishlist');
 const wishlistDirectory = path.join(outputDirectory, 'wishlist');
 await mkdir(wishlistDirectory);
 await Promise.all([
-  'app.js', 'wishlist-account.js', 'style.css', 'figure.svg', 'recent-minifigs.json',
+  'app.js', 'panel.js', 'wishlist-account.js', 'style.css', 'figure.svg', 'recent-minifigs.json',
   'bricklink-import.html', 'bricklink-import.js'
 ].map(filename => cp(path.join(wishlistSource, filename), path.join(wishlistDirectory, filename))));
 const wishlistHtml = await readFile(path.join(wishlistSource, 'index.html'), 'utf8');
-await writeFile(path.join(wishlistDirectory, 'index.html'), wishlistHtml.replace('<head>', '<head>\n  <base href="/wishlist/">'));
+const wishlistContents = wishlistHtml.slice(wishlistHtml.indexOf('<main'), wishlistHtml.indexOf('</body>'));
+const collectorHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
+const appHtml = collectorHtml.replace('<head>', '<head>\n  <base href="/">')
+  .replace('</body>', `<template id="collectorWishlistTemplate">\n${wishlistContents}</template>\n</body>`);
+await writeFile(path.join(outputDirectory, 'index.html'), appHtml);
+await writeFile(path.join(wishlistDirectory, 'index.html'), appHtml);
 
 // The install and Ferdium entry points share the root app and origin data.
-const appHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
 for (const platform of ['mobile', 'desktop', 'ferdium']) {
   const directory = path.join(outputDirectory, platform);
   await mkdir(directory, { recursive: true });
-  let html = appHtml.replace('<head>', '<head>\n  <base href="/">');
+  let html = appHtml;
   if (platform !== 'ferdium') {
     html = html.replace('/manifest-desktop.webmanifest', `/manifest-${platform}.webmanifest`);
   }
