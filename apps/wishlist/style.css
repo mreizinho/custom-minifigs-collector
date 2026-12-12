@@ -36,8 +36,6 @@
   font: 16px/1.45 Outfit, Arial, sans-serif;
 }
 :host([hidden]) { display: none; }
-.wishlist-tabs { display: none; }
-:host .wishlist-tabs { display: flex; padding-top: 20px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); }
