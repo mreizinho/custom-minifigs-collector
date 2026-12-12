@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node scripts/build-static.mjs",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/whislist", "destination": "/wishlist/", "permanent": true },
+    { "source": "/whislist/", "destination": "/wishlist/", "permanent": true },
+    { "source": "/wishlist-bricklink.html", "destination": "/wishlist/bricklink-import.html", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/manifest-:platform.webmanifest",

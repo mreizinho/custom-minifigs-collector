@@ -10,6 +10,10 @@ Open `index.html` in a browser. The Google Sheet must remain shared as **Anyone 
 
 The connected sheet supports minifig name, character, brand, estimated value, origin, collection state, condition/status, and a Google Drive photo URL.
 
+## Wishlist
+
+[LEGO Wishlist](https://cmcollector.com/wishlist/) shares Collector’s sign-in and stores minifigs and sets in your personal spreadsheet. Its source and local catalogue tools live in [apps/wishlist](apps/wishlist/README.md).
+
 ## Notes
 
 Owned and wishlist changes are saved in the browser's local storage; they do not write back to the Google Sheet.

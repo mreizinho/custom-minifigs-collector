@@ -1,8 +1,7 @@
-import { refreshGoogleAccess } from './google-access.js';
-import { synchronizeWishlist } from '../wishlist-sheets-sync.mjs';
-import { validChange } from '../wishlist-sheets-data.mjs';
+import { refreshGoogleAccess } from '../../worker/google-access.js';
+import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
+import { validChange } from './wishlist-sheets-data.mjs';
 
-export const wishlistOrigin = 'https://mreizinho.github.io';
 const guest = '1rDpFScTbHWIG3TEUatUNFVX7E68CoOmcgoDRQmrlwZE';
 
 export async function wishlistResponse(request, env, user, origin, json, projectId) {

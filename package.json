@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "wishlist": "node apps/wishlist/server.mjs",
+    "test:wishlist": "node --test apps/wishlist/*.test.mjs",
     "send-reminders": "node scripts/send-release-reminders.mjs"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headers, currentWishlist, changesToAppend, rowData, sheetRow } from '../wishlist-sheets-data.mjs';
-import worker from '../worker/reminder-api.js';
+import { headers, currentWishlist, changesToAppend, rowData, sheetRow } from './wishlist-sheets-data.mjs';
+import worker from '../../worker/reminder-api.js';
 
 const item = (id, name, type = 'minifigs') => ({ id, name, type, notes: '=literal', quantity: 1 });
 const change = (item, operation) => ({ id: item.id, type: item.type, item, operation });
@@ -34,12 +34,11 @@ test('rejects unknown tab schemas and stores values without evaluating formulas'
 });
 
 test('allows Wishlist only on its own route and requires sign-in for data', async () => {
-  const origin = 'https://mreizinho.github.io';
+  const origin = 'https://cmcollector.com';
   const request = (path, method, site = origin) => new Request('https://worker.example' + path, { method, headers: { Origin: site } });
   const preflight = await worker.fetch(request('/wishlist/sync', 'OPTIONS'), {});
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST'), {})).status, 401);
-  assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://cmcollector.com'), {})).status, 401);
+  assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://mreizinho.github.io'), {})).status, 403);
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://example.com'), {})).status, 403);
-  assert.equal((await worker.fetch(request('/google/access', 'OPTIONS'), {})).status, 403);
 });

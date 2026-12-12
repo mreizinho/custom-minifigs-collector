@@ -1,6 +1,6 @@
-import { auth } from './collector-auth.js';
+import { auth } from '/collector-auth.js?v=2';
 
-const wishlistOrigin = 'https://mreizinho.github.io';
+const wishlistOrigin = location.origin;
 const opener = window.opener;
 const status = document.getElementById('status');
 
