@@ -30,3 +30,61 @@ test('every production search label explicitly targets the search input rather t
     assert.ok(label?.includes('for="search"'));assert.match(html,/<input id="search" type="search"/);
   }
 });
+
+test('floating search follows the active view and closes when its search bar reappears', () => {
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const code = app.slice(app.indexOf("const quickSearch=document.createElement"), app.indexOf('const currencySelect='));
+  const observers = [], calls = [];
+  function classes() {
+    const active = new Set();
+    return {
+      contains: key => active.has(key),
+      toggle(key, on) { if (on) active.add(key); else active.delete(key); }
+    };
+  }
+  function search(name) {
+    const input = {
+      value: '', placeholder: name,
+      dispatchEvent: () => calls.push([name, input.value])
+    };
+    return { input, querySelector: () => input, getBoundingClientRect: () => ({ top: 160, bottom: 210 }) };
+  }
+  const collection = search('Collection'), wishlist = search('Wishlist');
+  const panel = { hidden: true, shadowRoot: { querySelector: () => wishlist } };
+  const input = { addEventListener() {}, focus() {} };
+  const button = { setAttribute() {} };
+  const floating = {
+    querySelector: selector => selector === 'input' ? input : button,
+    classList: classes(), contains: () => false, style: { setProperty() {} }
+  };
+  const addFigureButton = { classList: classes() };
+  const context = {
+    $: selector => selector === '#collectorWishlist' ? panel : { getBoundingClientRect: () => ({ bottom: 70 }) },
+    document: { createElement: () => floating, body: { append() {} }, addEventListener() {} },
+    window: { innerHeight: 900 }, searchControl: collection, addFigureButton,
+    Event, requestAnimationFrame: callback => callback(),
+    IntersectionObserver: class {
+      constructor(callback) { this.callback = callback; observers.push(this); }
+      observe() {}
+      disconnect() {}
+      send(visible) { this.callback([{ isIntersecting: visible, intersectionRect: { height: visible ? 40 : 0 } }]); }
+    }
+  };
+  vm.createContext(context);
+  vm.runInContext(code + '\nobserveActiveSearch()', context);
+  assert.equal(floating.classList.contains('is-visible'), false);
+  panel.hidden = false;
+  vm.runInContext('observeActiveSearch()', context);
+  observers[0].send(false);
+  assert.equal(floating.classList.contains('is-visible'), false);
+  observers[1].send(false);
+  assert.equal(floating.classList.contains('is-visible'), true);
+  assert.equal(addFigureButton.classList.contains('is-floating'), false);
+  button.onclick();
+  input.value = 'Razor Crest';
+  vm.runInContext('submitQuickSearch()', context);
+  assert.deepEqual(calls, [['Wishlist', 'Razor Crest']]);
+  observers[1].send(true);
+  assert.equal(floating.classList.contains('is-visible'), false);
+  assert.equal(floating.classList.contains('is-open'), false);
+});
