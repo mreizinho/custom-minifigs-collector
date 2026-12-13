@@ -13,7 +13,7 @@ exit.type = 'button';
 exit.setAttribute('aria-label', 'Back to collections');
 exit.title = 'Back to collections';
 exit.dataset.menuLabel = 'Back to collections';
-exit.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">logout</span>';
+exit.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">undo</span>';
 const theme = document.getElementById('theme');
 const topbar = link.closest('.topbar');
 const title = topbar.querySelector('.brand-name');
