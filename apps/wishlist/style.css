@@ -540,7 +540,14 @@ form .recent-row { display: grid; margin: 0; }
 #editor-fields[hidden] + .editor-actions { display: none; }
 .editor-submit { display: contents; }
 form label { display: block; font-size: .85rem; font-weight: 650; margin-bottom: 9px; }
-label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 4px; }
+label > :is(input, select, textarea), .editor-name > input { width: 100%; display: block; margin-top: 4px; }
+.editor-name:has(#set-name-prefix:not([hidden])) {
+  display: flex; align-items: center; gap: .3em; margin-top: 4px; padding-inline-start: 12px;
+  background: var(--paper); border: 1px solid var(--line);
+}
+.editor-name:has(#set-name-prefix:not([hidden])):focus-within { border-color: var(--accent); }
+.editor-name:has(#set-name-prefix:not([hidden])) > input { flex: 1; min-width: 0; margin: 0; padding-inline-start: 0; border: 0; min-height: 40px; }
+#set-name-prefix { white-space: nowrap; }
 .priority-choice { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 42px; }
 .priority-choice input { width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
 .lookup input { flex: 1; min-width: 0; }

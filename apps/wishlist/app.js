@@ -529,6 +529,8 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   feedback.textContent = '';
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
+  const addingSet = isSet && !item;
+  const setPreview = addingSet && Boolean(code);
   const showImport = !item && !isSet;
   const directMinifigLookup = showImport && Boolean(code);
   addOptions.hidden = true;
@@ -541,20 +543,27 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   importCode.value = directMinifigLookup ? code : '';
   importPreview.hidden = true;
   importPreview.removeAttribute('src');
-  lookupButton.hidden = showImport || (item ? !hasLocalCatalogue || isSet : !isSet);
-  lookupButton.textContent = item ? 'Get BrickLink theme' : 'Get details';
+  lookupButton.hidden = !item || isSet || !hasLocalCatalogue;
+  lookupButton.textContent = 'Get BrickLink theme';
   $('#remove').hidden = !item;
-  $('#status-field').hidden = !isSet;
+  $('#status-field').hidden = !isSet || addingSet;
+  $('#quantity-field').hidden = addingSet;
   $('#priority-field').hidden = isSet;
   $('#price-label').textContent = isSet ? 'Unit price (€)' : 'BrickLink price (€)';
   field('price').readOnly = !isSet;
   field('price').placeholder = !isSet && !hasLocalCatalogue && item ? 'Import a price from the local wishlist' : '';
   $('#refresh-price').hidden = isSet || !hasLocalCatalogue;
   $('#editor-title').textContent = (item ? 'Edit ' : 'Add ') + (isSet ? 'set' : 'minifig');
-  $('#id-label').textContent = isSet ? 'LEGO set ID' : 'BrickLink ID';
+  const idLabel = $('#id-label');
+  idLabel.textContent = isSet ? 'LEGO set ID' : 'BrickLink ID';
+  idLabel.hidden = setPreview;
+  idInput.parentElement.hidden = setPreview;
   idInput.placeholder = isSet ? 'e.g. 10300' : 'e.g. sw0971';
   const values = item ?? { id: code, name: '', group: '', status: 'wanted', price: '', quantity: 1, notes: '' };
   for (const name of ['id', 'name', 'group', 'price', 'quantity', 'notes']) field(name).value = values[name] ?? '';
+  const setNamePrefix = $('#set-name-prefix');
+  setNamePrefix.hidden = !setPreview;
+  setNamePrefix.textContent = setPreview ? normalizedId() + ' -' : '';
   field('status').value = values.status ?? 'wanted';
   field('priority').checked = Boolean(item?.priority);
   if (!editor.open) editor.showModal();
@@ -565,7 +574,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
     catalogueSession = { tab: 'recent', page: 1, query: '', returnToOptions: directMinifigLookup };
     if (!directMinifigLookup) openCatalogueTab('recent');
   }
-  (item ? field('name') : directMinifigLookup ? backToAdd : showImport ? importButton : idInput).focus();
+  (item || setPreview ? field('name') : directMinifigLookup ? backToAdd : showImport ? importButton : idInput).focus();
   if (directMinifigLookup) {
     lookup({ fromImport: true, direct: true });
   } else if (code && isSet) {
