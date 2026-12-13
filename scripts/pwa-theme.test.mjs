@@ -18,6 +18,40 @@ test('restores PWA bar colors from the saved device theme before the page render
     const p=page({saved});assert.equal(p.meta.content,'#181917');assert.equal(p.scheme.content,'dark');assert.equal(p.root.style.colorScheme,'dark');
   }
 });
+test('Collector cycles through both dark themes and turns off white photos on return to light', () => {
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const controls = app.slice(app.indexOf('const themeModes='), app.indexOf('function setStatsVisible'));
+  const mode = app.slice(app.indexOf('function applyDeviceTheme()'), app.indexOf("mobileHeaderQuery.addEventListener('change',()=>{applyDeviceTheme()"));
+  const classes = new Set(), labels = new Map(), icon = {};
+  const button = {
+    setAttribute: (key, value) => labels.set(key, value),
+    querySelector: () => icon
+  };
+  let saved = 'light';
+  const context = {
+    $: () => button,
+    setControlTitle() {},
+    applyPlaceholderPreference() {},
+    document: { body: { classList: { toggle: (key, value) => value ? classes.add(key) : classes.delete(key) } } },
+    window: { collectorTheme: {
+      read: () => saved,
+      save: value => { saved = value; },
+      isDark: value => value !== 'light'
+    } }
+  };
+  vm.runInNewContext(controls + mode + 'applyDeviceTheme();', context);
+  assert.equal(labels.get('aria-label'), 'Switch to Dark Mode');
+  button.onclick();
+  assert.deepEqual([...classes], ['dark']);
+  assert.equal(labels.get('aria-label'), 'Switch to Dark Mode with White Photos');
+  button.onclick();
+  assert.deepEqual([...classes], ['dark', 'dark-white-photos']);
+  assert.equal(saved, 'dark-white-photos');
+  assert.equal(labels.get('aria-label'), 'Switch to Light Mode');
+  button.onclick();
+  assert.deepEqual([...classes], []);
+  assert.equal(saved, 'light');
+});
 test('website theme switches update browser color and root color scheme in both directions',()=>{
   const p=page();p.events.get('DOMContentLoaded')();
   p.body.dark=true;p.changed();assert.equal(p.meta.content,'#181917');assert.equal(p.root.style.colorScheme,'dark');
