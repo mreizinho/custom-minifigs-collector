@@ -24,11 +24,6 @@ function showWishlistSurface(root) {
   const addButton = document.getElementById('addFigure');
   const standalone = root.querySelector('main');
   const filters = [...standalone.querySelectorAll('.catalogue-options label')];
-  const status = standalone.querySelector('.select-control');
-  status.classList.add('sort-control', 'wishlist-status-control');
-  const select = status.querySelector('select');
-  select.classList.add('sort-menu-toggle');
-  select.setAttribute('aria-label', 'Filter by status');
   const oldLabels = [...collectionFilters.querySelectorAll('label')];
   filters.forEach(label => label.classList.remove('priority-filter'));
   const priority = document.createElement('button');
@@ -48,7 +43,7 @@ function showWishlistSurface(root) {
   const footer = standalone.querySelector('.data-actions');
   standalone.replaceChildren(footer);
   return {
-    find(selector) { return [...messages, select, ...filters.map(label => label.firstElementChild)].find(element => element.matches(selector)); },
+    find(selector) { return [...messages, ...filters.map(label => label.firstElementChild)].find(element => element.matches(selector)); },
     enter(source) {
       collectionState = {
         sortField, sortDirection, query: search.value, placeholder: search.placeholder,
@@ -66,7 +61,6 @@ function showWishlistSurface(root) {
       sortBrand.hidden = true;
       sortValue.textContent = 'Price';
       sortValue.after(priority);
-      document.querySelector('.results-controls .sort-control').before(status);
       document.querySelector('.results-summary').append(...messages);
       search.placeholder = 'Search name, ID or theme…';
       sortField = source.sort.field;
@@ -84,7 +78,6 @@ function showWishlistSurface(root) {
       sortBrand.hidden = false;
       sortValue.textContent = 'Value';
       priority.remove();
-      status.remove();
       messages.forEach(element => element.remove());
       search.value = collectionState.query;
       search.placeholder = collectionState.placeholder;
@@ -113,7 +106,7 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=38';
+  stylesheet.href = '/wishlist/style.css?v=39';
   const shared = stylesheet.cloneNode();
   shared.href = '/catalogue-ui.css?v=2';
   root.prepend(shared, stylesheet);
@@ -122,7 +115,7 @@ function mountPanel() {
     find: selector => surface.find(selector),
     connect: source => { wishlistSource = source; }
   };
-  mounted = import('/wishlist/app.js?v=32');
+  mounted = import('/wishlist/app.js?v=33');
   return mounted;
 }
 

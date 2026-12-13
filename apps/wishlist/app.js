@@ -393,19 +393,15 @@ function render() {
   if (integration && !window.collectorCatalogue.source) return;
   const types = selectedTypes();
   const all = items.filter(item => types.includes(item.type));
-  const showSetStatus = types.includes('sets');
-  $('#status-filter').parentElement.hidden = !showSetStatus;
   const addLabel = types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
   $('#add').setAttribute('aria-label', addLabel);
   $('#add').title = addLabel;
   $('#add').disabled = !editingEnabled;
   renderThemes(all);
   const query = $('#search').value.trim().toLowerCase();
-  const status = showSetStatus && $('#status-filter').value;
   const priorityOnly = $('#priority-filter').checked;
   const visible = all.filter(item => (!selectedThemes.size || selectedThemes.has(themeKey(item.group)))
     && (!priorityOnly || isPriority(item))
-    && (!status || item.type !== 'sets' || item.status === status)
     && [item.id, item.name, item.group, item.notes].some(value => (value || '').toLowerCase().includes(query)));
   const sorters = {
     id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
@@ -432,7 +428,7 @@ function render() {
     $('#resetEmpty').hidden = !all.length;
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
-    const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly) + Number(!!status);
+    const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly);
     document.getElementById('filterCount').textContent = active ? '(' + active + ')' : '';
     document.getElementById('clearFilters').hidden = !active;
   } else $('#empty').textContent = all.length ? 'No items match these filters.' : 'Add an item to your wishlist.';
@@ -477,7 +473,6 @@ function switchSection() {
   $('#search').value = '';
   selectedThemes.clear();
   $('#priority-filter').checked = false;
-  $('#status-filter').value = '';
   render();
 }
 
@@ -869,7 +864,6 @@ for (const button of typeChoice.querySelectorAll('[data-add-type]')) {
 for (const input of typeFilters) input.addEventListener('change', render);
 if (!integration) $('#search').addEventListener('input', render);
 $('#priority-filter').addEventListener('change', render);
-$('#status-filter').addEventListener('change', render);
 
 function updateSortMenu() {
   $('#sort-label').textContent = sortFields[sortField];
@@ -963,7 +957,6 @@ $('#theme')?.addEventListener('click', () => {
   setTheme(theme);
   try { localStorage.setItem('lego-wishlist-theme', theme); } catch { /* Theme still applies for this visit. */ }
 });
-options($('#status-filter'), [['', 'All statuses'], ...Object.entries(statuses)]);
 options($('#edit-status'), Object.entries(statuses));
 
 $('#export').addEventListener('click', () => {
@@ -1127,7 +1120,6 @@ if (integration) integration.connect({
   clearFilters() {
     for (const input of [...typeFilters, $('#priority-filter')]) input.checked = false;
     selectedThemes.clear();
-    $('#status-filter').value = '';
   }
 });
 else window.collectorCatalogue.setupFilterPin($('#theme-sidebar'));

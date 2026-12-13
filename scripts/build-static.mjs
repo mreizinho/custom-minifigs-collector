@@ -88,7 +88,6 @@ function wishlistFragment(name) {
 const wishlistDialogs = wishlistHtml.slice(wishlistHtml.indexOf('<dialog'), wishlistHtml.indexOf('</body>'));
 const wishlistContents = `<main class="shell">
   ${wishlistFragment('messages')}
-  ${wishlistFragment('status')}
   <div class="catalogue-options">${wishlistFragment('filters')}</div>
   ${wishlistFragment('footer')}
 </main>

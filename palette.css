@@ -52,6 +52,7 @@ body.dark {
 .search > .material-symbols-rounded,.search-secret-help > .material-symbols-rounded { font-size:27px; }
 .search input[type="search"] { -webkit-appearance:none; appearance:none; background:transparent !important; box-shadow:none !important; color:var(--ink); }
 .search input[type="search"]:focus { background:transparent !important; }
+.search:has(input[type="search"]:focus) { outline: 1px solid var(--accent); outline-offset: -1px; }
 .search input[type="search"]:-webkit-autofill,
 .search input[type="search"]:-webkit-autofill:hover,
 .search input[type="search"]:-webkit-autofill:focus { -webkit-text-fill-color:var(--ink); -webkit-box-shadow:0 0 0 1000px var(--paper) inset !important; caret-color:var(--ink); }
@@ -661,10 +662,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .filter-section { border-top: 1px solid var(--line); padding: 16px 0; }
 .wishlist-source :is(.stats, .brickset-sync-bar, .filter-brand, .filter-condition, .search-secret-tooltip),
 body.wishlist-source #bricksetDefaultTagButton,
-.wishlist-source :is(.filter-tags, .wishlist-status-control, #sortMenu button)[hidden],
+.wishlist-source :is(.filter-tags, #sortMenu button)[hidden],
 .wishlist-source :is(#spreadsheet-status, #notice):empty { display: none; }
 body.wishlist-source .brickset-tag-static-title { display: inline; }
-.wishlist-status-control select { appearance: none; }
 .wishlist-source .actions a.card-action {
   display: grid;
   place-items: center;
@@ -862,7 +862,10 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
 .results-controls .view-buttons button { width: 40px; height: 40px; }
 .sort-control .sort-icon { display: block; flex: 0 0 auto; color: currentColor; font-size: 20px; line-height: 1; }
 .sort-menu-toggle { display: flex; align-items: center; gap: 7px; width: 100%; height: 100%; border: 0; background: transparent; color: inherit; padding: 0 34px 0 0; text-align: left; }
-.sort-control .select-arrow { position: absolute; right: 12px; display: block; pointer-events: none; font-size: 20px; line-height: 1; }
+.sort-control .select-arrow { position: absolute; right: 12px; display: block; font-size: 20px; line-height: 1; }
+@media (hover: hover) {
+  .sort-menu-toggle :is(.sort-icon, .select-arrow):hover { color: var(--accent); }
+}
 .sort-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: -1px; width: calc(100% + 2px); padding: 5px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
 .sort-menu button { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 7px; align-items: center; width: 100%; border: 0; background: transparent; color: var(--ink); padding: 8px 6px; text-align: left; }
 .sort-menu button:hover { background: var(--bg); }
@@ -1047,7 +1050,6 @@ html { scrollbar-gutter: stable; }
   .toolbar .view-buttons { display:none; }
   .results-head { flex-wrap: wrap; gap: 10px; }
   .results-head .results-controls { display:grid; grid-template-columns:max-content minmax(0,1fr) 80px; width:100%; min-width:0; margin-left:0; gap:8px; }
-  .results-controls .wishlist-status-control { grid-column: 2 / -1; grid-row: 2; }
   .results-head .filter-toggle { min-width:0; padding:0 12px; white-space:nowrap; }
   .results-head .sort-control { width:auto; min-width:0; }
   .results-controls .view-buttons { width:80px; }

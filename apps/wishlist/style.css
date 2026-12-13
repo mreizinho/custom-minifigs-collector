@@ -145,15 +145,8 @@ h2, h3, p { margin: 0; }
 .add-figure { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: var(--accent); color: #fff; }
 .add-figure:focus-visible { background: color-mix(in srgb, var(--ink) 15%, var(--accent)); }
 .toolbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px; }
-.toolbar > :is(.select-control, .sort-control) { flex: 0 1 145px; }
+.toolbar > .sort-control { flex: 0 1 145px; }
 .toolbar > * { min-width: 0; }
-.select-control { position: relative; display: flex; align-items: center; }
-.select-control select {
-  appearance: none; width: 100%; height: 40px; min-height: 40px;
-  padding: 0 34px 0 12px; font-size: 14px; cursor: pointer; text-overflow: ellipsis;
-}
-.select-control .material-symbols-rounded { position: absolute; pointer-events: none; font-size: 20px; }
-.select-arrow { right: 12px; }
 .sort-control {
   position: relative; display: flex; align-items: stretch; height: 40px;
   border: 1px solid var(--line); background: var(--paper); color: var(--ink);
@@ -420,8 +413,6 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
   .card-meta { font-size: 12px; }
 }
 @media (max-width: 440px) {
-  .select-arrow { right: 5px; }
-  .select-control select { padding-inline: 8px 26px; }
   .header { flex-wrap: wrap; padding-block: 10px; }
   nav { order: 2; width: 100%; }
   .intro { padding-top: 25px; }

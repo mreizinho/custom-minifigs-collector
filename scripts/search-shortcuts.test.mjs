@@ -40,10 +40,10 @@ test('Wishlist and Collections ship one catalogue surface on both routes', () =>
     assert.equal(surface.split(`id="${id}"`).length, 2, id);
     assert.ok(!source.includes(`id="${id}"`), id);
   }
-  for (const id of ['minifigs-filter', 'sets-filter', 'priority-filter', 'status-filter']) {
+  for (const id of ['minifigs-filter', 'sets-filter', 'priority-filter']) {
     assert.ok(source.includes(`id="${id}"`), id);
   }
-  assert.doesNotMatch(source, /class="(?:search-bar|theme-sidebar|view-buttons|sort-control)"|id="(?:reverse-sort|sort-toggle)"/);
+  assert.doesNotMatch(source, /class="(?:search-bar|theme-sidebar|view-buttons|sort-control)"|id="(?:reverse-sort|sort-toggle|status-filter)"/);
 });
 
 test('floating search uses the shared input across route changes and closes when it reappears', () => {
