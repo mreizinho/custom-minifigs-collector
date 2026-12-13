@@ -576,7 +576,7 @@ async function showRecentMinifigs() {
     }));
   } catch {
     recentCatalogue = undefined;
-    if (editor.open && !recentMinifigs.hidden) $('#recent-source').textContent = 'Recent catalogue unavailable. Use the import pill or enter an ID manually.';
+    if (editor.open && !recentMinifigs.hidden) $('#recent-source').textContent = 'Recent catalogue unavailable. Use Import from BrickLink to look up a minifig.';
   }
 }
 
@@ -587,11 +587,6 @@ function decodeBrickLinkName(name) {
 }
 
 recentList.addEventListener('change', updateRecentSelection);
-$('#manual-entry').addEventListener('click', () => {
-  recentMinifigs.hidden = true;
-  editorFields.hidden = false;
-  idInput.focus();
-});
 $('#add-recent').addEventListener('click', async () => {
   const selected = new Set([...recentList.querySelectorAll('input:checked')].map(input => input.value));
   if (!selected.size || !recentCatalogue) return;
@@ -691,7 +686,7 @@ async function lookup({ fromImport = false } = {}) {
       : 'Details found. Review them and save when ready.';
     if (editorType === 'minifigs' && !editing && hasLocalCatalogue) refreshPrice();
   } catch (error) {
-    if (!request.signal.aborted) feedback.textContent = error.message || 'Lookup failed. Enter the name manually.';
+    if (!request.signal.aborted) feedback.textContent = error.message || 'Lookup failed. Try the BrickLink ID again.';
   } finally {
     button.disabled = false;
   }
