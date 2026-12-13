@@ -515,7 +515,6 @@ function setEditorNamePrefix(id = '') {
 
 function showImportReview(visible, code = '') {
   editor.classList.toggle('bricklink-review-dialog', visible);
-  field('notes').rows = visible ? 2 : 3;
   setEditorNamePrefix(code);
 }
 
