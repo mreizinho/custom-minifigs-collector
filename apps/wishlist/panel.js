@@ -14,7 +14,7 @@ const tagTitle = document.querySelector('.brickset-tag-static-title');
 const tagButton = document.getElementById('bricksetDefaultTagButton');
 const collectionRender = render;
 const collectionRenderFilters = renderFilters;
-let catalogueUrl = history.state?.catalogueUrl || (isWishlist() ? '/' : location.href);
+let catalogueUrl = history.state?.catalogueUrl || (isWishlistPath() ? '/' : location.href);
 let mounted, wishlistSource, collectionState;
 
 render = () => isWishlist() ? wishlistSource?.render() : collectionRender();
@@ -96,8 +96,12 @@ function showWishlistSurface(root) {
 }
 let surface;
 
-function isWishlist() {
+function isWishlistPath() {
   return /^\/wishlist(?:\/|\/index\.html)?$/.test(location.pathname);
+}
+
+function isWishlist() {
+  return isWishlistPath() || history.state?.wishlistOpen === true;
 }
 
 function mountPanel() {
@@ -157,17 +161,21 @@ function renderRoute({ scroll = false } = {}) {
   }
 }
 
+function setWishlistOpen(open) {
+  const url = !open && isWishlistPath() ? catalogueUrl : null;
+  history.pushState({ ...history.state, catalogueUrl, wishlistOpen: open }, '', url);
+  renderRoute({ scroll: true });
+}
+
 link.addEventListener('click', event => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  history.pushState({ catalogueUrl }, '', link.href);
-  renderRoute({ scroll: true });
+  setWishlistOpen(!isWishlist());
 });
 window.addEventListener('popstate', () => renderRoute());
 document.getElementById('collectionMenu').addEventListener('click', event => {
   if (!isWishlist() || !event.target.closest('button[data-collection]') || event.target.closest('[data-rename-collection], [data-delete-collection]')) return;
-  history.pushState({ catalogueUrl }, '', catalogueUrl);
-  renderRoute({ scroll: true });
+  setWishlistOpen(false);
 }, true);
 
 renderRoute();
