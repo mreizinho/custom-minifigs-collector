@@ -77,7 +77,22 @@ await Promise.all([
   'bricklink-import.html', 'bricklink-import.js'
 ].map(filename => cp(path.join(wishlistSource, filename), path.join(wishlistDirectory, filename))));
 const wishlistHtml = await readFile(path.join(wishlistSource, 'index.html'), 'utf8');
-const wishlistContents = wishlistHtml.slice(wishlistHtml.indexOf('<main'), wishlistHtml.indexOf('</body>'));
+function wishlistFragment(name) {
+  const start = `<!-- collector:${name} -->`;
+  const end = `<!-- /collector:${name} -->`;
+  const from = wishlistHtml.indexOf(start);
+  const to = wishlistHtml.indexOf(end);
+  if (from < 0 || to < from) throw new Error(`Wishlist fragment missing: ${name}`);
+  return wishlistHtml.slice(from + start.length, to).trim();
+}
+const wishlistDialogs = wishlistHtml.slice(wishlistHtml.indexOf('<dialog'), wishlistHtml.indexOf('</body>'));
+const wishlistContents = `<main class="shell">
+  ${wishlistFragment('messages')}
+  ${wishlistFragment('status')}
+  <div class="catalogue-options">${wishlistFragment('filters')}</div>
+  ${wishlistFragment('footer')}
+</main>
+${wishlistDialogs}`;
 const collectorHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
 const appHtml = collectorHtml.replace('<head>', '<head>\n  <base href="/">')
   .replace('</body>', `<template id="collectorWishlistTemplate">\n${wishlistContents}</template>\n</body>`);

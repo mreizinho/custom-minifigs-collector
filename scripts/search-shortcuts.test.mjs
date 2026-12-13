@@ -31,7 +31,22 @@ test('every production search label explicitly targets the search input rather t
   }
 });
 
-test('floating search follows the active view and closes when its search bar reappears', () => {
+test('Wishlist and Collections ship one catalogue surface on both routes', () => {
+  const html = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  const wishlist = fs.readFileSync(new URL('../dist/wishlist/index.html', import.meta.url), 'utf8');
+  assert.equal(wishlist, html);
+  const [surface, source] = html.split('<template id="collectorWishlistTemplate">');
+  for (const id of ['search', 'addFigure', 'sortMenuToggle', 'filters', 'tagFilters', 'catalogue']) {
+    assert.equal(surface.split(`id="${id}"`).length, 2, id);
+    assert.ok(!source.includes(`id="${id}"`), id);
+  }
+  for (const id of ['minifigs-filter', 'sets-filter', 'priority-filter', 'status-filter']) {
+    assert.ok(source.includes(`id="${id}"`), id);
+  }
+  assert.doesNotMatch(source, /class="(?:search-bar|theme-sidebar|view-buttons|sort-control)"|id="(?:reverse-sort|sort-toggle)"/);
+});
+
+test('floating search uses the shared input across route changes and closes when it reappears', () => {
   const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   const code = app.slice(app.indexOf("const quickSearch=document.createElement"), app.indexOf('const currencySelect='));
   const observers = [], calls = [];
@@ -49,8 +64,7 @@ test('floating search follows the active view and closes when its search bar rea
     };
     return { input, querySelector: () => input, getBoundingClientRect: () => ({ top: 160, bottom: 210 }) };
   }
-  const collection = search('Collection'), wishlist = search('Wishlist');
-  const panel = { hidden: true, shadowRoot: { querySelector: () => wishlist } };
+  const collection = search('Catalogue');
   const input = { addEventListener() {}, focus() {} };
   const button = { setAttribute() {} };
   const floating = {
@@ -59,7 +73,7 @@ test('floating search follows the active view and closes when its search bar rea
   };
   const addFigureButton = { classList: classes() };
   const context = {
-    $: selector => selector === '#collectorWishlist' ? panel : { getBoundingClientRect: () => ({ bottom: 70 }) },
+    $: () => ({ getBoundingClientRect: () => ({ bottom: 70 }) }),
     document: { createElement: () => floating, body: { append() {} }, addEventListener() {} },
     window: { innerHeight: 900 }, searchControl: collection, addFigureButton,
     Event, requestAnimationFrame: callback => callback(),
@@ -73,17 +87,16 @@ test('floating search follows the active view and closes when its search bar rea
   vm.createContext(context);
   vm.runInContext(code + '\nobserveActiveSearch()', context);
   assert.equal(floating.classList.contains('is-visible'), false);
-  panel.hidden = false;
   vm.runInContext('observeActiveSearch()', context);
   observers[0].send(false);
   assert.equal(floating.classList.contains('is-visible'), false);
   observers[1].send(false);
   assert.equal(floating.classList.contains('is-visible'), true);
-  assert.equal(addFigureButton.classList.contains('is-floating'), false);
+  assert.equal(addFigureButton.classList.contains('is-floating'), true);
   button.onclick();
   input.value = 'Razor Crest';
   vm.runInContext('submitQuickSearch()', context);
-  assert.deepEqual(calls, [['Wishlist', 'Razor Crest']]);
+  assert.deepEqual(calls, [['Catalogue', 'Razor Crest']]);
   observers[1].send(true);
   assert.equal(floating.classList.contains('is-visible'), false);
   assert.equal(floating.classList.contains('is-open'), false);

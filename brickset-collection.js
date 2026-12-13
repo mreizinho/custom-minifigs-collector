@@ -299,7 +299,9 @@
       if (revision !== requestRevision || !isBricksetCollection()) return;
       status.textContent = cached ? `Showing saved collection. ${error.message}` : error.message;
       if (!cached) {
-        figures = []; $('#catalogue').replaceChildren(); updateStats();
+        figures = [];
+        if (document.body.classList.contains('wishlist-source')) return;
+        $('#catalogue').replaceChildren(); updateStats();
         $('#resultCount').textContent = 'Brickset collection unavailable';
         $('#empty').hidden = false; $('#empty h2').textContent = 'Could not load Brickset';
         $('#empty p').textContent = error.message; $('#resetEmpty').hidden = true;

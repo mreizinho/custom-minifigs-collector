@@ -659,6 +659,23 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .filter-columns, .filter-secondary { display: contents; }
 .filters > .filter-columns { border-top: 0; padding: 0; }
 .filter-section { border-top: 1px solid var(--line); padding: 16px 0; }
+.wishlist-source :is(.stats, .brickset-sync-bar, .filter-brand, .filter-condition, .search-secret-tooltip),
+body.wishlist-source #bricksetDefaultTagButton,
+.wishlist-source :is(.filter-tags, .wishlist-status-control, #sortMenu button)[hidden],
+.wishlist-source :is(#spreadsheet-status, #notice):empty { display: none; }
+body.wishlist-source .brickset-tag-static-title { display: inline; }
+.wishlist-status-control select { appearance: none; }
+.wishlist-source .actions a.card-action {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--ink);
+  text-decoration: none;
+}
+.wishlist-source .actions a.card-action .material-symbols-rounded { font-size: 17px; }
 .view-buttons .active { color: var(--paper); }
 .pointer-focus button:focus-visible,
 .pointer-focus input:focus-visible,
@@ -1030,6 +1047,7 @@ html { scrollbar-gutter: stable; }
   .toolbar .view-buttons { display:none; }
   .results-head { flex-wrap: wrap; gap: 10px; }
   .results-head .results-controls { display:grid; grid-template-columns:max-content minmax(0,1fr) 80px; width:100%; min-width:0; margin-left:0; gap:8px; }
+  .results-controls .wishlist-status-control { grid-column: 2 / -1; grid-row: 2; }
   .results-head .filter-toggle { min-width:0; padding:0 12px; white-space:nowrap; }
   .results-head .sort-control { width:auto; min-width:0; }
   .results-controls .view-buttons { width:80px; }

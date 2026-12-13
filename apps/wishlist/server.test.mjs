@@ -71,7 +71,7 @@ test('a restored account loads Sheets and acknowledges its pending changes', asy
     legacyTransfer: undefined,
     syncStatus: {},
     collectorLink: {},
-    $: () => ({}),
+    setEditingEnabled: enabled => assert.equal(enabled, true),
     ownsCachedWishlist: () => true,
     accountApi: {
       async syncAccount(user, data) {

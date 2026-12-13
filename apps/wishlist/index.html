@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/catalogue-ui.css?v=2">
   <link rel="stylesheet" href="./style.css?v=37">
   <script src="/catalogue-ui.js?v=2"></script>
-  <script type="module" src="./app.js?v=31"></script>
+  <script type="module" src="./app.js?v=32"></script>
 </head>
 <body>
   <header class="masthead">
@@ -26,18 +26,23 @@
     <div class="intro">
       <p id="summary" class="summary" aria-live="polite"></p>
     </div>
+    <!-- collector:messages -->
     <p id="spreadsheet-status" class="summary" role="status"></p>
     <a id="collector-settings" href="/?open=settings" hidden>Open Collector Settings</a>
+    <p id="notice" role="status"></p>
+    <!-- /collector:messages -->
     <div class="search-bar">
       <label class="search" for="search"><span class="material-symbols-rounded" aria-hidden="true">search</span><input id="search" type="search" placeholder="Search name, ID or group…" aria-label="Search wishlist"></label>
       <button id="add" class="add-figure" type="button" aria-label="Add minifig" title="Add minifig"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
     </div>
     <div id="catalogue-layout" class="catalogue-layout">
     <div class="toolbar">
+      <!-- collector:status -->
       <div class="select-control">
         <select id="status-filter" aria-label="Filter by status"></select>
         <span class="material-symbols-rounded select-arrow" aria-hidden="true">expand_more</span>
       </div>
+      <!-- /collector:status -->
       <div class="sort-control">
         <button id="reverse-sort" type="button" aria-label="Reverse sort order" title="Reverse sort order"><span class="material-symbols-rounded" aria-hidden="true">swap_vert</span></button>
         <button id="sort-toggle" type="button" aria-label="Sort items by ID" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu"><span id="sort-label">ID</span><span class="material-symbols-rounded select-arrow" aria-hidden="true">expand_more</span></button>
@@ -60,9 +65,11 @@
         <div class="filter-heading"><strong>Filter by</strong></div>
         <section class="catalogue-options" aria-labelledby="priority-heading">
           <h2 id="priority-heading">Catalogue</h2>
+          <!-- collector:filters -->
           <label class="priority-filter"><input id="minifigs-filter" type="checkbox" value="minifigs"> Minifigs</label>
           <label class="priority-filter"><input id="sets-filter" type="checkbox" value="sets"> Sets</label>
           <label class="priority-filter"><input id="priority-filter" type="checkbox"> Priority</label>
+          <!-- /collector:filters -->
         </section>
         <section id="theme-filters" aria-labelledby="theme-heading" hidden>
           <h2 id="theme-heading">Themes</h2>
@@ -70,17 +77,18 @@
         </section>
       </aside>
       <div class="wishlist-results">
-        <p id="notice" role="status"></p>
         <p id="empty" class="empty" hidden></p>
         <section id="items" class="grid" aria-label="Wishlist items"></section>
       </div>
     </div>
+    <!-- collector:footer -->
     <footer class="data-actions">
       <button id="export" type="button" disabled><span class="material-symbols-rounded" aria-hidden="true">download</span>Export wishlist</button>
       <button id="import" type="button" disabled><span class="material-symbols-rounded" aria-hidden="true">upload</span>Import wishlist</button>
       <input id="import-file" type="file" accept=".json,application/json" hidden>
       <p id="data-feedback" role="status"></p>
     </footer>
+    <!-- /collector:footer -->
   </main>
   <dialog id="add-item-type" aria-labelledby="add-item-type-title">
     <h2 id="add-item-type-title">Add to Wishlist</h2>
