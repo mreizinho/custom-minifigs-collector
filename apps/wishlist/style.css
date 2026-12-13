@@ -467,7 +467,25 @@ dialog::backdrop { background: #1617129c; }
   white-space: nowrap;
 }
 .recent-actions { flex-wrap: wrap; }
-#editor:has(#recent-minifigs:not([hidden])) { height: min(740px, 92dvh); }
+#editor:has(#bricklink-import:not([hidden])) {
+  height: min(740px, 92dvh);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+:is(#editor:has(#bricklink-import:not([hidden])), #recent-list)::-webkit-scrollbar { width: 6px; height: 6px; }
+:is(#editor:has(#bricklink-import:not([hidden])), #recent-list)::-webkit-scrollbar-track { background: transparent; }
+:is(#editor:has(#bricklink-import:not([hidden])), #recent-list)::-webkit-scrollbar-thumb {
+  background: var(--page-scrollbar-thumb, var(--scrollbar-thumb, #888));
+  border-radius: 999px;
+}
+:is(#editor:has(#bricklink-import:not([hidden])), #recent-list)::-webkit-scrollbar-button { display: none; }
+@supports not selector(::-webkit-scrollbar) {
+  :is(#editor:has(#bricklink-import:not([hidden])), #recent-list) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--page-scrollbar-thumb, var(--scrollbar-thumb, #888)) transparent;
+  }
+}
 #editor:has(#recent-minifigs:not([hidden])) form {
   display: flex;
   flex-direction: column;
@@ -476,7 +494,7 @@ dialog::backdrop { background: #1617129c; }
 #editor:has(#recent-minifigs:not([hidden])) :is(.dialog-header, .feedback),
 .minifig-catalogue-toolbar, #minifig-catalogue-panel > :not(#recent-list) { flex-shrink: 0; }
 #recent-minifigs { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-#recent-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#recent-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .recent-row {
   display: grid; grid-template-columns: 19px 52px minmax(0, 1fr);
   gap: 10px; align-items: center; padding: 8px; margin: 0;
