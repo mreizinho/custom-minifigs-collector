@@ -334,6 +334,7 @@ function openDetail(item) {
     openEditor(item);
   };
   detail.showModal();
+  detail.querySelector('.detail-copy').scrollTop = 0;
 }
 
 function minifigAction(item, state, symbol, label) {
