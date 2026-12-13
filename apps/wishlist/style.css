@@ -352,26 +352,13 @@ dialog::backdrop { background: #1617129c; }
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
 }
 #add-options-actions { flex-shrink: 0; }
-.wishlist-add-options section {
-  display: grid;
-  grid-template-columns: clamp(42px, 16vw, 88px) minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--line);
-}
-.wishlist-option-icon { block-size: clamp(62px, 19vw, 106px); }
-[data-add-option="minifigs"] .wishlist-option-icon {
-  background-color: var(--muted);
-  mask: url("/lego-figure-outline.svg?v=4") center / contain no-repeat;
-}
+.wishlist-add-options section { min-width: 0; padding: 12px; border: 1px solid var(--line); }
 .wishlist-add-options h3 { margin: 0 0 8px; }
-.wishlist-option-controls > button { margin-top: 8px; }
+.wishlist-add-options section > button { margin-top: 8px; }
 .wishlist-browse { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 420px) {
   .wishlist-add-options { gap: 8px; }
-  .wishlist-add-options section { gap: 8px; padding: 8px; }
+  .wishlist-add-options section { padding: 8px; }
   .wishlist-add-options .lookup { gap: 4px; }
   .wishlist-add-options .lookup :is(input, button) { padding-inline: 6px; }
 }
@@ -578,8 +565,7 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .editor-name:has(#editor-name-prefix:not([hidden])):focus-within { border-color: var(--accent); }
 .editor-name:has(#editor-name-prefix:not([hidden])) > input { flex: 1; min-width: 0; margin: 0; padding-inline-start: 0; border: 0; min-height: 40px; }
 #editor-name-prefix { white-space: nowrap; }
-.dialog-actions .priority-choice { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; cursor: pointer; }
-.dialog-actions .priority-choice:not([hidden]) + .primary { margin-left: 0; }
+.priority-choice { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .priority-choice input { flex: none; width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
 .priority-choice input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .lookup input { flex: 1; min-width: 0; }
@@ -604,8 +590,7 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions { flex-shrink: 0; font-size: 16px; }
 :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions .primary { min-height: 42px; padding-inline: 16px; font-size: inherit; font-weight: 600; }
 .add-submit-label, :is(.bricklink-review-dialog, .add-set-dialog) .standard-submit-label { display: none; }
-:is(.bricklink-review-dialog, .add-set-dialog) .add-submit-label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.add-submit-label .material-symbols-rounded { inline-size: 1em; overflow: hidden; }
+:is(.bricklink-review-dialog, .add-set-dialog) .add-submit-label { display: inline; }
 @media (max-width: 600px) {
   :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions { font-size: 14px; }
   :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions .primary { padding-inline: 10px; }
