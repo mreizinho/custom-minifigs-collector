@@ -480,7 +480,7 @@ dialog::backdrop { background: #1617129c; }
   white-space: nowrap;
 }
 .recent-actions { flex-wrap: wrap; }
-#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) {
+#editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) {
   height: min(740px, 92dvh);
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -547,8 +547,9 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .editor-name:has(#editor-name-prefix:not([hidden])):focus-within { border-color: var(--accent); }
 .editor-name:has(#editor-name-prefix:not([hidden])) > input { flex: 1; min-width: 0; margin: 0; padding-inline-start: 0; border: 0; min-height: 40px; }
 #editor-name-prefix { white-space: nowrap; }
-.priority-choice { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.priority-choice input { width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
+.dialog-actions .priority-choice { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; cursor: pointer; }
+.dialog-actions .priority-choice:not([hidden]) + .primary { margin-left: 0; }
+.priority-choice input { flex: none; width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
 .priority-choice input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .lookup input { flex: 1; min-width: 0; }
 .feedback { margin: 6px 0 10px; min-height: 1.3em; font-size: .82rem; color: var(--muted); }
