@@ -565,7 +565,7 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .editor-name:has(#editor-name-prefix:not([hidden])):focus-within { border-color: var(--accent); }
 .editor-name:has(#editor-name-prefix:not([hidden])) > input { flex: 1; min-width: 0; margin: 0; padding-inline-start: 0; border: 0; min-height: 40px; }
 #editor-name-prefix { white-space: nowrap; }
-.priority-choice { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.priority-choice { display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
 .priority-choice input { flex: none; width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
 .priority-choice input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .lookup input { flex: 1; min-width: 0; }
@@ -588,6 +588,7 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
   overscroll-behavior: contain;
 }
 :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions { flex-shrink: 0; font-size: 16px; }
+.bricklink-review-dialog .editor-actions { margin-top: 8px; padding-bottom: 8px; }
 :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions .primary { min-height: 42px; padding-inline: 16px; font-size: inherit; font-weight: 600; }
 .add-submit-label, :is(.bricklink-review-dialog, .add-set-dialog) .standard-submit-label { display: none; }
 :is(.bricklink-review-dialog, .add-set-dialog) .add-submit-label { display: inline; }
