@@ -64,6 +64,20 @@ test('Wishlist catalogue filters can show one type or both and recognize priorit
   assert.deepEqual(context.itemsForCatalogue(items, context.selectedTypes(), 'id'), items);
 });
 
+test('recent minifigs filter by theme and paginate in catalogue order', () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const code = source.slice(source.indexOf('function recentCataloguePage('), source.indexOf('function renderRecentPage()'));
+  const context = vm.createContext({});
+  vm.runInContext(code, context);
+  const items = Array.from({ length: 22 }, (_, id) => ({ id, group: id % 2 ? 'Town' : 'LEGO Brand' }));
+  const towns = context.recentCataloguePage(items, 'Town', 5, 2);
+  assert.equal(towns.pages, 3);
+  assert.deepEqual(towns.items.map(item => item.id), [11, 13, 15, 17, 19]);
+  assert.equal(context.recentCataloguePage(items, 'Town', 5, 10).page, 3);
+  assert.equal(context.recentCataloguePage(items, 'Missing', 10, 1).pages, 0);
+  for (const size of [25, 50]) assert.equal(context.recentCataloguePage(items, '', size, 1).items.length, 22);
+});
+
 test('a restored account loads Sheets and acknowledges its pending changes', async () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const sync = source.slice(source.indexOf('async function syncWishlist()'), source.indexOf('function ownsCachedWishlist'));

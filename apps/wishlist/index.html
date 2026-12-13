@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/catalogue-ui.css?v=5">
-  <link rel="stylesheet" href="./style.css?v=42">
+  <link rel="stylesheet" href="./style.css?v=43">
   <script src="/catalogue-ui.js?v=2"></script>
-  <script type="module" src="./app.js?v=40"></script>
+  <script type="module" src="./app.js?v=41"></script>
 </head>
 <body>
   <header class="masthead">
@@ -112,7 +112,7 @@
       <div class="dialog-header">
         <h2 id="editor-title"></h2>
         <div id="bricklink-import" class="bricklink-import" hidden>
-          <button id="open-bricklink-import" type="button" aria-controls="bricklink-entry" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">sim_card_download</span>Import from BrickLink</button>
+          <button id="open-bricklink-import" type="button" aria-controls="bricklink-entry" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">sim_card_download</span> Insert ID</button>
           <div id="bricklink-entry" class="bricklink-entry" hidden>
             <input id="bricklink-code" type="text" aria-label="BrickLink minifigure ID" placeholder="Ex. sw0971" autocomplete="off" autocapitalize="off" spellcheck="false">
             <button id="fetch-bricklink" type="button" aria-label="Get BrickLink minifigure" title="Get BrickLink minifigure"><span class="material-symbols-rounded" aria-hidden="true">check</span></button>
@@ -124,8 +124,24 @@
       <section id="recent-minifigs" aria-labelledby="recent-heading" hidden>
         <h3 id="recent-heading">Recently catalogued</h3>
         <p id="recent-source"></p>
+        <div id="recent-filters" hidden>
+          <label>Theme <select id="recent-theme"><option value="">All themes</option></select></label>
+          <label>Results per page
+            <select id="recent-page-size">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+        </div>
         <div id="recent-list"></div>
-        <div class="dialog-actions add-figure-actions">
+        <div class="dialog-actions add-figure-actions recent-actions">
+          <div id="recent-pages" role="group" aria-label="Recent minifig pages" hidden>
+            <button id="recent-prev" type="button" aria-label="Previous page"><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
+            <span id="recent-page-count" aria-live="polite"></span>
+            <button id="recent-next" type="button" aria-label="Next page"><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>
+          </div>
           <button id="add-recent" type="button" class="primary" disabled>Add selected</button>
         </div>
       </section>

@@ -369,6 +369,13 @@ dialog::backdrop { background: #1617129c; }
 #bricklink-preview { display: block; width: 100%; height: clamp(120px, 30vh, 280px); object-fit: contain; margin: 0 auto 13px; }
 #recent-heading { margin: 0 0 4px; font-size: 17px; }
 #recent-source { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+#recent-filters { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; }
+#recent-filters select { min-width: 0; }
+#recent-pages { display: flex; align-items: center; gap: 8px; }
+#recent-pages button { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; }
+#recent-pages button:not(:disabled):is(:hover, :focus-visible) { color: var(--accent); }
+#recent-page-count { min-width: 76px; color: var(--muted); font-size: 13px; text-align: center; }
+.recent-actions { flex-wrap: wrap; }
 #recent-list { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; }
 .recent-row {
   display: grid; grid-template-columns: 19px 52px minmax(0, 1fr);

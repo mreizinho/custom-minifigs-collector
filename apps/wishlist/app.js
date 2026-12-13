@@ -44,7 +44,12 @@ const importPreview = $('#bricklink-preview');
 const recentMinifigs = $('#recent-minifigs');
 const editorFields = $('#editor-fields');
 const recentList = $('#recent-list');
+const recentTheme = $('#recent-theme');
+const recentPageSize = $('#recent-page-size');
+const recentSelection = new Set();
 let recentCatalogue;
+let recentItems = [];
+let recentPage = 1;
 const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
@@ -537,13 +542,50 @@ function openEditor(item = null, type = item?.type || 'minifigs') {
 }
 
 function updateRecentSelection() {
-  const count = recentList.querySelectorAll('input:checked').length;
+  const count = recentSelection.size;
   const add = $('#add-recent');
   add.disabled = !count;
   add.textContent = count ? 'Add selected (' + count + ')' : 'Add selected';
 }
 
+function recentCataloguePage(items, theme, size, requestedPage) {
+  const filtered = theme ? items.filter(item => item.group === theme) : items;
+  const pages = Math.ceil(filtered.length / size);
+  const page = Math.max(1, Math.min(requestedPage, pages));
+  const start = (page - 1) * size;
+  return { page, pages, items: filtered.slice(start, start + size) };
+}
+
+function renderRecentPage() {
+  const { page, pages, items: entries } = recentCataloguePage(recentItems, recentTheme.value, Number(recentPageSize.value), recentPage);
+  recentPage = page;
+  const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));
+  recentList.replaceChildren(...entries.map(item => {
+    const row = node('label', 'recent-row');
+    const checkbox = node('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = item.id;
+    checkbox.disabled = existing.has(item.id);
+    checkbox.checked = !checkbox.disabled && recentSelection.has(item.id);
+    const description = node('span', 'recent-description');
+    description.append(node('strong', '', item.name),
+      node('span', 'card-meta', [item.id, item.group, checkbox.disabled ? 'Already added' : ''].filter(Boolean).join(' · ')));
+    row.append(checkbox, itemPhoto(item), description);
+    return row;
+  }));
+  $('#recent-page-count').textContent = pages ? `Page ${page} of ${pages}` : 'No results';
+  $('#recent-prev').disabled = page <= 1;
+  $('#recent-next').disabled = page >= pages;
+  recentList.scrollTop = 0;
+  updateRecentSelection();
+}
+
 async function showRecentMinifigs() {
+  recentItems = [];
+  recentPage = 1;
+  recentSelection.clear();
+  $('#recent-filters').hidden = true;
+  $('#recent-pages').hidden = true;
   recentList.replaceChildren();
   updateRecentSelection();
   $('#recent-source').textContent = 'Loading recent minifigs…';
@@ -555,28 +597,22 @@ async function showRecentMinifigs() {
       });
     const catalogue = await recentCatalogue;
     if (!editor.open || recentMinifigs.hidden) return;
-    const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));
     const sourceLink = node('a', '', 'BrickLink Newest Items');
     sourceLink.href = 'https://www.bricklink.com/catalogList.asp?catType=M&pg=1&sortAsc=D&sortBy=D&v=2';
     sourceLink.target = '_blank';
     sourceLink.rel = 'noopener noreferrer';
     $('#recent-source').replaceChildren('Checked ' + catalogue.checkedOn + ' · ', sourceLink);
-    recentList.replaceChildren(...catalogue.items.map(entry => {
-      const item = { ...entry, type: 'minifigs' };
-      const row = node('label', 'recent-row');
-      const checkbox = node('input');
-      checkbox.type = 'checkbox';
-      checkbox.value = item.id;
-      checkbox.disabled = existing.has(item.id);
-      const description = node('span', 'recent-description');
-      description.append(node('strong', '', decodeBrickLinkName(item.name)),
-        node('span', 'card-meta', [item.id, item.group, checkbox.disabled ? 'Already added' : ''].filter(Boolean).join(' · ')));
-      row.append(checkbox, itemPhoto(item), description);
-      return row;
+    recentItems = catalogue.items.map(entry => ({
+      ...entry, type: 'minifigs', name: decodeBrickLinkName(entry.name), group: decodeBrickLinkName(entry.group || '').trim()
     }));
+    const themes = [...new Set(recentItems.map(item => item.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    options(recentTheme, [['', 'All themes'], ...themes.map(theme => [theme, theme])]);
+    $('#recent-filters').hidden = false;
+    $('#recent-pages').hidden = false;
+    renderRecentPage();
   } catch {
     recentCatalogue = undefined;
-    if (editor.open && !recentMinifigs.hidden) $('#recent-source').textContent = 'Recent catalogue unavailable. Use Import from BrickLink to look up a minifig.';
+    if (editor.open && !recentMinifigs.hidden) $('#recent-source').textContent = 'Recent catalogue unavailable. Use Insert ID to look up a minifig.';
   }
 }
 
@@ -586,14 +622,28 @@ function decodeBrickLinkName(name) {
   return decoder.value;
 }
 
-recentList.addEventListener('change', updateRecentSelection);
-$('#add-recent').addEventListener('click', async () => {
-  const selected = new Set([...recentList.querySelectorAll('input:checked')].map(input => input.value));
-  if (!selected.size || !recentCatalogue) return;
-  const catalogue = await recentCatalogue;
+for (const select of [recentTheme, recentPageSize]) select.addEventListener('change', () => {
+  recentPage = 1;
+  renderRecentPage();
+});
+$('#recent-prev').addEventListener('click', () => {
+  recentPage--;
+  renderRecentPage();
+});
+$('#recent-next').addEventListener('click', () => {
+  recentPage++;
+  renderRecentPage();
+});
+recentList.addEventListener('change', ({ target }) => {
+  if (target.checked) recentSelection.add(target.value);
+  else recentSelection.delete(target.value);
+  updateRecentSelection();
+});
+$('#add-recent').addEventListener('click', () => {
+  if (!recentSelection.size) return;
   const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));
-  const added = catalogue.items.filter(item => selected.has(item.id) && !existing.has(item.id)).map(item => ({
-    type: 'minifigs', id: item.id, name: decodeBrickLinkName(item.name), group: item.group, image: item.image,
+  const added = recentItems.filter(item => recentSelection.has(item.id) && !existing.has(item.id)).map(item => ({
+    type: 'minifigs', id: item.id, name: item.name, group: item.group, image: item.image,
     collectionState: 'wishlist', priority: false, quantity: 1, notes: '', price: null, addedAt: Date.now()
   }));
   try {
