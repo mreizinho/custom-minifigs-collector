@@ -3,6 +3,9 @@ main { padding-top: 28px; }
 .stats { grid-template-columns: repeat(4, 1fr); }
 
 .header-actions > #wishlistLink[aria-current="page"] { color: var(--accent); }
+@media (min-width: 601px) {
+  .header-actions > #wishlistLink > .material-symbols-rounded { translate: 2px 2px; }
+}
 
 .topbar.wishlist-view .brand-icon { visibility: hidden; }
 @media (max-width: 375px) {
