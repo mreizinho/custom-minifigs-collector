@@ -11,13 +11,15 @@
 
 body { --photo-background: #fdfdfd; }
 body.dark { --photo-background: #383934; }
-body.dark-white-photos #catalogue .card .image-button { --photo-background: #fff; }
+body.dark-white-photos { --photo-background: #fff; }
 
 .image-button,
 .image-wrap,
 .image-wrap img,
 .detail-image,
 .detail-image img,
+body.dark-white-photos .image-wrap,
+body.dark-white-photos .detail-image,
 #detail.image-zoomed .detail-image { background-color: var(--photo-background); }
 
 .card .condition { background: var(--paper); }
