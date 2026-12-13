@@ -1,4 +1,28 @@
 // Brickset credentials are Worker secrets. Only normalized collection data leaves this module.
+export async function findBricksetSet(id, env, fetcher = fetch) {
+  if (!env.BRICKSET_API_KEY) throw Error('Brickset credentials are required.');
+  const number = id.includes('-') ? id : id + '-1';
+  const response = await fetcher('https://brickset.com/api/v3.asmx/getSets', {
+    method: 'POST',
+    body: new URLSearchParams({
+      apiKey: env.BRICKSET_API_KEY, userHash: env.BRICKSET_USER_HASH || '',
+      params: JSON.stringify({ setNumber: number })
+    }),
+    signal: AbortSignal.timeout(12000)
+  });
+  const result = await response.json();
+  if (response.status === 429 || /limit/i.test(result.message || '')) {
+    throw Error('Brickset’s lookup limit has been reached. You can enter the set details manually.');
+  }
+  if (!response.ok || result.status !== 'success') throw Error('Brickset lookup is unavailable. You can enter the set details manually.');
+  const item = result.sets?.find(set => `${set.number}-${set.numberVariant}` === number);
+  if (!item) return null;
+  return {
+    id: number.replace(/-1$/, ''), name: item.name, group: item.theme,
+    image: item.image?.imageURL || '', price: item.LEGOCom?.DE?.retailPrice ?? null
+  };
+}
+
 export async function readBricksetCollection(env, fetcher = fetch) {
   if (!env.BRICKSET_API_KEY || !env.BRICKSET_USER_HASH) throw Error('Brickset connection is not configured.');
   async function get(method, extra = {}) {

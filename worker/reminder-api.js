@@ -1,5 +1,5 @@
 import { isMinifigureCode, lookup } from './bricklink.js';
-import { bricksetResponse } from './brickset.js';
+import { bricksetResponse, findBricksetSet } from './brickset.js';
 import { bricksetPricesResponse } from './brickset-prices.js';
 import { googleAccessResponse } from './google-access.js';
 import { wishlistResponse } from '../apps/wishlist/sheets-api.mjs';
@@ -160,6 +160,19 @@ export default {
     try {
       const user = await authenticatedUser(request);
       if (url.pathname === '/google/access') return googleAccessResponse(request, env, user, origin, json);
+      if (url.pathname === '/brickset/set') {
+        if (user.localId !== env.BRICKSET_ALLOWED_UID) return json(origin, { error: 'Brickset lookup is not enabled for this account.' }, 403);
+        const body = await request.json();
+        const code = typeof body?.code === 'string' ? body.code.trim() : '';
+        if (!/^\d{1,8}(?:-\d{1,3})?$/.test(code)) return json(origin, { error: 'Enter a valid LEGO set ID.' }, 400);
+        const cacheKey = new Request(`${url.origin}/brickset-set-cache/${code.replace(/-1$/, '')}`);
+        const cached = await caches.default.match(cacheKey);
+        if (cached) return json(origin, await cached.json());
+        const item = await findBricksetSet(code, env);
+        if (!item) return json(origin, { error: 'Set ID not found. Check the ID or enter the name manually.' }, 404);
+        await caches.default.put(cacheKey, new Response(JSON.stringify(item), { headers: { 'Cache-Control': 'public, max-age=86400' } }));
+        return json(origin, item);
+      }
       if (url.pathname === '/brickset/prices') {
         const response = await bricksetPricesResponse(request, env, user, origin, json);
         response.headers.set('Cache-Control', 'private, no-store');

@@ -345,6 +345,19 @@ dialog::backdrop { background: #1617129c; }
 }
 .dialog-header, .dialog-actions, .lookup { display: flex; align-items: center; gap: 8px; }
 .dialog-header { justify-content: space-between; margin-bottom: 13px; }
+#back-to-add + h2 { margin-inline-end: auto; }
+.wishlist-add-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.wishlist-add-options:has([data-add-option][hidden]) { grid-template-columns: minmax(0, 1fr); }
+.wishlist-add-options section { min-width: 0; padding: 12px; border: 1px solid var(--line); }
+.wishlist-add-options h3 { margin: 0 0 8px; }
+.wishlist-add-options section > button { margin-top: 8px; }
+.wishlist-browse { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 420px) {
+  .wishlist-add-options { gap: 8px; }
+  .wishlist-add-options section { padding: 8px; }
+  .wishlist-add-options .lookup { gap: 4px; }
+  .wishlist-add-options .lookup :is(input, button) { padding-inline: 6px; }
+}
 .bricklink-import {
   --search-icon-width: 38px;
   flex: none;
@@ -516,6 +529,10 @@ dialog::backdrop { background: #1617129c; }
 form .recent-row { display: grid; margin: 0; }
 @media (max-width: 470px) {
   .dialog-header:has(.bricklink-import:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .dialog-header:has(#back-to-add:not([hidden])):has(.bricklink-import:not([hidden])) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .dialog-header:has(#back-to-add:not([hidden])):has(.bricklink-import:not([hidden])) #cancel { grid-column: 3; }
   .bricklink-import { grid-row: 2; grid-column: 1 / -1; margin-inline-start: 0; }
   #cancel { grid-row: 1; grid-column: 2; }
 }

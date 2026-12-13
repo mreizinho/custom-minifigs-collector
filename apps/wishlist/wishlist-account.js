@@ -36,3 +36,17 @@ export async function syncAccount(user, data) {
   if (!response.ok) throw Object.assign(Error(saved.error || 'Google Sheets sync failed.'), { code: saved.code });
   return saved;
 }
+
+export async function lookupBrickset(user, code, signal) {
+  if (!user) throw Error('Sign in to Collector to look up a set.');
+  const token = await user.getIdToken();
+  const response = await fetch('https://cmcollector-reminders.mreizinho.workers.dev/brickset/set', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20000)])
+  });
+  const item = await response.json();
+  if (!response.ok) throw Error(item.error || 'Brickset lookup failed. You can enter the set details manually.');
+  return item;
+}

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { authorization } from './bricklink-auth.mjs';
 import { lookupMinifigurePrice } from './bricklink-price.mjs';
 import { lookupMinifigureTheme } from '../../worker/bricklink.js';
+import { findBricksetSet } from '../../worker/brickset.js';
 
 for (const name of ['bricklink', 'brickset']) {
   for (const prefix of ['./', '../../']) {
@@ -75,22 +76,6 @@ async function findMinifig(id) {
   return { id, name: data.name, group, image: data.image_url ? new URL(data.image_url, 'https://www.bricklink.com').href.replace(/^http:/, 'https:') : '' };
 }
 
-async function findSet(id) {
-  const apiKey = process.env.BRICKSET_API_KEY;
-  if (!apiKey) throw Error('Brickset credentials are required.');
-  const number = id.includes('-') ? id : id + '-1';
-  const response = await fetch('https://brickset.com/api/v3.asmx/getSets', {
-    method: 'POST',
-    body: new URLSearchParams({ apiKey, userHash: process.env.BRICKSET_USER_HASH || '', params: JSON.stringify({ setNumber: number }) }),
-    signal: AbortSignal.timeout(12000)
-  });
-  const result = await response.json();
-  if (!response.ok || result.status !== 'success') throw Error('Brickset lookup is unavailable.');
-  const item = result.sets?.find(set => `${set.number}-${set.numberVariant}` === number);
-  if (!item) return null;
-  return { id: number.replace(/-1$/, ''), name: item.name, group: item.theme, image: item.image?.imageURL || '', price: item.LEGOCom?.DE?.retailPrice ?? null };
-}
-
 function json(response, status, value) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(value));
@@ -124,7 +109,7 @@ export const server = createServer(async (request, response) => {
     const saved = isSet && seed.find(item => item.type === type && item.id === id);
     if (saved) return json(response, 200, { id, name: saved.name, image: saved.image, group: saved.group });
     try {
-      const item = await (isSet ? findSet(id) : findMinifig(id));
+      const item = await (isSet ? findBricksetSet(id, process.env) : findMinifig(id));
       return item ? json(response, 200, item) : json(response, 404, { error: 'That ID was not found. Check the ID or enter the name manually.' });
     } catch (error) {
       const message = error.message.endsWith('credentials are required.') ? error.message : 'The catalogue could not be reached.';

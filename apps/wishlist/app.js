@@ -68,7 +68,10 @@ let activeThemeOption = -1;
 const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
-const typeChoice = $('#add-item-type');
+const addOptions = $('#wishlist-add-options');
+const backToAdd = $('#back-to-add');
+const addOptionSections = [...addOptions.querySelectorAll('[data-add-option]')];
+const addIdInputs = { minifigs: $('#add-minifig-id'), sets: $('#add-set-id') };
 let items = [];
 let syncState = { scope: '', pending: [] };
 let accountApi, accountUser, syncRequest, syncTimer;
@@ -224,7 +227,6 @@ function accountChanged(user) {
   const allowed = ownsCachedWishlist(user);
   if (syncState.scope) items = allowed ? JSON.parse(localStorage.getItem(syncStorageKey)).items.map(normalizeItem) : [];
   setEditingEnabled(allowed && (!panel || !!user && !!syncState.scope));
-  if (typeChoice.open) typeChoice.close();
   if (editor.open) editor.close();
   if (detail.open) detail.close();
   syncStatus.textContent = user && !allowed ? 'Sign in with the account that saved the wishlist on this device.'
@@ -252,13 +254,12 @@ if (legacyOpener) window.addEventListener('message', event => {
 
 window.addEventListener('online', syncWishlist);
 function refreshVisibleWishlist() {
-  if (!document.hidden && !typeChoice.open && !editor.open && !detail.open && (!panel?.hidden || syncState.pending.length)) syncWishlist();
+  if (!document.hidden && !editor.open && !detail.open && (!panel?.hidden || syncState.pending.length)) syncWishlist();
 }
 document.addEventListener('visibilitychange', refreshVisibleWishlist);
 setInterval(refreshVisibleWishlist, 60000);
 if (panel) {
   window.addEventListener('collector-wishlist-route', () => {
-    if (typeChoice.open) typeChoice.close();
     if (editor.open) editor.close();
     if (detail.open) detail.close();
     if (!panel.hidden) {
@@ -517,7 +518,7 @@ function showImportReview(visible) {
   $('.standard-submit-label').hidden = visible;
 }
 
-function openEditor(item = null, type = item?.type || 'minifigs') {
+function openEditor(item = null, type = item?.type || 'minifigs', { code = '', fromOptions = false } = {}) {
   editorType = type;
   editing = item;
   draftImage = item?.image || '';
@@ -529,6 +530,8 @@ function openEditor(item = null, type = item?.type || 'minifigs') {
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
   const showImport = !item && !isSet;
+  addOptions.hidden = true;
+  backToAdd.hidden = !fromOptions;
   recentMinifigs.hidden = !showImport;
   editorFields.hidden = showImport;
   $('#bricklink-import').hidden = !showImport;
@@ -536,9 +539,8 @@ function openEditor(item = null, type = item?.type || 'minifigs') {
   importCode.value = '';
   importPreview.hidden = true;
   importPreview.removeAttribute('src');
-  lookupButton.hidden = !hasLocalCatalogue || showImport || (Boolean(item) && isSet);
+  lookupButton.hidden = showImport || (item ? !hasLocalCatalogue || isSet : !isSet);
   lookupButton.textContent = item ? 'Get BrickLink theme' : 'Get details';
-  if (!item && !hasLocalCatalogue && !showImport) feedback.textContent = 'Enter the catalogue ID and name to add this item.';
   $('#remove').hidden = !item;
   $('#status-field').hidden = !isSet;
   $('#priority-field').hidden = isSet;
@@ -549,17 +551,27 @@ function openEditor(item = null, type = item?.type || 'minifigs') {
   $('#editor-title').textContent = (item ? 'Edit ' : 'Add ') + (isSet ? 'set' : 'minifig');
   $('#id-label').textContent = isSet ? 'LEGO set ID' : 'BrickLink ID';
   idInput.placeholder = isSet ? 'e.g. 10300' : 'e.g. sw0971';
-  const values = item ?? { id: '', name: '', group: '', status: 'wanted', price: '', quantity: 1, notes: '' };
+  const values = item ?? { id: code, name: '', group: '', status: 'wanted', price: '', quantity: 1, notes: '' };
   for (const name of ['id', 'name', 'group', 'price', 'quantity', 'notes']) field(name).value = values[name] ?? '';
   field('status').value = values.status ?? 'wanted';
   field('priority').checked = Boolean(item?.priority);
-  editor.showModal();
+  if (!editor.open) editor.showModal();
+  editor.scrollTop = 0;
+  if (code) addIdInputs[type].value = code;
   if (showImport) {
     catalogueSelection.clear();
-    catalogueSession = { tab: 'recent', page: 1 };
+    catalogueSession = { tab: 'recent', page: 1, returnToOptions: Boolean(code) };
     openCatalogueTab('recent');
   }
   (item ? field('name') : showImport ? importButton : idInput).focus();
+  if (code && showImport) {
+    setImportEntry(true);
+    importCode.value = code;
+    importCode.focus();
+    lookup({ fromImport: true });
+  } else if (code && isSet) {
+    lookup();
+  }
   if (item && !isSet && hasLocalCatalogue && item.price === null) refreshPrice();
 }
 
@@ -939,9 +951,11 @@ async function lookup({ fromImport = false, catalogueFallback = false } = {}) {
   button.disabled = true;
   feedback.textContent = 'Looking up catalogue details…';
   try {
-    const item = fromImport && !hasLocalCatalogue
-      ? await accountApi.lookupBrickLink(accountUser, code, request.signal)
-      : await lookupCatalogue(code, request.signal);
+    const item = !hasLocalCatalogue && editorType === 'sets'
+      ? await accountApi.lookupBrickset(accountUser, code, request.signal)
+      : fromImport && !hasLocalCatalogue
+        ? await accountApi.lookupBrickLink(accountUser, code, request.signal)
+        : await lookupCatalogue(code, request.signal);
     if (request.signal.aborted) return;
     if (fromImport) {
       priceRequest?.abort();
@@ -958,6 +972,10 @@ async function lookup({ fromImport = false, catalogueFallback = false } = {}) {
       showImportReview(true);
       setImportEntry(false, code);
       importButton.focus();
+    } else if (editorType === 'sets' && !editing) {
+      if (typeof item.image === 'string' && item.image.startsWith('https://')) importPreview.src = item.image;
+      else importPreview.removeAttribute('src');
+      importPreview.hidden = !importPreview.hasAttribute('src');
     }
     if (!editing) {
       field('name').value = editorType === 'minifigs' ? decodeBrickLinkName(item.name) : item.name;
@@ -1071,6 +1089,10 @@ lookupButton.addEventListener('click', () => lookup());
 $('#cancel').addEventListener('click', () => editor.close());
 $('#close-detail').addEventListener('click', () => detail.close());
 $('#cancel-import-review').addEventListener('click', () => {
+  if (catalogueSession.returnToOptions) {
+    showAddOptions();
+    return;
+  }
   lookupRequest?.abort();
   priceRequest?.abort();
   for (const name of ['id', 'name', 'group', 'price']) field(name).value = '';
@@ -1146,10 +1168,31 @@ $('#remove').addEventListener('click', () => {
   }
 });
 
+function showAddOptions(type = '') {
+  lookupRequest?.abort();
+  priceRequest?.abort();
+  catalogueRequest++;
+  catalogueSession = undefined;
+  showImportReview(false);
+  editorFields.hidden = true;
+  recentMinifigs.hidden = true;
+  $('#bricklink-import').hidden = true;
+  closeThemeOptions();
+  addOptions.hidden = false;
+  backToAdd.hidden = !type;
+  $('#editor-title').textContent = type === 'sets' ? 'Search sets' : 'Add to Wishlist';
+  $('#add-set-manually').hidden = type !== 'sets';
+  feedback.textContent = type === 'sets' ? 'Enter a set ID to look it up.' : '';
+  for (const section of addOptionSections) section.hidden = Boolean(type && section.dataset.addOption !== type);
+  for (const button of addOptions.querySelectorAll('[data-browse-type]')) button.hidden = Boolean(type);
+  if (!editor.open) editor.showModal();
+  editor.scrollTop = 0;
+  addIdInputs[type || 'minifigs'].focus();
+}
+
 function addItem() {
-  const types = selectedTypes();
-  if (types.length === 1) openEditor(null, types[0]);
-  else typeChoice.showModal();
+  form.reset();
+  showAddOptions();
 }
 if (integration) {
   $('#add').addEventListener('click', event => {
@@ -1158,13 +1201,27 @@ if (integration) {
     addItem();
   }, true);
 } else $('#add').addEventListener('click', addItem);
-$('#cancel-add-item-type').onclick = () => typeChoice.close();
-for (const button of typeChoice.querySelectorAll('[data-add-type]')) {
-  button.onclick = () => {
-    typeChoice.close();
-    openEditor(null, button.dataset.addType);
+backToAdd.addEventListener('click', () => showAddOptions());
+$('#add-set-manually').addEventListener('click', () => openEditor(null, 'sets', { fromOptions: true }));
+for (const [type, input] of Object.entries(addIdInputs)) {
+  const find = () => {
+    const code = input.value.trim().toLowerCase();
+    if (!patterns[type].test(code)) {
+      feedback.textContent = type === 'sets' ? 'Enter a valid LEGO set ID.' : 'Enter a valid BrickLink minifigure ID.';
+      input.focus();
+      return;
+    }
+    openEditor(null, type, { code, fromOptions: true });
   };
+  addOptions.querySelector(`[data-find-type="${type}"]`).addEventListener('click', find);
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    find();
+  });
 }
+addOptions.querySelector('[data-browse-type="minifigs"]').addEventListener('click', () => openEditor(null, 'minifigs', { fromOptions: true }));
+addOptions.querySelector('[data-browse-type="sets"]').addEventListener('click', () => showAddOptions('sets'));
 for (const input of typeFilters) input.addEventListener('change', render);
 if (!integration) $('#search').addEventListener('input', render);
 $('#priority-filter').addEventListener('change', render);
@@ -1250,7 +1307,6 @@ $('.view-buttons').addEventListener('click', event => {
 }
 window.addEventListener('hashchange', () => {
   if (panel?.hidden) return;
-  if (typeChoice.open) typeChoice.close();
   if (editor.open) editor.close();
   if (detail.open) detail.close();
   $('#notice').textContent = '';
@@ -1404,7 +1460,7 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=3').then(module => {
+    import('./wishlist-account.js?v=4').then(module => {
       accountApi = module;
       return module.watchAccount(accountChanged, error => { syncStatus.textContent = error.message; });
     }).catch(error => { syncStatus.textContent = error.message; });
