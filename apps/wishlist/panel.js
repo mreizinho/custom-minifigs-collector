@@ -1,5 +1,11 @@
 const link = document.getElementById('wishlistLink');
-const linkIcon = link.querySelector('.material-symbols-rounded');
+const exit = document.createElement('button');
+exit.id = 'wishlistExit';
+exit.type = 'button';
+exit.setAttribute('aria-label', 'Back to collections');
+exit.title = 'Back to collections';
+exit.dataset.menuLabel = 'Back to collections';
+exit.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">logout</span>';
 const theme = document.getElementById('theme');
 const collectionToggle = document.getElementById('collectionToggle');
 const collectionIcon = collectionToggle.querySelector('.material-symbols-rounded');
@@ -11,7 +17,6 @@ const accent = topbar.querySelector('.brand-accent');
 const originalTitle = title.textContent;
 const originalAccent = accent.textContent;
 const panel = document.getElementById('collectorWishlist');
-const wishlistPath = '/wishlist/';
 const search = document.getElementById('search');
 const results = document.getElementById('catalogue');
 const collectionFilters = document.querySelector('.filter-collection');
@@ -134,24 +139,18 @@ function renderRoute({ scroll = false } = {}) {
   const wasOpen = document.body.classList.contains('wishlist-source');
   if (open !== wasOpen) {
     closeCollectionMenu();
-    if (open) theme.after(collectionControl, link);
+    if (open) theme.after(collectionControl, exit);
     else {
       collectionPosition.before(collectionControl);
-      theme.before(link);
+      exit.remove();
     }
     collectionIcon.textContent = open ? 'warehouse' : 'collections_bookmark';
-    linkIcon.textContent = open ? 'logout' : 'heart_plus';
   }
   title.textContent = open ? 'WISHLIST' : originalTitle;
   accent.textContent = open ? 'MANAGER' : originalAccent;
   document.body.classList.toggle('wishlist-source', open);
   panel.hidden = !open;
   if (!open) catalogueUrl = location.href;
-  link.href = open ? catalogueUrl : wishlistPath;
-  const label = open ? 'Back to collections' : 'Open Wishlist';
-  link.setAttribute('aria-label', label);
-  link.title = label;
-  link.dataset.menuLabel = open ? label : 'Wishlist';
   if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
   closeSortMenu();
   if (open) {
@@ -183,7 +182,13 @@ function setWishlistOpen(open) {
 link.addEventListener('click', event => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  setWishlistOpen(!isWishlist());
+  setWishlistOpen(true);
+});
+exit.addEventListener('click', () => {
+  closeHeaderMenu();
+  setWishlistOpen(false);
+  const control = link.getClientRects().length ? link : document.getElementById('mobileMenuToggle');
+  control?.focus({ preventScroll: true });
 });
 window.addEventListener('popstate', () => renderRoute());
 document.getElementById('collectionMenu').addEventListener('click', event => {
