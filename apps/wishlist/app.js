@@ -530,13 +530,15 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
   const showImport = !item && !isSet;
+  const directMinifigLookup = showImport && Boolean(code);
   addOptions.hidden = true;
   backToAdd.hidden = !fromOptions;
-  recentMinifigs.hidden = !showImport;
+  recentMinifigs.hidden = !showImport || directMinifigLookup;
   editorFields.hidden = showImport;
   $('#bricklink-import').hidden = !showImport;
-  setImportEntry(false, '');
-  importCode.value = '';
+  setImportEntry(false, directMinifigLookup ? code : '');
+  importButton.disabled = false;
+  importCode.value = directMinifigLookup ? code : '';
   importPreview.hidden = true;
   importPreview.removeAttribute('src');
   lookupButton.hidden = showImport || (item ? !hasLocalCatalogue || isSet : !isSet);
@@ -560,15 +562,12 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   if (code) addIdInputs[type].value = code;
   if (showImport) {
     catalogueSelection.clear();
-    catalogueSession = { tab: 'recent', page: 1, returnToOptions: Boolean(code) };
-    openCatalogueTab('recent');
+    catalogueSession = { tab: 'recent', page: 1, query: '', returnToOptions: directMinifigLookup };
+    if (!directMinifigLookup) openCatalogueTab('recent');
   }
-  (item ? field('name') : showImport ? importButton : idInput).focus();
-  if (code && showImport) {
-    setImportEntry(true);
-    importCode.value = code;
-    importCode.focus();
-    lookup({ fromImport: true });
+  (item ? field('name') : directMinifigLookup ? backToAdd : showImport ? importButton : idInput).focus();
+  if (directMinifigLookup) {
+    lookup({ fromImport: true, direct: true });
   } else if (code && isSet) {
     lookup();
   }
@@ -936,7 +935,7 @@ async function lookupCatalogue(code, signal) {
   return item;
 }
 
-async function lookup({ fromImport = false, catalogueFallback = false } = {}) {
+async function lookup({ fromImport = false, catalogueFallback = false, direct = false } = {}) {
   if (!fromImport && !validateId()) return;
   const code = fromImport ? importCode.value.trim().toLowerCase() : normalizedId();
   if (fromImport && !patterns.minifigs.test(code)) {
@@ -947,7 +946,7 @@ async function lookup({ fromImport = false, catalogueFallback = false } = {}) {
   const request = new AbortController();
   lookupRequest?.abort();
   lookupRequest = request;
-  const button = fromImport ? importSubmit : lookupButton;
+  const button = direct ? importButton : fromImport ? importSubmit : lookupButton;
   button.disabled = true;
   feedback.textContent = 'Looking up catalogue details…';
   try {
@@ -971,6 +970,7 @@ async function lookup({ fromImport = false, catalogueFallback = false } = {}) {
       editorFields.hidden = false;
       showImportReview(true);
       setImportEntry(false, code);
+      importButton.disabled = false;
       importButton.focus();
     } else if (editorType === 'sets' && !editing) {
       if (typeof item.image === 'string' && item.image.startsWith('https://')) importPreview.src = item.image;
@@ -998,10 +998,11 @@ async function lookup({ fromImport = false, catalogueFallback = false } = {}) {
   } catch (error) {
     if (request.signal.aborted) return;
     const message = error.message || 'Lookup failed. Try the BrickLink ID again.';
+    if (direct) showAddOptions();
     if (catalogueFallback) openCatalogueTab('all', { query: code, lookupError: message });
     else feedback.textContent = message;
   } finally {
-    button.disabled = false;
+    if (!direct || lookupRequest === request) button.disabled = false;
   }
 }
 
