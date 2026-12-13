@@ -2,13 +2,15 @@ export const sheets = {
   minifigs: 'Wishlist Minifigs',
   sets: 'Wishlist Sets'
 };
-export const headers = ['ID', 'Name', 'Theme', 'Status', 'Priority', 'Price (€)', 'Quantity', 'Notes', 'Image', 'Change', 'Operation ID', 'Data'];
+const itemHeaders = ['ID', 'Name', 'Theme', 'Status', 'Priority', 'Price (€)', 'Quantity', 'Notes', 'Image'];
+export const legacyHeaders = [...itemHeaders, 'Change', 'Operation ID', 'Data'];
+export const headers = [...itemHeaders, 'Added At', 'Price Condition', 'Price Retrieved At', 'Theme Source', 'Theme Retrieved At'];
 const patterns = {
   minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/,
   sets: /^\d{1,8}(?:-\d{1,3})?$/
 };
 
-function itemKey(type, id) {
+export function itemKey(type, id) {
   return type + ':' + (type === 'sets' ? id.replace(/-1$/, '') : id);
 }
 
@@ -21,18 +23,35 @@ export function validChange(change) {
     && typeof item.name === 'string' && item.name.trim() && JSON.stringify(item).length <= 12000);
 }
 
-export function currentWishlist(tabs) {
-  const items = new Map(), known = new Set(), operations = new Set(), seeded = new Set();
+export function currentWishlist(tabs, state = {}) {
+  const items = new Map(), rowIndices = new Map(), legacyTabs = new Set();
+  const known = new Set(state.removed), operations = new Set(state.operations), seeded = new Set(state.seeded);
+  const historicalOperations = new Set();
   for (const [type, rows] of Object.entries(tabs)) {
-    if (JSON.stringify(rows[0]) !== JSON.stringify(headers)) throw Error('A Wishlist tab has an unexpected header. No rows were changed.');
-    for (const row of rows.slice(1)) {
+    const header = JSON.stringify(rows[0]);
+    const historical = header === JSON.stringify(legacyHeaders);
+    if (historical) legacyTabs.add(type);
+    else if (header !== JSON.stringify(headers)) throw Error('A Wishlist tab has an unexpected header. No rows were changed.');
+    for (const [index, row] of rows.entries()) {
+      if (!index) continue;
       if (!row.length) continue;
+      if (!historical) {
+        const item = itemFromRow(type, row);
+        const key = itemKey(type, item.id);
+        if (items.has(key)) throw Error('A Wishlist tab contains a duplicate item ID. No rows were changed.');
+        items.set(key, item);
+        rowIndices.set(key, index);
+        known.add(key);
+        continue;
+      }
       const [id,,,,,,,,,action,operation,json] = row;
       const item = action === 'Removed' ? null : JSON.parse(json || 'null');
-      if (!validChange({ type, id, operation, item }) || !(item ? ['Saved', 'Seeded'].includes(action) : action === 'Removed')) {
+      if (row.length > legacyHeaders.length || !validChange({ type, id, operation, item })
+        || !(item ? ['Saved', 'Seeded'].includes(action) : action === 'Removed')) {
         throw Error('A Wishlist row is invalid. No rows were changed.');
       }
-      if (operations.has(operation)) continue;
+      if (historicalOperations.has(operation)) continue;
+      historicalOperations.add(operation);
       operations.add(operation);
       const key = itemKey(type, id);
       known.add(key);
@@ -42,10 +61,10 @@ export function currentWishlist(tabs) {
       else items.delete(key);
     }
   }
-  return { items: [...items.values()], known, operations, seeded };
+  return { items, rowIndices, legacyTabs, known, operations, seeded };
 }
 
-export function changesToAppend(current, pending, legacy) {
+export function pendingChanges(current, pending, legacy) {
   const seen = new Set(current.operations);
   const known = new Set(current.known);
   const seeded = new Set(current.seeded);
@@ -64,9 +83,30 @@ export function changesToAppend(current, pending, legacy) {
   return accepted;
 }
 
-export function sheetRow({ id, item, operation }) {
-  return [id, item?.name, item?.group, item?.status || item?.collectionState, item?.priority, item?.price,
-    item?.quantity, item?.notes, item?.image, item ? 'Saved' : 'Removed', operation, item && JSON.stringify(item)];
+export function sheetRow(item) {
+  const minifig = item.type === 'minifigs';
+  const status = minifig ? item.collectionState ?? 'wishlist' : item.status;
+  const priority = minifig ? item.priority ?? item.status === 'priority' : item.priority;
+  return [item.id, item.name, item.group, status, priority, item.price,
+    item.quantity, item.notes, item.image, item.addedAt, item.priceInfo?.condition, item.priceInfo?.retrievedAt,
+    item.themeInfo?.source, item.themeInfo?.retrievedAt];
+}
+
+function itemFromRow(type, row) {
+  const [id, name, group = '', status = '', priority = false, price, quantity = 1, notes = '', image = '',
+    addedAt, priceCondition, priceRetrievedAt, themeSource, themeRetrievedAt] = row;
+  const item = { type, id: String(id), name, group, price: price === '' || price == null ? null : price, quantity, notes, image };
+  if (type === 'minifigs') {
+    item.collectionState = status || 'wishlist';
+    item.priority = priority === true;
+  } else item.status = status || 'wanted';
+  if (addedAt !== '' && addedAt != null) item.addedAt = addedAt;
+  if (priceCondition || priceRetrievedAt) item.priceInfo = { condition: priceCondition, retrievedAt: priceRetrievedAt };
+  if (themeSource || themeRetrievedAt) item.themeInfo = { source: themeSource, retrievedAt: themeRetrievedAt };
+  if (row.length > headers.length || !validChange({ type, id: item.id, item, operation: 'row' })) {
+    throw Error('A Wishlist row is invalid. No rows were changed.');
+  }
+  return item;
 }
 
 export function rowData(values) {

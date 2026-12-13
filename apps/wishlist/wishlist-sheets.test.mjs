@@ -1,36 +1,101 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headers, currentWishlist, changesToAppend, rowData, sheetRow } from './wishlist-sheets-data.mjs';
+import { headers, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow } from './wishlist-sheets-data.mjs';
+import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
 import worker from '../../worker/reminder-api.js';
 
 const item = (id, name, type = 'minifigs') => ({ id, name, type, notes: '=literal', quantity: 1 });
 const change = (item, operation) => ({ id: item.id, type: item.type, item, operation });
-const seedRow = entry => sheetRow(entry).map((value, index) => index === 9 ? 'Seeded' : value);
+const historyRow = ({ id, item, operation }, action = item ? 'Saved' : 'Removed') =>
+  [id, ...Array(8).fill(''), action, operation, item ? JSON.stringify(item) : ''];
 
 test('preserves independent edits and ignores retried operation IDs', () => {
   const first = change(item('sw1', 'Original'), 'first');
   const update = change(item('sw1', 'Edited'), 'edit');
   const other = change(item('sw2', 'Other'), 'other');
-  const current = currentWishlist({ minifigs: [headers, ...[first, update, other, first].map(sheetRow)] });
-  assert.deepEqual(current.items.map(i => i.name), ['Edited', 'Other']);
-  assert.deepEqual(changesToAppend(current, [update], []), []);
+  const current = currentWishlist({ minifigs: [legacyHeaders, ...[first, update, other, first].map(entry => historyRow(entry))] });
+  assert.deepEqual([...current.items.values()].map(i => i.name), ['Edited', 'Other']);
+  assert.deepEqual(pendingChanges(current, [update], []), []);
 });
 
 test('imports browser changes over the source snapshot once and keeps deletions', () => {
   const seed = change(item('123', 'Spreadsheet version', 'sets'), 'seed');
   const local = change(item('123-1', 'Browser version', 'sets'), 'browser');
-  const current = currentWishlist({ sets: [headers, seedRow(seed)] });
-  assert.deepEqual(changesToAppend(current, [], [local]), [local]);
+  const current = currentWishlist({ sets: [legacyHeaders, historyRow(seed, 'Seeded')] });
+  assert.deepEqual(pendingChanges(current, [], [local]), [local]);
   const removed = { ...local, item: null, operation: 'removed' };
-  const afterward = currentWishlist({ sets: [headers, seedRow(seed), sheetRow(local), sheetRow(removed)] });
-  assert.deepEqual(afterward.items, []);
-  assert.deepEqual(changesToAppend(afterward, [], [change(local.item, 'old-browser')]), []);
+  const afterward = currentWishlist({ sets: [legacyHeaders, historyRow(seed, 'Seeded'), historyRow(local), historyRow(removed)] });
+  assert.equal(afterward.items.size, 0);
+  assert.deepEqual(pendingChanges(afterward, [], [change(local.item, 'old-browser')]), []);
 });
 
 test('rejects unknown tab schemas and stores values without evaluating formulas', () => {
   assert.throws(() => currentWishlist({ sets: [['Name'], ['Other sheet']] }), /unexpected header/);
-  const row = rowData(sheetRow(change(item('sw1', 'One'), 'first')));
+  const row = rowData(sheetRow(item('sw1', 'One')));
   assert.deepEqual(row.values[7].userEnteredValue, { stringValue: '=literal' });
+});
+
+test('migrates the latest live items, then applies edits and deletes to the item rows', async () => {
+  const original = change(item('sw1', 'Original'), 'original');
+  const edited = change({
+    ...original.item, name: 'Edited', priority: true, collectionState: 'owned', addedAt: 123,
+    price: 4.5, priceInfo: { condition: 'new', retrievedAt: '2026-12-01' },
+    themeInfo: { source: 'bricklink', retrievedAt: '2026-12-02' }
+  }, 'edited');
+  const retired = change(item('sw2', 'Deleted'), 'old');
+  const tabs = [
+    { sheetId: 10, title: 'Wishlist Minifigs', gridProperties: { columnCount: 12, rowCount: 20 } },
+    { sheetId: 11, title: 'Wishlist Sets', gridProperties: { columnCount: 26, rowCount: 20 } }
+  ];
+  const rows = new Map([
+    [10, [legacyHeaders, historyRow(original), historyRow(retired), historyRow(edited), historyRow({ ...retired, item: null, operation: 'removed' })]],
+    [11, [legacyHeaders]]
+  ]);
+  let metadata = [];
+  let loseWriteResponse = false;
+  const batches = [];
+  const unpack = row => row.values.map(cell => Object.values(cell.userEnteredValue)[0]);
+  const request = async (path, body) => {
+    if (path.startsWith('?fields=')) return { sheets: tabs.map(properties => ({ properties })), developerMetadata: metadata };
+    if (path.startsWith('/values:batchGet?')) return { valueRanges: tabs.map(tab => ({ values: rows.get(tab.sheetId) })) };
+    batches.push(body.requests);
+    for (const edit of body.requests) {
+      if (edit.deleteDeveloperMetadata) {
+        const { metadataValue } = edit.deleteDeveloperMetadata.dataFilter.developerMetadataLookup;
+        metadata = metadata.filter(entry => entry.metadataValue !== metadataValue);
+      }
+      if (edit.createDeveloperMetadata) metadata = [edit.createDeveloperMetadata.developerMetadata];
+      if (edit.updateCells) {
+        const { start, rows: values } = edit.updateCells;
+        rows.get(start.sheetId).splice(start.rowIndex, values.length, ...values.map(unpack));
+      }
+      if (edit.appendCells) rows.get(edit.appendCells.sheetId).push(...edit.appendCells.rows.map(unpack));
+      if (edit.deleteDimension) {
+        const { sheetId, startIndex, endIndex } = edit.deleteDimension.range;
+        rows.get(sheetId).splice(startIndex, endIndex - startIndex);
+      }
+    }
+    if (loseWriteResponse) {
+      loseWriteResponse = false;
+      throw Error('Connection lost after Sheets committed the batch');
+    }
+  };
+  const migrate = await synchronizeWishlist(request, { pending: [], legacy: [] });
+  assert.deepEqual(migrate, [edited.item]);
+  assert.deepEqual(rows.get(10), [headers, rowData(sheetRow(edited.item)).values.map(cell => Object.values(cell.userEnteredValue)[0])]);
+  assert.deepEqual(rows.get(11), [headers]);
+  assert.ok(batches[0].some(edit => edit.appendDimension?.dimension === 'COLUMNS'));
+  const update = change({ ...edited.item, name: 'Updated in place' }, 'update');
+  const add = change(item('sw3', 'Added'), 'add');
+  loseWriteResponse = true;
+  const saved = await synchronizeWishlist(request, { pending: [update, add], legacy: [change(retired.item, 'old-browser')] });
+  assert.deepEqual(saved.map(item => item.name), ['Updated in place', 'Added']);
+  assert.equal(batches.length, 2);
+  assert.equal(batches[1].find(edit => edit.updateCells)?.updateCells.start.rowIndex, 1);
+  assert.equal(batches[1].find(edit => edit.appendCells)?.appendCells.rows.length, 1);
+  const removed = await synchronizeWishlist(request, { pending: [{ ...update, item: null, operation: 'delete' }], legacy: [] });
+  assert.deepEqual(removed.map(item => item.id), ['sw3']);
+  assert.equal(rows.get(10).length, 2);
 });
 
 test('allows Wishlist only on its own route and requires sign-in for data', async () => {

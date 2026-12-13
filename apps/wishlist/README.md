@@ -16,4 +16,4 @@ The local Minifigs editor uses the BrickLink average sold price for the last six
 
 Minifig lookups use BrickLink's primary catalogue category as the theme. Use **Get BrickLink theme** when editing an existing minifig locally. Export and import merges newer BrickLink themes into matching hosted entries. The sidebar lists the distinct themes in the current section, and selecting multiple tags shows items in any selected theme.
 
-The optional, git-ignored `wishlist-seed.json` contains the original import from the visible Minifigs and Sets tabs and can still seed the local server. The hosted app uses the spreadsheet connection. Edit items through Wishlist. The spreadsheet records item changes in order so edits from separate devices can be combined.
+The optional, git-ignored `wishlist-seed.json` contains the original import from the visible Minifigs and Sets tabs and can still seed the local server. The hosted app keeps one row per item in the two Wishlist tabs. Edits update the existing row and removals delete it. When Wishlist opens an older tab with a Change column, it converts the saved history into current item rows.

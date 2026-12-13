@@ -1,46 +1,132 @@
-import { sheets, headers, currentWishlist, changesToAppend, sheetRow, rowData } from './wishlist-sheets-data.mjs';
+import { sheets, headers, currentWishlist, pendingChanges, itemKey, sheetRow, rowData } from './wishlist-sheets-data.mjs';
+
+const syncKey = 'cmcollector-wishlist';
+const metadataStartId = 1924500000;
+
+function updateRows(sheetId, rowIndex, rows) {
+  return { updateCells: { start: { sheetId, rowIndex, columnIndex: 0 }, rows: rows.map(rowData), fields: 'userEnteredValue' } };
+}
+
+function deleteRows(sheetId, startIndex, endIndex) {
+  return { deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex, endIndex } } };
+}
+
+function sheetEdits(tab, rows, type, current, items, changes) {
+  const { sheetId, gridProperties } = tab;
+  if (current.legacyTabs.has(type)) {
+    const snapshot = [headers, ...[...items.values()].filter(item => item.type === type).map(sheetRow)];
+    const requests = [];
+    if (gridProperties.columnCount < headers.length) requests.push({
+      appendDimension: { sheetId, dimension: 'COLUMNS', length: headers.length - gridProperties.columnCount }
+    });
+    if (gridProperties.rowCount < snapshot.length) requests.push({
+      appendDimension: { sheetId, dimension: 'ROWS', length: snapshot.length - gridProperties.rowCount }
+    });
+    requests.push(updateRows(sheetId, 0, snapshot));
+    if (rows.length > snapshot.length) requests.push(deleteRows(sheetId, snapshot.length, rows.length));
+    return requests;
+  }
+
+  const updates = [], removals = [], added = [];
+  for (const [key, item] of changes) {
+    const rowIndex = current.rowIndices.get(key);
+    if (item && rowIndex === undefined) added.push(rowData(sheetRow(item)));
+    else if (item) updates.push(updateRows(sheetId, rowIndex, [sheetRow(item)]));
+    else if (rowIndex !== undefined) removals.push(rowIndex);
+  }
+  removals.sort((a, b) => b - a);
+  updates.push(...removals.map(index => deleteRows(sheetId, index, index + 1)));
+  if (added.length) updates.push({ appendCells: { sheetId, rows: added, fields: 'userEnteredValue' } });
+  return updates;
+}
+
+function syncMetadata(existing, metadata, current, items) {
+  let metadataId = existing?.metadataId ?? metadataStartId;
+  if (!existing) {
+    const occupied = new Set(metadata.map(entry => entry.metadataId));
+    while (occupied.has(metadataId)) metadataId++;
+  }
+  const state = {
+    revision: crypto.randomUUID(),
+    removed: [...current.known].filter(key => !items.has(key)),
+    seeded: [...current.seeded],
+    operations: []
+  };
+  let operationsBudget = 27000 - JSON.stringify(state).length;
+  for (const operation of [...current.operations].reverse()) {
+    operationsBudget -= operation.length + 3;
+    if (operationsBudget < 0) break;
+    state.operations.push(operation);
+  }
+  state.operations.reverse();
+  const metadataValue = JSON.stringify(state);
+  const requests = [];
+  if (existing) requests.push({ deleteDeveloperMetadata: { dataFilter: { developerMetadataLookup: {
+    metadataId, metadataKey: syncKey, metadataValue: existing.metadataValue
+  } } } });
+  // Creating the same ID fails atomically if another request changed the revision first.
+  requests.push({ createDeveloperMetadata: { developerMetadata: {
+    metadataId, metadataKey: syncKey, metadataValue, location: { spreadsheet: true }, visibility: 'DOCUMENT'
+  } } });
+  return requests;
+}
+
+const metadataFields = 'metadataId,metadataKey,metadataValue';
+const workbookFields = '?fields=sheets.properties(sheetId,title,gridProperties(columnCount,rowCount)),developerMetadata(' + metadataFields + ')';
 
 export async function synchronizeWishlist(request, { pending, legacy }) {
-  const tabIds = async () => {
-    const data = await request('?fields=sheets.properties(sheetId,title)');
-    return Object.fromEntries(data.sheets.map(({ properties }) => [properties.title, properties.sheetId]));
-  };
-  let tabs = await tabIds();
-  const missing = Object.values(sheets).filter(title => !Object.hasOwn(tabs, title));
-  if (missing.length) {
-    const used = new Set(Object.values(tabs));
-    const requests = missing.flatMap(title => {
-      let sheetId = 1;
-      while (used.has(sheetId)) sheetId++;
-      used.add(sheetId);
-      return [
-        { addSheet: { properties: { title, sheetId, gridProperties: { frozenRowCount: 1 } } } },
-        { updateCells: { start: { sheetId, rowIndex: 0, columnIndex: 0 }, rows: [rowData(headers)], fields: 'userEnteredValue' } }
-      ];
-    });
-    try { await request(':batchUpdate', { requests }); }
-    catch (error) {
-      tabs = await tabIds();
-      if (missing.some(title => !Object.hasOwn(tabs, title))) throw error;
+  for (let attempt = 0; ; attempt++) {
+    const workbook = await request(workbookFields);
+    const tabs = new Map((workbook.sheets || []).map(({ properties }) => [properties.title, properties]));
+    const metadata = workbook.developerMetadata || [];
+    const existing = metadata.find(entry => entry.metadataKey === syncKey);
+    const present = Object.entries(sheets).filter(([, title]) => tabs.has(title));
+    const rows = {};
+    if (present.length) {
+      const query = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
+      for (const [, title] of present) query.append('ranges', "'" + title + "'");
+      const data = await request('/values:batchGet?' + query);
+      for (const [index, [type]] of present.entries()) rows[type] = data.valueRanges[index].values || [];
     }
-    tabs = await tabIds();
+
+    const current = currentWishlist(rows, existing ? JSON.parse(existing.metadataValue) : {});
+    const changes = pendingChanges(current, pending, legacy);
+    const items = new Map(current.items);
+    const changesByType = { minifigs: new Map(), sets: new Map() };
+    for (const change of changes) {
+      const key = itemKey(change.type, change.id);
+      current.operations.add(change.operation);
+      current.known.add(key);
+      current.seeded.delete(key);
+      if (change.item) items.set(key, change.item);
+      else items.delete(key);
+      changesByType[change.type].set(key, change.item);
+    }
+    const requests = [];
+    const sheetIds = new Set([...tabs.values()].map(tab => tab.sheetId));
+    for (const [type, title] of Object.entries(sheets)) {
+      const tab = tabs.get(title);
+      if (tab) requests.push(...sheetEdits(tab, rows[type], type, current, items, changesByType[type]));
+      else {
+        let sheetId = 1;
+        while (sheetIds.has(sheetId)) sheetId++;
+        sheetIds.add(sheetId);
+        const snapshot = [headers, ...[...items.values()].filter(item => item.type === type).map(sheetRow)];
+        requests.push({ addSheet: { properties: {
+          title, sheetId, gridProperties: { frozenRowCount: 1, rowCount: Math.max(1000, snapshot.length) }
+        } } }, updateRows(sheetId, 0, snapshot));
+      }
+    }
+
+    if (!requests.length && !changes.length) return [...items.values()];
+    requests.unshift(...syncMetadata(existing, metadata, current, items));
+    try {
+      await request(':batchUpdate', { requests });
+      return [...items.values()];
+    } catch (error) {
+      if (attempt === 2) throw error;
+      const latest = (await request(workbookFields)).developerMetadata?.find(entry => entry.metadataKey === syncKey);
+      if (latest?.metadataValue === existing?.metadataValue) throw error;
+    }
   }
-  const read = async () => {
-    const query = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
-    for (const title of Object.values(sheets)) query.append('ranges', "'" + title + "'!A:L");
-    const data = await request('/values:batchGet?' + query);
-    return currentWishlist(Object.fromEntries(Object.keys(sheets).map((type, index) => [type, data.valueRanges[index].values || []])));
-  };
-  let saved = await read();
-  const changes = changesToAppend(saved, pending, legacy);
-  const requests = Object.entries(sheets).flatMap(([type, title]) => {
-    const rows = changes.filter(change => change.type === type).map(change => rowData(sheetRow(change)));
-    return rows.length ? [{ appendCells: { sheetId: tabs[title], rows, fields: 'userEnteredValue' } }] : [];
-  });
-  if (requests.length) {
-    await request(':batchUpdate', { requests });
-    saved = await read();
-    if (!changes.every(change => saved.operations.has(change.operation))) throw Error('Google Sheets did not confirm every wishlist edit.');
-  }
-  return saved.items;
 }
