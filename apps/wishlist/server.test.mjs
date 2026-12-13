@@ -56,6 +56,12 @@ test('Wishlist catalogue filters can show one type or both and recognize priorit
   assert.equal(context.isPriority({ type: 'sets', status: 'priority' }), true);
   assert.equal(context.isPriority({ type: 'minifigs', priority: true }), true);
   assert.equal(context.isPriority({ type: 'sets', status: 'wanted' }), false);
+  const minifig = { type: 'minifigs', priority: false };
+  const prioritySet = { type: 'sets', status: 'priority' };
+  const items = [minifig, prioritySet];
+  assert.deepEqual(context.itemsForCatalogue(items, context.selectedTypes(), 'priority'), [minifig]);
+  assert.deepEqual(context.itemsForCatalogue(items, ['sets'], 'priority'), []);
+  assert.deepEqual(context.itemsForCatalogue(items, context.selectedTypes(), 'id'), items);
 });
 
 test('a restored account loads Sheets and acknowledges its pending changes', async () => {

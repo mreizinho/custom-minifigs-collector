@@ -389,10 +389,15 @@ function isPriority(item) {
   return item.type === 'minifigs' ? Boolean(item.priority) : item.status === 'priority';
 }
 
+function itemsForCatalogue(items, types, field) {
+  const visibleTypes = field === 'priority' ? types.filter(type => type === 'minifigs') : types;
+  return items.filter(item => visibleTypes.includes(item.type));
+}
+
 function render() {
   if (integration && !window.collectorCatalogue.source) return;
   const types = selectedTypes();
-  const all = items.filter(item => types.includes(item.type));
+  const all = itemsForCatalogue(items, types, sortField);
   const addLabel = types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
   $('#add').setAttribute('aria-label', addLabel);
   $('#add').title = addLabel;
@@ -422,16 +427,18 @@ function render() {
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
   $('#items').replaceChildren(...visible.map(card));
   $('#empty').hidden = visible.length !== 0;
+  const priorityEmpty = sortField === 'priority' && !all.length && items.length;
+  const emptyTitle = priorityEmpty ? 'Priority sort shows minifigs only.' : all.length ? 'No items match these filters.' : 'Wishlist is empty';
   if (integration) {
-    $('#empty h2').textContent = all.length ? 'No items match these filters.' : 'Wishlist is empty';
-    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : 'Add an item to your wishlist.';
-    $('#resetEmpty').hidden = !all.length;
+    $('#empty h2').textContent = emptyTitle;
+    $('#empty p').textContent = priorityEmpty ? '' : all.length ? 'Try a different search or clear the active filters.' : 'Add an item to your wishlist.';
+    $('#resetEmpty').hidden = !all.length && !(priorityEmpty && !types.includes('minifigs'));
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
     const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly);
     document.getElementById('filterCount').textContent = active ? '(' + active + ')' : '';
     document.getElementById('clearFilters').hidden = !active;
-  } else $('#empty').textContent = all.length ? 'No items match these filters.' : 'Add an item to your wishlist.';
+  } else $('#empty').textContent = all.length || priorityEmpty ? emptyTitle : 'Add an item to your wishlist.';
 }
 
 function renderThemes(itemsInSection) {
