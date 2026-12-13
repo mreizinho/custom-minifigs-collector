@@ -153,7 +153,7 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
   const account = readFileSync(new URL('./wishlist-account.js', import.meta.url), 'utf8');
   const lookup = app.slice(app.indexOf('async function lookup({'), app.indexOf('async function refreshPrice()'));
   const request = account.slice(account.indexOf('async function lookupBrickLink'), account.indexOf('export async function syncAccount'));
-  const fields = { name: {}, price: {}, group: {} };
+  const fields = { name: { focus() {} }, price: {}, group: {} };
   const context = vm.createContext({
     importCode: { value: ' BAM006 ' },
     patterns: { minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/ },
@@ -164,7 +164,10 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
       assert.equal(open, false);
       assert.equal(matchedId, 'bam006');
     },
-    showImportReview(visible) { assert.equal(visible, true); },
+    showImportReview(visible, code) {
+      assert.equal(visible, true);
+      assert.equal(code, 'bam006');
+    },
     lookupRequest: null, priceRequest: null, editing: null, editorType: 'minifigs',
     draftThemeInfo: null, draftPriceInfo: null, draftImage: '',
     AbortController, AbortSignal,
@@ -237,7 +240,7 @@ test('cancelling the import preview discards the draft and returns to the curren
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const cancel = source.slice(source.indexOf("$('#cancel-import-review').addEventListener"), source.indexOf("editor.addEventListener('close'"));
   const fields = { id: { value: 'sw1345' }, name: { value: 'Mandalorian Warrior' }, group: { value: 'Star Wars' },
-    price: { value: '3.10' }, priority: { checked: true } };
+    price: { value: '3.10' }, notes: { value: 'Draft note' }, priority: { checked: true } };
   const catalogueSession = { tab: 'all', query: 'mandalorian', theme: 'Star Wars', page: 2 };
   const actions = [];
   const context = {
@@ -258,6 +261,7 @@ test('cancelling the import preview discards the draft and returns to the curren
   assert.equal(context.importCode.value, 'mandalorian');
   assert.equal(context.importPreview.hidden, true);
   assert.equal(fields.id.value, '');
+  assert.equal(fields.notes.value, '');
   assert.equal(fields.priority.checked, false);
   assert.deepEqual(catalogueSession, { tab: 'all', query: 'mandalorian', theme: 'Star Wars', page: 2 });
   assert.deepEqual(actions, [false, [false, ''], 'render catalogue', 'focus search']);

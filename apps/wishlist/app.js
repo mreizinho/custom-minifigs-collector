@@ -507,8 +507,15 @@ function switchSection() {
 
 function field(name) { return form.elements.namedItem(name); }
 
-function showImportReview(visible) {
+function setEditorNamePrefix(id = '') {
+  const prefix = $('#editor-name-prefix');
+  prefix.hidden = !id;
+  prefix.textContent = id ? id + ' -' : '';
+}
+
+function showImportReview(visible, code = '') {
   editor.classList.toggle('bricklink-review-dialog', visible);
+  setEditorNamePrefix(code);
   const priority = $('#priority-field');
   if (visible) $('#editor-submit').prepend(priority);
   else $('#price-field').before(priority);
@@ -561,9 +568,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   idInput.placeholder = isSet ? 'e.g. 10300' : 'e.g. sw0971';
   const values = item ?? { id: code, name: '', group: '', status: 'wanted', price: '', quantity: 1, notes: '' };
   for (const name of ['id', 'name', 'group', 'price', 'quantity', 'notes']) field(name).value = values[name] ?? '';
-  const setNamePrefix = $('#set-name-prefix');
-  setNamePrefix.hidden = !setPreview;
-  setNamePrefix.textContent = setPreview ? normalizedId() + ' -' : '';
+  if (setPreview) setEditorNamePrefix(normalizedId());
   field('status').value = values.status ?? 'wanted';
   field('priority').checked = Boolean(item?.priority);
   if (!editor.open) editor.showModal();
@@ -977,10 +982,9 @@ async function lookup({ fromImport = false, catalogueFallback = false, direct = 
       importPreview.hidden = !importPreview.hasAttribute('src');
       recentMinifigs.hidden = true;
       editorFields.hidden = false;
-      showImportReview(true);
+      showImportReview(true, code);
       setImportEntry(false, code);
       importButton.disabled = false;
-      importButton.focus();
     } else if (editorType === 'sets' && !editing) {
       if (typeof item.image === 'string' && item.image.startsWith('https://')) importPreview.src = item.image;
       else importPreview.removeAttribute('src');
@@ -988,6 +992,7 @@ async function lookup({ fromImport = false, catalogueFallback = false, direct = 
     }
     if (!editing) {
       field('name').value = editorType === 'minifigs' ? decodeBrickLinkName(item.name) : item.name;
+      if (fromImport) field('name').focus();
     }
     if (item.group && (editorType === 'minifigs' || !field('group').value)) {
       field('group').value = item.group;
@@ -1105,7 +1110,7 @@ $('#cancel-import-review').addEventListener('click', () => {
   }
   lookupRequest?.abort();
   priceRequest?.abort();
-  for (const name of ['id', 'name', 'group', 'price']) field(name).value = '';
+  for (const name of ['id', 'name', 'group', 'price', 'notes']) field(name).value = '';
   field('priority').checked = false;
   draftImage = '';
   draftPriceInfo = undefined;

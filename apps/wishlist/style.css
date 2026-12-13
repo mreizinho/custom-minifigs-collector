@@ -541,13 +541,13 @@ form .recent-row { display: grid; margin: 0; }
 .editor-submit { display: contents; }
 form label { display: block; font-size: .85rem; font-weight: 650; margin-bottom: 9px; }
 label > :is(input, select, textarea), .editor-name > input { width: 100%; display: block; margin-top: 4px; }
-.editor-name:has(#set-name-prefix:not([hidden])) {
+.editor-name:has(#editor-name-prefix:not([hidden])) {
   display: flex; align-items: center; gap: .3em; margin-top: 4px; padding-inline-start: 12px;
   background: var(--paper); border: 1px solid var(--line);
 }
-.editor-name:has(#set-name-prefix:not([hidden])):focus-within { border-color: var(--accent); }
-.editor-name:has(#set-name-prefix:not([hidden])) > input { flex: 1; min-width: 0; margin: 0; padding-inline-start: 0; border: 0; min-height: 40px; }
-#set-name-prefix { white-space: nowrap; }
+.editor-name:has(#editor-name-prefix:not([hidden])):focus-within { border-color: var(--accent); }
+.editor-name:has(#editor-name-prefix:not([hidden])) > input { flex: 1; min-width: 0; margin: 0; padding-inline-start: 0; border: 0; min-height: 40px; }
+#editor-name-prefix { white-space: nowrap; }
 .priority-choice { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 42px; }
 .priority-choice input { width: auto; min-height: 0; margin: 0; accent-color: var(--accent); }
 .lookup input { flex: 1; min-width: 0; }
@@ -555,7 +555,6 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9px; }
 
 .bricklink-review-dialog {
-  --review-field-inset: 16px;
   padding: 0;
 }
 .bricklink-review-dialog::backdrop { background: #20211e88; }
@@ -563,37 +562,19 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
   height: 100%;
   padding: var(--dialog-padding);
 }
-.bricklink-review-dialog :is(#id-label, .lookup, .fields, #notes-field) { display: none; }
+#editor.bricklink-review-dialog .dialog-header { display: flex; }
+.bricklink-review-dialog :is(#bricklink-import, #id-label, .lookup, #price-field, #quantity-field) { display: none; }
+.bricklink-review-dialog #theme-field { grid-column: 1 / -1; }
 .bricklink-review-dialog #editor-fields {
-  display: grid;
-  align-content: start;
   flex: 1;
   min-height: 0;
-  gap: 16px;
-  padding-inline: var(--review-field-inset);
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
-.bricklink-review-dialog form label {
-  display: grid;
-  gap: 7px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-.bricklink-review-dialog #editor-fields input:not([type="checkbox"]) {
-  height: 44px;
-  margin: 0;
-  border-color: var(--line);
-  background: var(--bg);
-  font-size: 13px;
-}
-.bricklink-review-dialog #bricklink-preview { width: auto; max-width: 100%; height: min(235px, 30dvh); margin: 0 auto; }
 .bricklink-review-dialog .editor-submit { display: flex; }
 .bricklink-review-dialog #priority-field {
   display: flex;
+  margin: 0;
   align-self: stretch;
   padding-inline: 10px;
   border: 1px solid var(--line);
@@ -613,7 +594,6 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .import-submit-label:not([hidden]) { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .import-submit-label .material-symbols-rounded { inline-size: 1em; overflow: hidden; }
 @media (max-width: 600px) {
-  .bricklink-review-dialog { --review-field-inset: 0px; }
   .bricklink-review-dialog .editor-actions { font-size: 14px; }
   .bricklink-review-dialog .dialog-actions button { padding-inline: 10px; }
 }
