@@ -102,14 +102,14 @@ let privateCataloguePhotoObserver=null;
 function setCatalogueImageSource(image,url){image.classList.toggle('bricklink-photo',/^https?:\/\/img\.bricklink\.com\//i.test(clean(url)));image.src=imageSource(url)}
 function bricklinkCatalogueUrl(imageUrl){try{const url=new URL(imageUrl);if(url.hostname.toLowerCase()!=='img.bricklink.com'||!['https:','http:'].includes(url.protocol))return '';const filename=decodeURIComponent(url.pathname.split('/').pop()),code=filename.replace(/\.(png|jpe?g|gif|webp)$/i,'').replace(/\.t\d+$/i,'');if(code===filename||!code||!/^[a-z0-9_-]+$/i.test(code))return '';return `https://www.bricklink.com/v2/catalog/catalogitem.page?M=${encodeURIComponent(code)}`}catch{return ''}}
 function render(){
-  const items=filtered(),template=$('#cardTemplate'),catalogue=$('#catalogue');
+  const items=filtered(),catalogue=$('#catalogue');
   catalogue.replaceChildren();
   items.forEach(f=>{
-    const card=template.content.cloneNode(true),root=card.querySelector('.card'),image=card.querySelector('img'),imageWrap=root.querySelector('.image-wrap'),hasImage=!!f.image;
-    root.querySelector('h2').textContent=f.name;
-    root.querySelector('.brand').textContent=f.brand;
+    const {card:root,image,imageWrap,imageButton,actions}=window.collectorCatalogue.createCard({
+      name:f.name,metadata:f.brand,badge:f.condition?statusLabel(f):'',open:()=>openDetail(f)
+    });
+    const hasImage=!!f.image;
     root.querySelector('.price').textContent=money(f.value,f.currency);
-    root.querySelectorAll('.condition').forEach(condition=>{condition.textContent=statusLabel(f);condition.hidden=!f.condition});
     if(hasImage){
       setCatalogueImageSource(image,f.image);
       image.alt=f.name;
@@ -138,20 +138,19 @@ function render(){
       const activate=event=>{event.preventDefault();event.stopPropagation();openAddPhoto(f)};
       photoAction.onclick=activate;
       photoAction.onkeydown=event=>{if(event.key==='Enter'||event.key===' ')activate(event)};
-      root.querySelector('.image-button').append(photoAction);
+      imageButton.append(photoAction);
     }
     const catalogueUrl=bricklinkCatalogueUrl(f.image);
     if(catalogueUrl){const link=document.createElement('a');link.className='collection-preorder-jump bricklink-catalogue-link';link.href=catalogueUrl;link.target='_blank';link.rel='noopener noreferrer';link.title=`Open ${f.character||f.name} on BrickLink`;link.setAttribute('aria-label',link.title);link.innerHTML='<span class="collection-preorder-jump-icon material-symbols-rounded" aria-hidden="true">exit_to_app</span>';link.addEventListener('click',event=>event.stopPropagation());root.append(link)}
-    const own=root.querySelector('.own'),wish=root.querySelector('.wish');
+    const own=window.collectorCatalogue.statusButton('own','check'),wish=window.collectorCatalogue.statusButton('wish','favorite');
+    actions.append(own,wish);
     const preordered=isPreordered(f),owned=isOwned(f);own.classList.toggle('selected',owned||preordered);own.classList.toggle('preordered',preordered);wish.classList.toggle('selected',isWished(f));
     own.querySelector('.material-symbols-rounded').textContent=preordered?'deployed_code_history':'check';own.title=preordered?'Pre-ordered':'Owned';own.setAttribute('aria-label',preordered?'Pre-ordered; click to mark as owned':'Toggle owned status');
     const wished=isWished(f),wishLabel=wished?'Remove from wishlist':'Add to wishlist';wish.title=wishLabel;wish.setAttribute('aria-label',wishLabel);
     own.setAttribute('aria-pressed',owned||preordered);wish.setAttribute('aria-pressed',wished);
-    root.querySelector('.image-button').setAttribute('aria-label',`View details for ${f.name}`);
     own.onclick=event=>{event.stopPropagation();toggleOwned(f)};
     wish.onclick=event=>{event.stopPropagation();toggleWished(f)};
-    root.querySelector('.image-button').onclick=()=>openDetail(f);
-    catalogue.append(card);
+    catalogue.append(root);
   });
   const hiddenView=$('#search').value.toLowerCase().trim().split(/\s+/).includes('hide'),catalogueTotal=figures.filter(figure=>hiddenView?isHidden(figure):!isHidden(figure)).length;
   $('#resultCount').textContent=`${activeCollection.toUpperCase()}: Showing ${formatFigureCount(items.length)} of ${formatFigureCount(catalogueTotal)} minifigs`;

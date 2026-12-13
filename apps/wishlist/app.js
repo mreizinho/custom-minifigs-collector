@@ -39,7 +39,9 @@ const editorFields = $('#editor-fields');
 const recentList = $('#recent-list');
 let recentCatalogue;
 const feedback = $('#feedback');
-let section = 'minifigs';
+let editorType = 'minifigs';
+const typeFilters = [...root.querySelectorAll('#minifigs-filter, #sets-filter')];
+const typeChoice = $('#add-item-type');
 let items = [];
 let syncState = { scope: '', pending: [] };
 let accountApi, accountUser, syncRequest, syncTimer;
@@ -193,6 +195,7 @@ function accountChanged(user) {
   const allowed = ownsCachedWishlist(user);
   if (syncState.scope) items = allowed ? JSON.parse(localStorage.getItem(syncStorageKey)).items.map(normalizeItem) : [];
   for (const id of ['add', 'export', 'import']) $('#' + id).disabled = !allowed || (panel && !syncState.scope);
+  if (typeChoice.open) typeChoice.close();
   if (editor.open) editor.close();
   if (detail.open) detail.close();
   syncStatus.textContent = user && !allowed ? 'Sign in with the account that saved the wishlist on this device.'
@@ -215,12 +218,13 @@ if (legacyOpener) window.addEventListener('message', event => {
 
 window.addEventListener('online', syncWishlist);
 function refreshVisibleWishlist() {
-  if (!document.hidden && !editor.open && !detail.open && (!panel?.hidden || syncState.pending.length)) syncWishlist();
+  if (!document.hidden && !typeChoice.open && !editor.open && !detail.open && (!panel?.hidden || syncState.pending.length)) syncWishlist();
 }
 document.addEventListener('visibilitychange', refreshVisibleWishlist);
 setInterval(refreshVisibleWishlist, 60000);
 if (panel) {
   window.addEventListener('collector-wishlist-route', () => {
+    if (typeChoice.open) typeChoice.close();
     if (editor.open) editor.close();
     if (detail.open) detail.close();
     if (!panel.hidden) {
@@ -248,10 +252,9 @@ function catalogueLink(item, className) {
   return link;
 }
 
-function itemPhoto(item, expanded = false) {
+function itemPhoto(item, expanded = false, img = node('img')) {
   const code = encodeURIComponent(item.id);
   const setNumber = item.id.includes('-') ? code : code + '-1';
-  const img = node('img');
   img.alt = expanded ? item.name : '';
   if (!expanded) img.loading = 'lazy';
   img.decoding = 'async';
@@ -294,14 +297,12 @@ function openDetail(item) {
 }
 
 function minifigAction(item, state, symbol, label) {
-  const button = node('button', 'card-action collection-action');
+  const button = window.collectorCatalogue.statusButton('card-action collection-action', symbol);
   const active = item.collectionState === state;
-  button.type = 'button';
   button.dataset.state = state;
   button.title = label;
   button.setAttribute('aria-label', label + ' for ' + item.name);
   button.setAttribute('aria-pressed', String(active));
-  button.append(icon(symbol));
   button.addEventListener('click', () => {
     try {
       persist(items.map(entry => entry === item ? { ...entry, collectionState: active ? 'none' : state } : entry));
@@ -319,39 +320,33 @@ function minifigAction(item, state, symbol, label) {
 }
 
 function card(item) {
-  const result = node('article', 'card');
-  const imageButton = node('button', 'image-button');
-  imageButton.type = 'button';
-  imageButton.setAttribute('aria-label', 'View details for ' + item.name);
-  imageButton.addEventListener('click', () => openDetail(item));
-  const imageWrap = node('div', 'image-wrap');
   const isMinifig = item.type === 'minifigs';
+  const { card: result, title, description, image, actions } = window.collectorCatalogue.createCard({
+    name: item.name, metadata: item.group ? item.id + ' · ' + item.group : item.id,
+    badge: isMinifig ? (item.priority ? 'Priority' : '') : statuses[item.status] || '',
+    open: () => openDetail(item)
+  });
+  result.dataset.itemType = item.type;
+  title.title = item.name;
+  description.className = 'card-meta';
+  description.title = description.textContent;
+  title.after(description);
+  result.querySelector('.placeholder').hidden = true;
+  result.querySelector('.condition-list').hidden = true;
+  itemPhoto(item, false, image);
   const link = catalogueLink(item, isMinifig ? 'bricklink-catalogue-link' : 'card-action');
   if (isMinifig) {
     link.title = 'Open ' + item.id + ' on BrickLink';
     link.setAttribute('aria-label', link.title);
   }
-  imageWrap.append(itemPhoto(item));
-  const body = node('div', 'card-body');
-  imageButton.append(imageWrap);
-  if (item.type === 'sets' || item.priority) {
-    const badge = node('span', 'condition-overlay', item.type === 'sets' ? statuses[item.status] : 'Priority');
-    imageButton.append(badge);
-  }
-  const name = node('h2', '', item.name);
-  name.title = item.name;
-  const metadata = node('p', 'card-meta', item.group ? item.id + ' · ' + item.group : item.id);
-  metadata.title = metadata.textContent;
+  const quantity = result.querySelector('.price');
+  quantity.className = 'card-meta';
+  quantity.textContent = item.quantity > 1 ? 'Qty ' + item.quantity : '';
+  actions.classList.add('card-actions');
   if (isMinifig) {
     result.dataset.minifigId = item.id;
-    body.append(name, metadata);
-  } else {
-    body.append(metadata, name);
-  }
-  const foot = node('div', 'card-bottom');
-  const actions = node('div', 'card-actions');
-  if (isMinifig) {
     actions.append(minifigAction(item, 'owned', 'check', 'Owned'), minifigAction(item, 'wishlist', 'favorite', 'Wishlist'));
+    result.append(link);
   } else {
     const edit = node('button', 'card-action');
     edit.type = 'button';
@@ -361,24 +356,34 @@ function card(item) {
     edit.addEventListener('click', () => openEditor(item));
     actions.append(edit, link);
   }
-  if (item.quantity > 1) foot.append(node('span', 'card-meta', 'Qty ' + item.quantity));
-  foot.append(actions);
-  body.append(foot);
-  result.append(imageButton, body);
-  if (isMinifig) result.append(link);
   return result;
 }
 
+function selectedTypes() {
+  const checked = typeFilters.filter(input => input.checked).map(input => input.value);
+  return checked.length ? checked : typeFilters.map(input => input.value);
+}
+
+function isPriority(item) {
+  return item.type === 'minifigs' ? Boolean(item.priority) : item.status === 'priority';
+}
+
 function render() {
-  const all = items.filter(item => item.type === section);
+  const types = selectedTypes();
+  const all = items.filter(item => types.includes(item.type));
+  const showSetStatus = types.includes('sets');
+  $('#status-filter').parentElement.hidden = !showSetStatus;
+  const addLabel = types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
+  $('#add').setAttribute('aria-label', addLabel);
+  $('#add').title = addLabel;
   renderThemes(all);
   const query = $('#search').value.trim().toLowerCase();
-  const status = $('#status-filter').value;
-  const priorityOnly = section === 'minifigs' && $('#priority-filter').checked;
+  const status = showSetStatus && $('#status-filter').value;
+  const priorityOnly = $('#priority-filter').checked;
   const visible = all.filter(item => (!selectedThemes.size || selectedThemes.has(themeKey(item.group)))
-    && (!priorityOnly || item.priority)
-    && (!status || item.status === status)
-    && [item.id, item.name, item.group, item.notes].some(value => value.toLowerCase().includes(query)));
+    && (!priorityOnly || isPriority(item))
+    && (!status || item.type !== 'sets' || item.status === status)
+    && [item.id, item.name, item.group, item.notes].some(value => (value || '').toLowerCase().includes(query)));
   const sorters = {
     id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
     name: (a, b) => a.name.localeCompare(b.name),
@@ -387,9 +392,7 @@ function render() {
   const direction = sortDirection === 'asc' ? 1 : -1;
   visible.sort((a, b) => {
     if (sortField === 'priority') {
-      const priorityA = a.type === 'minifigs' ? Boolean(a.priority) : a.status === 'priority';
-      const priorityB = b.type === 'minifigs' ? Boolean(b.priority) : b.status === 'priority';
-      return Number(priorityB) - Number(priorityA) || direction * sorters.id(a, b);
+      return Number(isPriority(b)) - Number(isPriority(a)) || direction * sorters.id(a, b);
     }
     if (sortField === 'price' && (a.price === null || b.price === null)) {
       return Number(a.price === null) - Number(b.price === null);
@@ -409,7 +412,7 @@ function render() {
     + (totals.count ? ' · ' + formatPrice(totals.value) + ' still wanted' : '');
   $('#items').replaceChildren(...visible.map(card));
   $('#empty').hidden = visible.length !== 0;
-  $('#empty').textContent = all.length ? 'No items match these filters.' : 'Add your first ' + (section === 'sets' ? 'set' : 'minifig') + '.';
+  $('#empty').textContent = all.length ? 'No items match these filters.' : 'Add an item to your wishlist.';
 }
 
 function renderThemes(itemsInSection) {
@@ -441,26 +444,12 @@ function renderThemes(itemsInSection) {
   for (const button of list.children) {
     button.setAttribute('aria-pressed', String(selectedThemes.has(button.dataset.key)));
   }
-  const showPriority = section === 'minifigs';
-  $('#priority-filters').hidden = !showPriority;
   $('#theme-filters').hidden = !themes.length;
-  $('#theme-sidebar').hidden = !showPriority && !themes.length;
-  $('#catalogue-layout').classList.toggle('has-sidebar', showPriority || themes.length > 0);
 }
 
 function switchSection() {
   closeSortMenu();
-  section = location.hash === '#sets' ? 'sets' : 'minifigs';
-  $('#items').dataset.section = section;
-  const addLabel = section === 'sets' ? 'Add set' : 'Add minifig';
-  $('#add').setAttribute('aria-label', addLabel);
-  $('#add').title = addLabel;
-  $('#status-filter').parentElement.hidden = section === 'minifigs';
-  $('#search').placeholder = 'Search name, ID or theme…';
-  for (const link of root.querySelectorAll('[data-section]')) {
-    if (link.dataset.section === section) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
+  for (const input of typeFilters) input.checked = '#' + input.value === location.hash;
   $('#search').value = '';
   selectedThemes.clear();
   $('#priority-filter').checked = false;
@@ -470,7 +459,8 @@ function switchSection() {
 
 function field(name) { return form.elements.namedItem(name); }
 
-function openEditor(item = null) {
+function openEditor(item = null, type = item?.type || 'minifigs') {
+  editorType = type;
   editing = item;
   draftImage = item?.image || '';
   draftPriceInfo = item?.priceInfo;
@@ -478,7 +468,7 @@ function openEditor(item = null) {
   form.reset();
   feedback.textContent = '';
   idInput.readOnly = Boolean(item);
-  const isSet = section === 'sets';
+  const isSet = editorType === 'sets';
   const showImport = !item && !isSet;
   recentMinifigs.hidden = !showImport;
   editorFields.hidden = showImport;
@@ -587,12 +577,12 @@ $('#add-recent').addEventListener('click', async () => {
 
 function normalizedId() {
   const id = idInput.value.trim().toLowerCase();
-  return section === 'sets' ? id.replace(/-1$/, '') : id;
+  return editorType === 'sets' ? id.replace(/-1$/, '') : id;
 }
 
 function validateId() {
-  if (patterns[section].test(normalizedId())) return true;
-  feedback.textContent = 'Enter a valid ' + (section === 'sets' ? 'LEGO set ID.' : 'BrickLink ID.');
+  if (patterns[editorType].test(normalizedId())) return true;
+  feedback.textContent = 'Enter a valid ' + (editorType === 'sets' ? 'LEGO set ID.' : 'BrickLink ID.');
   idInput.focus();
   return false;
 }
@@ -636,7 +626,7 @@ function hostedBrickLinkLookup(code, signal) {
 }
 
 async function lookupCatalogue(code, signal) {
-  const query = new URLSearchParams({ type: section, id: code });
+  const query = new URLSearchParams({ type: editorType, id: code });
   const response = await fetch('./api/lookup?' + query, { signal });
   const item = await response.json();
   if (!response.ok) throw Error(item.error);
@@ -682,11 +672,11 @@ async function lookup({ fromImport = false } = {}) {
       importButton.focus();
     }
     if (!editing) {
-      field('name').value = section === 'minifigs' ? decodeBrickLinkName(item.name) : item.name;
+      field('name').value = editorType === 'minifigs' ? decodeBrickLinkName(item.name) : item.name;
     }
-    if (item.group && (section === 'minifigs' || !field('group').value)) {
+    if (item.group && (editorType === 'minifigs' || !field('group').value)) {
       field('group').value = item.group;
-      if (section === 'minifigs') draftThemeInfo = { source: 'bricklink', retrievedAt: new Date().toISOString() };
+      if (editorType === 'minifigs') draftThemeInfo = { source: 'bricklink', retrievedAt: new Date().toISOString() };
     }
     if (!field('price').value && item.price != null) {
       field('price').value = Number(item.price).toFixed(2);
@@ -695,10 +685,10 @@ async function lookup({ fromImport = false } = {}) {
       }
     }
     if (!editing) draftImage = item.image || '';
-    feedback.textContent = section === 'minifigs' && !item.group
+    feedback.textContent = editorType === 'minifigs' && !item.group
       ? 'BrickLink theme unavailable. You can enter it manually.'
       : 'Details found. Review them and save when ready.';
-    if (section === 'minifigs' && !editing && hasLocalCatalogue) refreshPrice();
+    if (editorType === 'minifigs' && !editing && hasLocalCatalogue) refreshPrice();
   } catch (error) {
     if (!request.signal.aborted) feedback.textContent = error.message || 'Lookup failed. Enter the name manually.';
   } finally {
@@ -752,7 +742,7 @@ field('group').addEventListener('input', () => { draftThemeInfo = undefined; });
 idInput.addEventListener('input', () => {
   lookupRequest?.abort();
   priceRequest?.abort();
-  if (section === 'minifigs') {
+  if (editorType === 'minifigs') {
     if (draftThemeInfo) field('group').value = '';
     draftThemeInfo = undefined;
     draftPriceInfo = undefined;
@@ -796,18 +786,18 @@ form.addEventListener('submit', event => {
     field('name').focus();
     return;
   }
-  if (!editing && items.some(item => item.type === section && item.id === id)) {
+  if (!editing && items.some(item => item.type === editorType && item.id === id)) {
     feedback.textContent = 'That ID is already on this wishlist. Edit it to change its details or quantity.';
     return;
   }
   const item = normalizeItem({
-    type: section, id, name, image: draftImage, group: field('group').value.trim(),
-    status: section === 'sets' ? field('status').value : undefined,
-    priority: section === 'minifigs' ? field('priority').checked : undefined,
-    collectionState: section === 'minifigs' ? editing?.collectionState ?? 'wishlist' : undefined,
+    type: editorType, id, name, image: draftImage, group: field('group').value.trim(),
+    status: editorType === 'sets' ? field('status').value : undefined,
+    priority: editorType === 'minifigs' ? field('priority').checked : undefined,
+    collectionState: editorType === 'minifigs' ? editing?.collectionState ?? 'wishlist' : undefined,
     price: field('price').value === '' ? null : field('price').valueAsNumber,
-    priceInfo: section === 'minifigs' ? draftPriceInfo : undefined,
-    themeInfo: section === 'minifigs' ? draftThemeInfo : undefined,
+    priceInfo: editorType === 'minifigs' ? draftPriceInfo : undefined,
+    themeInfo: editorType === 'minifigs' ? draftThemeInfo : undefined,
     quantity: field('quantity').valueAsNumber, notes: field('notes').value.trim(),
     addedAt: editing ? editing.addedAt : Date.now()
   });
@@ -833,7 +823,19 @@ $('#remove').addEventListener('click', () => {
   }
 });
 
-$('#add').addEventListener('click', () => openEditor());
+$('#add').addEventListener('click', () => {
+  const types = selectedTypes();
+  if (types.length === 1) openEditor(null, types[0]);
+  else typeChoice.showModal();
+});
+$('#cancel-add-item-type').onclick = () => typeChoice.close();
+for (const button of typeChoice.querySelectorAll('[data-add-type]')) {
+  button.onclick = () => {
+    typeChoice.close();
+    openEditor(null, button.dataset.addType);
+  };
+}
+for (const input of typeFilters) input.addEventListener('change', render);
 $('#search').addEventListener('input', render);
 $('#priority-filter').addEventListener('change', render);
 $('.toolbar').addEventListener('change', render);
@@ -917,6 +919,7 @@ $('.view-buttons').addEventListener('click', event => {
 });
 window.addEventListener('hashchange', () => {
   if (panel?.hidden) return;
+  if (typeChoice.open) typeChoice.close();
   if (editor.open) editor.close();
   if (detail.open) detail.close();
   $('#notice').textContent = '';

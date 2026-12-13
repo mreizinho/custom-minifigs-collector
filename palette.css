@@ -29,6 +29,8 @@ body.dark {
   --muted: #b8bab2;
   --line: #4c4e48;
   --shadow: 0 12px 30px #0005;
+  --card-hover-border: #686a63;
+  --card-hover-shadow: 0 18px 38px #0007;
 }
 
 .material-symbols-rounded {
@@ -663,8 +665,6 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .pointer-focus select:focus-visible { outline: none; }
 .topbar { position:sticky; z-index:30; top:0; background:color-mix(in srgb,var(--bg) 92%,transparent); box-shadow:none; backdrop-filter:blur(14px); transition:box-shadow .18s ease; }
 .topbar.is-scrolled { box-shadow:0 4px 10px #00000018; }
-.card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-.card:hover { transform: translateY(-3px); box-shadow: 0 18px 38px #25262418; border-color: #bfc0bc; }
 .catalogue:not(.list) .card .condition-overlay { background:color-mix(in srgb,#eeece4 80%,transparent); border-color:var(--line); color:#20211e; font-family:Outfit,Arial,sans-serif; font-size:9px; font-weight:500; letter-spacing:.1px; }
 .add-photo-overlay { position:absolute; left:10px; bottom:10px; z-index:6; display:grid; place-items:center; width:27px; height:23px; border:1px solid var(--line); border-radius:999px; background:#eeece4; color:#20211e; font-size:15px; line-height:1; }
 .add-photo-overlay:hover { border-color:var(--ink); }
@@ -723,7 +723,6 @@ input::placeholder { color: var(--muted); opacity: 1; }
 @keyframes alternate-photo-cycle { 0%,35%,100%{opacity:0} 50%,85%{opacity:1} }
 .photo-animations-disabled .image-wrap.has-alternate-images .primary-image { opacity:1; }
 .photo-animations-disabled .image-wrap.has-alternate-images .alternate-image { animation:none; opacity:0; }
-.card:hover .image-wrap img { transform: scale(1.025); }
 .catalogue.list .card { grid-template-columns: 116px minmax(0, 1fr); height: auto; }
 .filter-pin, .filter-page-button { display: none; }
 .filter-pin { position:relative; }
@@ -883,21 +882,6 @@ body.dark { color-scheme: dark; }
 .filters label:has(input:checked) { color: #20211e; }
 .dark .filters label:has(input:checked) { color: #fff; }
 .filters .tag-filters label:has(input:checked) { color:#fff; }
-.filter-brand input[type='checkbox'],
-.filter-collection input[type='checkbox'],
-.filter-condition input[type='checkbox'] {
-  appearance:none;
-  -webkit-appearance:none;
-  position:relative;
-  flex:0 0 16px;
-  width:16px;
-  height:16px;
-  border:1px solid #858780;
-  border-radius:3px;
-  background:var(--filter-checkbox-background);
-  margin:0 0 0 4px;
-  transform:none;
-}
 .filter-brand label,
 .filter-collection label,
 .filter-condition label {
@@ -905,30 +889,10 @@ body.dark { color-scheme: dark; }
   align-items:center;
   gap:7px;
 }
-.filter-brand input[type='checkbox']:checked,
-.filter-collection input[type='checkbox']:checked,
-.filter-condition input[type='checkbox']:checked {
-  border-color:var(--accent);
-  background:var(--accent);
-}
-.filter-brand input[type='checkbox']:checked::after,
-.filter-collection input[type='checkbox']:checked::after,
-.filter-condition input[type='checkbox']:checked::after {
-  content:'';
-  position:absolute;
-  left:5px;
-  top:1.5px;
-  width:3px;
-  height:7px;
-  border:solid #fff;
-  border-width:0 2px 2px 0;
-  transform:rotate(45deg);
-}
 .dark .tag-filters label { background: #8f918b; }
 .dark .tag-filters label::before { background: var(--bg); }
 .dark .tag-filters label:has(input:checked),
 .dark .tag-filters label:has(input:checked)::before { background: var(--accent); }
-.dark .card:hover { border-color: #686a63; box-shadow: 0 18px 38px #0007; }
 
 @media (prefers-reduced-motion: reduce) {
   .card .image-wrap::after { animation:none!important; }

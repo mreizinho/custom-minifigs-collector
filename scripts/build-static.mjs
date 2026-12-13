@@ -21,6 +21,8 @@ const productionFiles = [
   'assets/splash',
   'icons',
   'app.js',
+  'catalogue-ui.js',
+  'catalogue-ui.css',
   'google-access.js',
   'brickset-collection.js',
   'brickset-photo-recovery.js',

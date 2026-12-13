@@ -12,34 +12,6 @@ main { padding-top: 28px; }
 .header-actions > #wishlistLink[aria-current="page"] { color: var(--accent); }
 
 .topbar.wishlist-view .brand-icon { visibility: hidden; }
-#wishlistTabs[hidden] { display: none; }
-#wishlistTabs {
-  display: flex;
-  gap: 5px;
-  margin-inline: clamp(12px, 2.4vw, 36px) auto;
-  align-items: center;
-  white-space: nowrap;
-}
-#wishlistTabs a {
-  padding: 8px 14px;
-  color: var(--muted);
-  font-weight: 650;
-  text-decoration: none;
-}
-#wishlistTabs a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-#wishlistTabs a:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
-
-@media (max-width: 900px) {
-  .topbar.wishlist-view { height: auto; flex-wrap: wrap; padding-bottom: 8px; }
-  .topbar.wishlist-view > .brand { min-height: 71px; }
-  #wishlistTabs { order: 1; flex-basis: 100%; margin-inline: 0; }
-}
-@media (max-width: 600px) {
-  .topbar.wishlist-view > .brand { min-height: 59px; }
-}
 @media (max-width: 375px) {
   .topbar.wishlist-view > .brand { font-size: clamp(15px, 4.7vw, 18px); }
 }

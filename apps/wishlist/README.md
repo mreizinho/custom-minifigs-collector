@@ -2,6 +2,8 @@
 
 Open [Wishlist in Collector](https://cmcollector.com/wishlist/) or use the hard-hat icon in Collector. Wishlist shares Collector’s sign-in and loads the **Wishlist Minifigs** and **Wishlist Sets** tabs automatically. Changes you make offline sync when you go back online. The former GitHub Pages address forwards to Collector and offers to move browser-only edits if it finds any.
 
+Use the **Catalogue** checkboxes to filter by item type or priority. With neither type selected, Wishlist shows both types. The Add button offers a choice of item type when both are visible.
+
 Run `npm run wishlist` from the Collector repository (Node.js 22 or newer) and open the [local app](http://127.0.0.1:4177/) for catalogue lookups. Run `npm run test:wishlist` to test the local server and spreadsheet sync.
 
 Minifigs uses BrickLink IDs. Sets uses LEGO set numbers, including an optional variant suffix. Enter an ID and press Enter or select **Get details**, then review the fields and save. You can also enter details manually. Use the filters to find wanted, priority, acquired, scrapped, or too-expensive entries.

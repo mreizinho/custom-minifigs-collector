@@ -42,6 +42,22 @@ const { server } = await import('./server.mjs');
 if (!server.listening) await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
 
+test('Wishlist catalogue filters can show one type or both and recognize priority in each', () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const filters = source.slice(source.indexOf('function selectedTypes()'), source.indexOf('function render()'));
+  const typeFilters = [{ value: 'minifigs', checked: false }, { value: 'sets', checked: false }];
+  const context = vm.createContext({ typeFilters });
+  vm.runInContext(filters, context);
+  assert.deepEqual(context.selectedTypes(), ['minifigs', 'sets']);
+  typeFilters[1].checked = true;
+  assert.deepEqual(context.selectedTypes(), ['sets']);
+  typeFilters[0].checked = true;
+  assert.deepEqual(context.selectedTypes(), ['minifigs', 'sets']);
+  assert.equal(context.isPriority({ type: 'sets', status: 'priority' }), true);
+  assert.equal(context.isPriority({ type: 'minifigs', priority: true }), true);
+  assert.equal(context.isPriority({ type: 'sets', status: 'wanted' }), false);
+});
+
 test('a restored account loads Sheets and acknowledges its pending changes', async () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const sync = source.slice(source.indexOf('async function syncWishlist()'), source.indexOf('function ownsCachedWishlist'));
