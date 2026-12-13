@@ -516,11 +516,6 @@ function setEditorNamePrefix(id = '') {
 function showImportReview(visible, code = '') {
   editor.classList.toggle('bricklink-review-dialog', visible);
   setEditorNamePrefix(code);
-  const priority = $('#priority-field');
-  if (visible) $('#editor-submit').prepend(priority);
-  else $('#price-field').before(priority);
-  $('.import-submit-label').hidden = !visible;
-  $('.standard-submit-label').hidden = visible;
 }
 
 function openEditor(item = null, type = item?.type || 'minifigs', { code = '', fromOptions = false } = {}) {
