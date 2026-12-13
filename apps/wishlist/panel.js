@@ -115,7 +115,7 @@ function mountPanel() {
     find: selector => surface.find(selector),
     connect: source => { wishlistSource = source; }
   };
-  mounted = import('/wishlist/app.js?v=62');
+  mounted = import('/wishlist/app.js?v=63');
   return mounted;
 }
 
