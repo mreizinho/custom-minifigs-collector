@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/catalogue-ui.css?v=6">
-  <link rel="stylesheet" href="./style.css?v=69">
+  <link rel="stylesheet" href="./style.css?v=70">
   <script src="/catalogue-ui.js?v=2"></script>
-  <script type="module" src="./app.js?v=61"></script>
+  <script type="module" src="./app.js?v=62"></script>
 </head>
 <body>
   <header class="masthead">
@@ -191,10 +191,10 @@
         <input id="catalogue-id" name="id" required maxlength="40" autocapitalize="off" autocomplete="off" spellcheck="false">
         <button id="lookup" type="button">Get details</button>
       </div>
+      <img id="bricklink-preview" alt="Catalogue photo" hidden>
       <label>Name
         <span class="editor-name"><span id="editor-name-prefix" hidden></span><input name="name" required maxlength="250"></span>
       </label>
-      <img id="bricklink-preview" alt="Catalogue photo" hidden>
       <div class="fields">
         <label id="theme-field">Theme <input name="group" maxlength="100"></label>
         <label id="status-field">Status <select name="status" id="edit-status"></select></label>
@@ -209,7 +209,7 @@
       <div class="dialog-actions add-figure-actions editor-actions">
         <button id="remove" type="button" hidden>Remove</button>
         <label id="priority-field" class="priority-choice"><input name="priority" type="checkbox">Mark as Priority</label>
-        <button type="submit" class="primary"><span class="standard-submit-label">Save item</span><span class="add-submit-label"><span class="material-symbols-rounded" aria-hidden="true">add</span> Add</span></button>
+        <button type="submit" class="primary"><span class="standard-submit-label">Save item</span><span class="add-submit-label">Add</span></button>
       </div>
     </form>
   </dialog>

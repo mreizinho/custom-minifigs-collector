@@ -566,13 +566,15 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   field('priority').checked = Boolean(item?.priority);
   if (!editor.open) editor.showModal();
   editor.scrollTop = 0;
+  editorFields.scrollTop = 0;
   if (code) addIdInputs[type].value = code;
   if (showImport) {
     catalogueSelection.clear();
     catalogueSession = { tab: 'recent', page: 1, query: '', returnToOptions: directMinifigLookup };
     if (!directMinifigLookup) openCatalogueTab('recent');
   }
-  (item || setPreview ? field('name') : directMinifigLookup ? backToAdd : showImport ? importButton : idInput).focus();
+  const initialControl = showImport && !directMinifigLookup ? importButton : backToAdd;
+  (item ? field('name') : initialControl).focus({ preventScroll: true });
   if (directMinifigLookup) {
     lookup({ fromImport: true, direct: true });
   } else if (code && isSet) {
@@ -978,6 +980,8 @@ async function lookup({ fromImport = false, catalogueFallback = false, direct = 
       showImportReview(true, code);
       setImportEntry(false, code);
       importButton.disabled = false;
+      editorFields.scrollTop = 0;
+      backToAdd.focus({ preventScroll: true });
     } else if (editorType === 'sets' && !editing) {
       if (typeof item.image === 'string' && item.image.startsWith('https://')) importPreview.src = item.image;
       else importPreview.removeAttribute('src');
@@ -985,7 +989,6 @@ async function lookup({ fromImport = false, catalogueFallback = false, direct = 
     }
     if (!editing) {
       field('name').value = editorType === 'minifigs' ? decodeBrickLinkName(item.name) : item.name;
-      if (fromImport) field('name').focus();
     }
     if (item.group && (editorType === 'minifigs' || !field('group').value)) {
       field('group').value = item.group;
