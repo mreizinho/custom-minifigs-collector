@@ -369,6 +369,7 @@ dialog::backdrop { background: #1617129c; }
 #bricklink-preview { display: block; width: 100%; height: clamp(120px, 30vh, 280px); object-fit: contain; margin: 0 auto 13px; }
 .minifig-catalogue-toolbar { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .minifig-catalogue-tabs { display: flex; gap: 4px; }
+.minifig-catalogue-update { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
 #editor .minifig-catalogue-tabs [aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 #minifig-catalogue-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 #minifig-catalogue-search input { width: 100%; }
@@ -401,7 +402,7 @@ dialog::backdrop { background: #1617129c; }
 #recent-pages { display: flex; align-items: center; gap: 8px; }
 #recent-pages button { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; user-select: none; }
 #recent-pages button:not(:disabled):is(:hover, :focus-visible) { color: var(--accent); }
-#recent-pages button:disabled, #add-recent:disabled, #update-minifig-catalogue:disabled { cursor: default; }
+#recent-pages button:disabled, #add-recent:disabled, .minifig-catalogue-update button:disabled { cursor: default; }
 #recent-page-count {
   width: 90px;
   color: var(--muted);
