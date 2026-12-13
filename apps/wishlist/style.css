@@ -305,15 +305,24 @@ dialog::backdrop { background: #1617129c; }
   box-shadow: 0 25px 65px #0004;
 }
 #close-detail { position: absolute; top: 12px; inset-inline-end: var(--detail-control-inset); z-index: 1; }
-.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.detail-grid {
+  display: grid;
+  height: min(clamp(360px, calc((100vw - 32px) / 2), 420px), calc(100dvh - 32px));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
 .detail-photo {
-  position: relative; display: grid; place-items: center; min-height: 360px;
-  aspect-ratio: 1; background: #fff;
+  position: relative; display: grid; place-items: center; background: #fff;
 }
 .detail-photo img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; }
 .detail-photo img.fallback { inset: 25%; width: 50%; height: 50%; opacity: .5; }
 .detail-id { position: absolute; right: 18px; bottom: 18px; color: #70716d; font-size: 13px; }
-.detail-copy { display: flex; flex-direction: column; min-width: 0; padding: 36px var(--detail-copy-padding) 18px; }
+.detail-copy {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  padding: 36px var(--detail-copy-padding) 18px;
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.detail-copy > * { flex-shrink: 0; }
 .detail-copy h2 {
   padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-right: 12px;
   font-size: clamp(24px, 4vw, 38px); line-height: 1.05; overflow-wrap: anywhere;
@@ -327,8 +336,7 @@ dialog::backdrop { background: #1617129c; }
 #parts-status { color: var(--muted); }
 #parts-catalogue { font-size: 13px; }
 .detail-parts-list {
-  list-style: none; padding: 0; margin: 0 0 6px; max-height: min(185px, 30dvh);
-  overflow-y: auto; overscroll-behavior: contain;
+  list-style: none; padding: 0; margin: 0 0 6px;
 }
 .detail-parts-list li {
   display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto;
@@ -371,15 +379,10 @@ dialog::backdrop { background: #1617129c; }
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: min(42dvh, 360px) minmax(0, 1fr);
   }
-  .detail-photo { min-height: 0; aspect-ratio: auto; }
   .detail-copy {
-    min-height: 0;
     padding: 22px max(var(--detail-copy-padding), env(safe-area-inset-right))
       max(18px, env(safe-area-inset-bottom)) max(var(--detail-copy-padding), env(safe-area-inset-left));
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
-  .detail-copy > * { flex-shrink: 0; }
   .detail-copy h2 { margin-right: 0; }
 }
 .dialog-header, .dialog-actions, .lookup { display: flex; align-items: center; gap: 8px; }
