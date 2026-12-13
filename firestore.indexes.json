@@ -9,5 +9,8 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "wishlistCatalogue", "fieldPath": "entries", "indexes": [] },
+    { "collectionGroup": "wishlistCatalogue", "fieldPath": "themes", "indexes": [] }
+  ]
 }

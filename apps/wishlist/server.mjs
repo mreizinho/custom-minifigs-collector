@@ -29,6 +29,7 @@ const catalog = await readFile(new URL('brickset-catalog.jsonl', import.meta.url
 const files = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/bricklink-catalogue.js': ['bricklink-catalogue.js', 'text/javascript'],
   '/catalogue-ui.js': ['../../catalogue-ui.js', 'text/javascript'],
   '/catalogue-ui.css': ['../../catalogue-ui.css', 'text/css'],
   '/style.css': ['style.css', 'text/css'],

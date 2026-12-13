@@ -58,6 +58,27 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid;
     }
 
+    match /users/{userId}/wishlistCatalogue/current {
+      allow get: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['revision', 'count', 'themes'])
+        && request.resource.data.revision is string
+        && request.resource.data.count is int
+        && request.resource.data.count > 0 && request.resource.data.count <= 30000
+        && request.resource.data.themes is list;
+    }
+
+    match /users/{userId}/wishlistCatalogue/{chunk} {
+      allow get, delete: if signedIn() && request.auth.uid == userId
+        && chunk.matches('^chunk-[0-9]{1,3}$');
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && chunk.matches('^chunk-[0-9]{1,3}$')
+        && request.resource.data.keys().hasOnly(['revision', 'entries'])
+        && request.resource.data.revision is string
+        && request.resource.data.entries is string
+        && request.resource.data.entries.size() <= 150000;
+    }
+
     match /users/{userId}/ferdium/settings {
       allow get: if signedIn() && request.auth.uid == userId;
       allow create, update: if isAdmin()

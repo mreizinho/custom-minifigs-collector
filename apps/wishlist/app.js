@@ -1,3 +1,5 @@
+import { allCataloguePage, maxCatalogueFileSize, parseMinifigureExport, recentCataloguePage } from './bricklink-catalogue.js?v=1';
+
 const panel = document.getElementById('collectorWishlist');
 const root = panel?.shadowRoot || document;
 const integration = panel && window.collectorCatalogue.wishlist;
@@ -46,10 +48,21 @@ const editorFields = $('#editor-fields');
 const recentList = $('#recent-list');
 const recentTheme = $('#recent-theme');
 const recentPageSize = $('#recent-page-size');
-const recentSelection = new Set();
+const catalogueSelection = new Map();
+const catalogueTabs = [$('#recent-tab'), $('#all-tab')];
+const catalogueUpdate = $('#update-minifig-catalogue');
+const catalogueFile = $('#minifig-catalogue-file');
+const catalogueQuery = $('#minifig-catalogue-query');
+const catalogueStatus = $('#recent-source');
+const catalogueFilters = $('#recent-filters');
+const cataloguePages = $('#recent-pages');
+const prevCataloguePage = $('#recent-prev');
+const nextCataloguePage = $('#recent-next');
 let recentCatalogue;
-let recentItems = [];
-let recentPage = 1;
+let catalogueSession;
+let catalogueRequest = 0;
+let catalogueSearchTimer;
+let catalogueUpload = false;
 const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
@@ -536,29 +549,23 @@ function openEditor(item = null, type = item?.type || 'minifigs') {
   field('status').value = values.status ?? 'wanted';
   field('priority').checked = Boolean(item?.priority);
   editor.showModal();
-  if (showImport) showRecentMinifigs();
+  if (showImport) {
+    catalogueSelection.clear();
+    catalogueSession = { tab: 'recent', page: 1 };
+    openCatalogueTab('recent');
+  }
   (item ? field('name') : showImport ? importButton : idInput).focus();
   if (item && !isSet && hasLocalCatalogue && item.price === null) refreshPrice();
 }
 
-function updateRecentSelection() {
-  const count = recentSelection.size;
+function updateCatalogueSelection() {
+  const count = catalogueSelection.size;
   const add = $('#add-recent');
   add.disabled = !count;
   add.textContent = count ? 'Add selected (' + count + ')' : 'Add selected';
 }
 
-function recentCataloguePage(items, theme, size, requestedPage) {
-  const filtered = theme ? items.filter(item => item.group === theme) : items;
-  const pages = Math.ceil(filtered.length / size);
-  const page = Math.max(1, Math.min(requestedPage, pages));
-  const start = (page - 1) * size;
-  return { page, pages, items: filtered.slice(start, start + size) };
-}
-
-function renderRecentPage() {
-  const { page, pages, items: entries } = recentCataloguePage(recentItems, recentTheme.value, Number(recentPageSize.value), recentPage);
-  recentPage = page;
+function renderCatalogueRows(entries, page, pages) {
   const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));
   recentList.replaceChildren(...entries.map(item => {
     const row = node('label', 'recent-row');
@@ -566,54 +573,142 @@ function renderRecentPage() {
     checkbox.type = 'checkbox';
     checkbox.value = item.id;
     checkbox.disabled = existing.has(item.id);
-    checkbox.checked = !checkbox.disabled && recentSelection.has(item.id);
+    checkbox.checked = !checkbox.disabled && catalogueSelection.has(item.id);
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) catalogueSelection.set(item.id, item);
+      else catalogueSelection.delete(item.id);
+      updateCatalogueSelection();
+    });
     const description = node('span', 'recent-description');
     description.append(node('strong', '', item.name),
       node('span', 'card-meta', [item.id, item.group, checkbox.disabled ? 'Already added' : ''].filter(Boolean).join(' · ')));
     row.append(checkbox, itemPhoto(item), description);
     return row;
   }));
-  $('#recent-page-count').textContent = pages ? `Page ${page} of ${pages}` : 'No results';
-  $('#recent-prev').disabled = page <= 1;
-  $('#recent-next').disabled = page >= pages;
+  $('#recent-page-count').textContent = pages === null ? `Page ${page}` : pages ? `Page ${page} of ${pages}` : 'No results';
+  prevCataloguePage.disabled = page <= 1;
+  nextCataloguePage.disabled = pages !== null && page >= pages;
   recentList.scrollTop = 0;
-  updateRecentSelection();
 }
 
-async function showRecentMinifigs() {
-  recentItems = [];
-  recentPage = 1;
-  recentSelection.clear();
-  $('#recent-filters').hidden = true;
-  $('#recent-pages').hidden = true;
-  recentList.replaceChildren();
-  updateRecentSelection();
-  $('#recent-source').textContent = 'Loading recent minifigs…';
-  try {
-    recentCatalogue ||= fetch(asset('recent-minifigs.json'), { cache: 'no-cache' })
-      .then(response => {
-        if (!response.ok) throw Error('Catalogue unavailable');
-        return response.json();
-      });
-    const catalogue = await recentCatalogue;
-    if (!editor.open || recentMinifigs.hidden) return;
-    const sourceLink = node('a', '', 'BrickLink Newest Items');
-    sourceLink.href = 'https://www.bricklink.com/catalogList.asp?catType=M&pg=1&sortAsc=D&sortBy=D&v=2';
-    sourceLink.target = '_blank';
-    sourceLink.rel = 'noopener noreferrer';
-    $('#recent-source').replaceChildren('Checked ' + catalogue.checkedOn + ' · ', sourceLink);
-    recentItems = catalogue.items.map(entry => ({
-      ...entry, type: 'minifigs', name: decodeBrickLinkName(entry.name), group: decodeBrickLinkName(entry.group || '').trim()
-    }));
-    const themes = [...new Set(recentItems.map(item => item.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    options(recentTheme, [['', 'All themes'], ...themes.map(theme => [theme, theme])]);
-    $('#recent-filters').hidden = false;
-    $('#recent-pages').hidden = false;
-    renderRecentPage();
-  } catch {
-    recentCatalogue = undefined;
-    if (editor.open && !recentMinifigs.hidden) $('#recent-source').textContent = 'Recent catalogue unavailable. Use Insert ID to look up a minifig.';
+function openCatalogueTab(tab, { reload = false } = {}) {
+  catalogueSession.tab = tab;
+  catalogueSession.page = 1;
+  if (tab === 'recent' && reload) recentCatalogue = undefined;
+  for (const button of catalogueTabs) {
+    const active = button.id === tab + '-tab';
+    button.setAttribute('aria-selected', String(active));
+    button.tabIndex = active ? 0 : -1;
   }
+  $('#minifig-catalogue-panel').setAttribute('aria-labelledby', tab + '-tab');
+  $('#minifig-upload-feedback').textContent = tab === 'all' && catalogueUpload ? 'Uploading the BrickLink catalogue…' : '';
+  $('#minifig-catalogue-search').hidden = true;
+  catalogueQuery.value = '';
+  options(recentTheme, [['', 'All themes']]);
+  catalogueFilters.hidden = true;
+  cataloguePages.hidden = true;
+  recentList.replaceChildren();
+  catalogueUpdate.disabled = tab === 'all' && (!accountUser || catalogueUpload);
+  catalogueUpdate.title = tab === 'all' ? 'Upload a BrickLink minifigure export' : 'Reload the published recent snapshot';
+  updateCatalogueSelection();
+  renderCataloguePage({ reloadRecent: reload });
+}
+
+function catalogueLinkForSource(url, label) {
+  const link = node('a', '', label);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+async function loadRecentCatalogue(reload) {
+  return recentCatalogue ||= fetch(asset('recent-minifigs.json'), { cache: reload ? 'reload' : 'no-cache' })
+    .then(response => {
+      if (!response.ok) throw Error('Recent catalogue unavailable. Try Update or use Insert ID.');
+      return response.json();
+    }).then(catalogue => ({
+      checkedOn: catalogue.checkedOn,
+      entries: catalogue.items.map(entry => ({
+        ...entry, type: 'minifigs', name: decodeBrickLinkName(entry.name), group: decodeBrickLinkName(entry.group || '').trim()
+      }))
+    })).catch(error => {
+      recentCatalogue = undefined;
+      throw error;
+    });
+}
+
+const loadCatalogueStore = () => import('./wishlist-catalogue-store.js?v=1');
+
+async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) {
+  clearTimeout(catalogueSearchTimer);
+  const session = catalogueSession;
+  if (!session) return;
+  const request = ++catalogueRequest;
+  const isCurrent = () => request === catalogueRequest && editor.open && !recentMinifigs.hidden;
+  const page = session.page;
+  const size = Number(recentPageSize.value);
+  const theme = recentTheme.value;
+  const query = catalogueQuery.value.trim().toLowerCase();
+  const all = session.tab === 'all';
+  const uid = accountUser?.uid;
+  prevCataloguePage.disabled = true;
+  nextCataloguePage.disabled = true;
+  recentList.replaceChildren();
+  $('#recent-page-count').textContent = '';
+  catalogueStatus.textContent = all ? (query ? 'Searching minifigures…' : 'Loading minifigures…') : 'Loading recent minifigs…';
+  if (all && !uid) {
+    catalogueStatus.textContent = 'Sign in to Collector to open your imported catalogue.';
+    return;
+  }
+
+  try {
+    if (all) {
+      const catalogue = await (session.all ||= loadCatalogueStore().then(store => store.readCatalogue(uid)));
+      if (!isCurrent()) return;
+      if (!catalogue) {
+        catalogueStatus.replaceChildren('Download the ',
+          catalogueLinkForSource('https://www.bricklink.com/catalogDownload.asp', 'BrickLink minifigure export'),
+          ' in Tab-Delimited format, then choose Update.');
+        return;
+      }
+      const themeNames = catalogue.themes.map(entry => entry.name);
+      showCatalogueFilters(themeNames, theme);
+      $('#minifig-catalogue-search').hidden = false;
+      const { entries, pages } = await allCataloguePage(catalogue, theme, query, page, size, isCurrent);
+      if (!isCurrent()) return;
+      catalogueStatus.textContent = `${catalogue.count.toLocaleString()} minifigures in the imported catalogue.`;
+      renderCatalogueRows(entries.map(entry => ({ ...entry, group: entry.theme, type: 'minifigs' })), page, pages);
+    } else {
+      const { entries, checkedOn } = await loadRecentCatalogue(reloadRecent);
+      if (!isCurrent()) return;
+      const themes = [...new Set(entries.map(item => item.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      showCatalogueFilters(themes, theme);
+      const result = recentCataloguePage(entries, theme, size, page);
+      session.page = result.page;
+      catalogueStatus.replaceChildren(`Checked ${checkedOn} · `,
+        catalogueLinkForSource('https://www.bricklink.com/catalogList.asp?catType=M&pg=1&sortAsc=D&sortBy=D&v=2', 'BrickLink Newest Items'));
+      renderCatalogueRows(result.items, result.page, result.pages);
+    }
+  } catch (error) {
+    if (!isCurrent()) return;
+    if (all) session.all = undefined;
+    if (error.code === 'catalogue-changed' && retry) {
+      session.page = 1;
+      return renderCataloguePage({ retry: false });
+    }
+    catalogueStatus.textContent = all ? 'Could not load the imported catalogue. Reopen All to retry.' : error.message;
+  }
+}
+
+function showCatalogueFilters(themes, selected) {
+  if (recentTheme.options.length !== themes.length + 1
+      || themes.some((theme, index) => recentTheme.options[index + 1].value !== theme)) {
+    options(recentTheme, [['', 'All themes'], ...themes.map(theme => [theme, theme])]);
+  }
+  recentTheme.value = themes.includes(selected) ? selected : '';
+  catalogueFilters.hidden = false;
+  cataloguePages.hidden = false;
 }
 
 function decodeBrickLinkName(name) {
@@ -622,28 +717,83 @@ function decodeBrickLinkName(name) {
   return decoder.value;
 }
 
+for (const tab of catalogueTabs) {
+  const activate = button => openCatalogueTab(button.id === 'all-tab' ? 'all' : 'recent');
+  tab.addEventListener('click', () => activate(tab));
+  tab.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? catalogueTabs[0] : event.key === 'End' ? catalogueTabs[1]
+      : catalogueTabs.find(button => button !== tab);
+    activate(next);
+    next.focus();
+  });
+}
 for (const select of [recentTheme, recentPageSize]) select.addEventListener('change', () => {
-  recentPage = 1;
-  renderRecentPage();
+  catalogueSession.page = 1;
+  renderCataloguePage();
 });
-$('#recent-prev').addEventListener('click', () => {
-  recentPage--;
-  renderRecentPage();
+prevCataloguePage.addEventListener('click', () => {
+  catalogueSession.page--;
+  renderCataloguePage();
 });
-$('#recent-next').addEventListener('click', () => {
-  recentPage++;
-  renderRecentPage();
+nextCataloguePage.addEventListener('click', () => {
+  catalogueSession.page++;
+  renderCataloguePage();
 });
-recentList.addEventListener('change', ({ target }) => {
-  if (target.checked) recentSelection.add(target.value);
-  else recentSelection.delete(target.value);
-  updateRecentSelection();
+catalogueQuery.addEventListener('input', () => {
+  catalogueSession.page = 1;
+  catalogueRequest++;
+  clearTimeout(catalogueSearchTimer);
+  prevCataloguePage.disabled = true;
+  nextCataloguePage.disabled = true;
+  catalogueSearchTimer = setTimeout(renderCataloguePage, 250);
+});
+catalogueQuery.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  renderCataloguePage();
+});
+catalogueUpdate.addEventListener('click', () => {
+  if (catalogueSession.tab === 'all') catalogueFile.click();
+  else openCatalogueTab('recent', { reload: true });
+});
+catalogueFile.addEventListener('change', async () => {
+  const file = catalogueFile.files[0];
+  catalogueFile.value = '';
+  const uid = accountUser?.uid;
+  if (!file || !uid || catalogueUpload) return;
+  catalogueUpload = true;
+  catalogueUpdate.disabled = true;
+  const showUploadMessage = () => editor.open && !recentMinifigs.hidden && catalogueSession?.tab === 'all' && accountUser?.uid === uid;
+  const message = $('#minifig-upload-feedback');
+  message.textContent = 'Uploading the BrickLink catalogue…';
+  try {
+    if (file.size > maxCatalogueFileSize) throw Error('Choose an export under 5 MB.');
+    const entries = parseMinifigureExport(await file.arrayBuffer(), decodeBrickLinkName);
+    const store = await loadCatalogueStore();
+    await store.saveCatalogue(uid, entries);
+    if (accountUser?.uid === uid && catalogueSession) {
+      catalogueSession.all = undefined;
+      if (showUploadMessage()) {
+        catalogueSelection.clear();
+        openCatalogueTab('all');
+        message.textContent = `Imported ${entries.length.toLocaleString()} minifigures.`;
+      }
+    }
+  } catch (error) {
+    if (showUploadMessage()) message.textContent = error.code
+      ? 'Could not save the export to Firebase. Try the upload again.' : error.message;
+  } finally {
+    catalogueUpload = false;
+    if (catalogueSession?.tab === 'all') catalogueUpdate.disabled = !accountUser;
+  }
 });
 $('#add-recent').addEventListener('click', () => {
-  if (!recentSelection.size) return;
+  if (!catalogueSelection.size) return;
   const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));
-  const added = recentItems.filter(item => recentSelection.has(item.id) && !existing.has(item.id)).map(item => ({
-    type: 'minifigs', id: item.id, name: item.name, group: item.group, image: item.image,
+  const added = [...catalogueSelection.values()].filter(item => !existing.has(item.id)).map(item => ({
+    type: 'minifigs', id: item.id, name: item.name, group: item.group, image: item.image || '',
     collectionState: 'wishlist', priority: false, quantity: 1, notes: '', price: null, addedAt: Date.now()
   }));
   try {
@@ -821,6 +971,9 @@ $('#import-details').addEventListener('click', () => {
   field('group').focus();
 });
 editor.addEventListener('close', () => {
+  catalogueRequest++;
+  clearTimeout(catalogueSearchTimer);
+  catalogueSession = undefined;
   lookupRequest?.abort();
   priceRequest?.abort();
   lookupButton.disabled = false;

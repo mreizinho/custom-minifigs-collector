@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/catalogue-ui.css?v=6">
-  <link rel="stylesheet" href="./style.css?v=46">
+  <link rel="stylesheet" href="./style.css?v=47">
   <script src="/catalogue-ui.js?v=2"></script>
-  <script type="module" src="./app.js?v=41"></script>
+  <script type="module" src="./app.js?v=42"></script>
 </head>
 <body>
   <header class="masthead">
@@ -121,9 +121,21 @@
         <button id="cancel" class="dialog-close icon-button" type="button" aria-label="Close editor"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
       </div>
       <p class="feedback" id="feedback" role="status"></p>
-      <section id="recent-minifigs" aria-labelledby="recent-heading" hidden>
-        <h3 id="recent-heading">Recently catalogued</h3>
-        <p id="recent-source"></p>
+      <section id="recent-minifigs" aria-label="BrickLink minifigures" hidden>
+        <div class="minifig-catalogue-toolbar">
+          <div class="minifig-catalogue-tabs" role="tablist" aria-label="BrickLink catalogue">
+            <button id="recent-tab" type="button" role="tab" aria-selected="true" aria-controls="minifig-catalogue-panel">Recent</button>
+            <button id="all-tab" type="button" role="tab" aria-selected="false" aria-controls="minifig-catalogue-panel" tabindex="-1">All</button>
+          </div>
+          <button id="update-minifig-catalogue" type="button">Update</button>
+          <input id="minifig-catalogue-file" type="file" accept=".txt,.tsv,text/plain,text/tab-separated-values" hidden>
+        </div>
+        <div id="minifig-catalogue-panel" role="tabpanel" aria-labelledby="recent-tab">
+        <p id="recent-source" role="status"></p>
+        <p id="minifig-upload-feedback" class="feedback" role="status"></p>
+        <label id="minifig-catalogue-search" hidden>Search by name or ID
+          <input id="minifig-catalogue-query" type="search" autocomplete="off">
+        </label>
         <div id="recent-filters" hidden>
           <label>Theme
             <span class="recent-filter-control">
@@ -145,12 +157,13 @@
         </div>
         <div id="recent-list"></div>
         <div class="dialog-actions add-figure-actions recent-actions">
-          <div id="recent-pages" role="group" aria-label="Recent minifig pages" hidden>
+          <div id="recent-pages" role="group" aria-label="Minifigure pages" hidden>
             <button id="recent-prev" type="button" aria-label="Previous page"><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>
             <span id="recent-page-count" aria-live="polite"></span>
             <button id="recent-next" type="button" aria-label="Next page"><span class="material-symbols-rounded" aria-hidden="true">chevron_right</span></button>
           </div>
           <button id="add-recent" type="button" class="primary" disabled>Add selected</button>
+        </div>
         </div>
       </section>
       <div id="editor-fields">

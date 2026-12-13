@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { recentCataloguePage } from './bricklink-catalogue.js';
 
 const live = process.env.WISHLIST_LIVE_TEST === '1' || process.argv.includes('--live');
 const clientFetch = globalThis.fetch;
@@ -65,17 +66,13 @@ test('Wishlist catalogue filters can show one type or both and recognize priorit
 });
 
 test('recent minifigs filter by theme and paginate in catalogue order', () => {
-  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
-  const code = source.slice(source.indexOf('function recentCataloguePage('), source.indexOf('function renderRecentPage()'));
-  const context = vm.createContext({});
-  vm.runInContext(code, context);
   const items = Array.from({ length: 22 }, (_, id) => ({ id, group: id % 2 ? 'Town' : 'LEGO Brand' }));
-  const towns = context.recentCataloguePage(items, 'Town', 5, 2);
+  const towns = recentCataloguePage(items, 'Town', 5, 2);
   assert.equal(towns.pages, 3);
   assert.deepEqual(towns.items.map(item => item.id), [11, 13, 15, 17, 19]);
-  assert.equal(context.recentCataloguePage(items, 'Town', 5, 10).page, 3);
-  assert.equal(context.recentCataloguePage(items, 'Missing', 10, 1).pages, 0);
-  for (const size of [25, 50]) assert.equal(context.recentCataloguePage(items, '', size, 1).items.length, 22);
+  assert.equal(recentCataloguePage(items, 'Town', 5, 10).page, 3);
+  assert.equal(recentCataloguePage(items, 'Missing', 10, 1).pages, 0);
+  for (const size of [25, 50]) assert.equal(recentCataloguePage(items, '', size, 1).items.length, 22);
 });
 
 test('a restored account loads Sheets and acknowledges its pending changes', async () => {
