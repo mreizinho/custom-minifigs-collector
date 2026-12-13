@@ -348,7 +348,7 @@ dialog::backdrop { background: #1617129c; }
 .bricklink-import {
   --search-icon-width: 38px;
   flex: none;
-  inline-size: 96px;
+  inline-size: clamp(96px, calc(52px + var(--search-id-length, 0) * 1ch), 182px);
   margin-inline-start: auto;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -366,6 +366,7 @@ dialog::backdrop { background: #1617129c; }
   inline-size: 100%; min-height: 36px; padding: 0 0 0 12px;
   border: 0; background: transparent; font-size: 13px; white-space: nowrap;
 }
+.bricklink-search-label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
 .bricklink-entry {
   display: flex; align-items: stretch; padding-inline-start: 12px;
 }

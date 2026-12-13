@@ -529,7 +529,7 @@ function openEditor(item = null, type = item?.type || 'minifigs') {
   recentMinifigs.hidden = !showImport;
   editorFields.hidden = showImport;
   $('#bricklink-import').hidden = !showImport;
-  setImportEntry(false);
+  setImportEntry(false, '');
   importCode.value = '';
   importPreview.hidden = true;
   importPreview.removeAttribute('src');
@@ -899,10 +899,15 @@ function validateId() {
   return false;
 }
 
-function setImportEntry(open) {
+function setImportEntry(open, matchedId) {
   importEntry.hidden = !open;
   importButton.hidden = open;
   importButton.setAttribute('aria-expanded', String(open));
+  if (matchedId !== undefined) {
+    importButton.querySelector('.bricklink-search-label').textContent = matchedId || 'Search';
+    importButton.title = matchedId;
+    importButton.parentElement.style.setProperty('--search-id-length', matchedId.length);
+  }
 }
 
 async function lookupCatalogue(code, signal) {
@@ -945,7 +950,7 @@ async function lookup({ fromImport = false, catalogueFallback = false } = {}) {
       recentMinifigs.hidden = true;
       editorFields.hidden = false;
       showImportReview(true);
-      setImportEntry(false);
+      setImportEntry(false, code);
       importButton.focus();
     }
     if (!editing) {

@@ -123,7 +123,10 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
     hasLocalCatalogue: false,
     importSubmit: {}, feedback: {}, idInput: {}, recentMinifigs: {}, editorFields: {},
     importPreview: { hasAttribute() { return Boolean(this.src); } },
-    importButton: { focus() {} }, setImportEntry() {},
+    importButton: { focus() {} }, setImportEntry(open, matchedId) {
+      assert.equal(open, false);
+      assert.equal(matchedId, 'bam006');
+    },
     showImportReview(visible) { assert.equal(visible, true); },
     lookupRequest: null, priceRequest: null, editing: null, editorType: 'minifigs',
     draftThemeInfo: null, draftPriceInfo: null, draftImage: '',
