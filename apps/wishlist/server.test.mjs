@@ -65,6 +65,43 @@ test('Wishlist catalogue filters can show one type or both and recognize priorit
   assert.deepEqual(context.itemsForCatalogue(items, context.selectedTypes(), 'id'), items);
 });
 
+test('checking Minifigs puts priority minifigs first and keeps the selected sort within each group', () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const render = source.slice(source.indexOf('function selectedTypes()'), source.indexOf('function renderThemes('));
+  const minifigsFilter = { value: 'minifigs', checked: false };
+  const setsFilter = { value: 'sets', checked: false };
+  const items = [
+    { type: 'minifigs', name: 'Yoda' },
+    { type: 'minifigs', name: 'Leia', priority: true },
+    { type: 'minifigs', name: 'Han', priority: true },
+    { type: 'sets', name: 'X-wing', status: 'priority' }
+  ];
+  let names;
+  const elements = {
+    '#minifigs-filter': minifigsFilter,
+    '#priority-filter': { checked: false },
+    '#add': { setAttribute() {} },
+    '#search': { value: '' },
+    '#summary': {},
+    '#empty': {},
+    '#items': { replaceChildren(...cards) { names = cards; } }
+  };
+  const context = vm.createContext({
+    $: selector => elements[selector], items, typeFilters: [minifigsFilter, setsFilter],
+    integration: false, editingEnabled: true, selectedThemes: new Set(), renderThemes() {},
+    sortField: 'name', sortDirection: 'desc', card: item => item.name
+  });
+  vm.runInContext(render, context);
+  context.render();
+  assert.deepEqual(names, ['Yoda', 'X-wing', 'Leia', 'Han']);
+  minifigsFilter.checked = true;
+  context.render();
+  assert.deepEqual(names, ['Leia', 'Han', 'Yoda']);
+  setsFilter.checked = true;
+  context.render();
+  assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
+});
+
 test('recent minifigs filter by theme and paginate in catalogue order', () => {
   const items = Array.from({ length: 22 }, (_, id) => ({ id, group: id % 2 ? 'Town' : 'LEGO Brand' }));
   const towns = recentCataloguePage(items, 'Town', 5, 2);

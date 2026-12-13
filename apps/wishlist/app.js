@@ -437,14 +437,18 @@ function render() {
     price: (a, b) => a.price - b.price
   };
   const direction = sortDirection === 'asc' ? 1 : -1;
+  const priorityFirst = sortField === 'priority' || $('#minifigs-filter').checked;
+  const field = sortField === 'priority' ? 'id' : sortField;
   visible.sort((a, b) => {
-    if (sortField === 'priority') {
-      return Number(isPriority(b)) - Number(isPriority(a)) || direction * sorters.id(a, b);
+    if (priorityFirst) {
+      const priorityDifference = Number(b.type === 'minifigs' && isPriority(b))
+        - Number(a.type === 'minifigs' && isPriority(a));
+      if (priorityDifference) return priorityDifference;
     }
-    if (sortField === 'price' && (a.price === null || b.price === null)) {
+    if (field === 'price' && (a.price === null || b.price === null)) {
       return Number(a.price === null) - Number(b.price === null);
     }
-    return direction * sorters[sortField](a, b);
+    return direction * sorters[field](a, b);
   });
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
