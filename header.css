@@ -4,7 +4,7 @@ main { padding-top: 28px; }
 
 .header-actions > #wishlistLink[aria-current="page"] { color: var(--accent); }
 @media (min-width: 601px) {
-  .header-actions > #wishlistLink > .material-symbols-rounded { translate: 2px 2px; }
+  .header-actions > #wishlistLink > .material-symbols-rounded { translate: 1px 1px; }
 }
 
 .topbar.wishlist-view .brand-icon { visibility: hidden; }
