@@ -289,7 +289,9 @@ function itemPhoto(item, expanded = false, img = node('img')) {
 
 function openDetail(item) {
   const isSet = item.type === 'sets';
-  $('#detail-title').textContent = item.name;
+  const title = $('#detail-title .detail-figure-title');
+  title.textContent = item.name;
+  title.title = item.name;
   $('#detail-photo').replaceChildren(itemPhoto(item, true), node('span', 'detail-id', item.id));
   const fields = [
     ['Status', isSet ? statuses[item.status] : ''],

@@ -108,14 +108,14 @@ function mountPanel() {
   stylesheet.rel = 'stylesheet';
   stylesheet.href = '/wishlist/style.css?v=39';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=2';
+  shared.href = '/catalogue-ui.css?v=3';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
     find: selector => surface.find(selector),
     connect: source => { wishlistSource = source; }
   };
-  mounted = import('/wishlist/app.js?v=34');
+  mounted = import('/wishlist/app.js?v=35');
   return mounted;
 }
 
