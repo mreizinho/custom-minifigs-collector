@@ -191,6 +191,7 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
   assert.equal(fields.price.value, '');
   assert.equal(context.editorFields.hidden, false);
   assert.equal(context.importPreview.hidden, false);
+  assert.equal(context.feedback.textContent, 'Details found. Review them and save when ready.');
 });
 
 test('the magnifying glass collapses the search while the X closes the dialog', () => {

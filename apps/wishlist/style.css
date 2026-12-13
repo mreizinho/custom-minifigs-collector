@@ -412,7 +412,17 @@ dialog::backdrop { background: #1617129c; }
 #open-bricklink-import:is(:hover, :focus-visible), #fetch-bricklink:not(:disabled):is(:hover, :focus-visible) {
   border-color: var(--ink); background: var(--ink); color: var(--paper);
 }
-#bricklink-preview { display: block; width: 100%; height: clamp(120px, 30vh, 280px); object-fit: contain; margin: 0 auto 13px; }
+#bricklink-preview {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: clamp(120px, 30vh, 280px);
+  margin: 0 auto 13px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
 .minifig-catalogue-toolbar { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .minifig-catalogue-tabs { display: flex; gap: 4px; }
 #editor .minifig-catalogue-tabs [aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }

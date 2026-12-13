@@ -998,7 +998,7 @@ async function lookup({ fromImport = false, catalogueFallback = false, direct = 
       }
     }
     if (!editing) draftImage = item.image || '';
-    feedback.textContent = fromImport ? '' : editorType === 'minifigs' && !item.group
+    feedback.textContent = !fromImport && editorType === 'minifigs' && !item.group
       ? 'BrickLink theme unavailable. You can enter it manually.'
       : 'Details found. Review them and save when ready.';
     if (editorType === 'minifigs' && !editing && hasLocalCatalogue) refreshPrice();
@@ -1015,12 +1015,13 @@ async function lookup({ fromImport = false, catalogueFallback = false, direct = 
 
 async function refreshPrice() {
   if (!validateId()) return;
+  const showFeedback = !editor.classList.contains('bricklink-review-dialog');
   priceRequest?.abort();
   const request = new AbortController();
   priceRequest = request;
   const button = $('#refresh-price');
   button.disabled = true;
-  feedback.textContent = 'Getting BrickLink price…';
+  if (showFeedback) feedback.textContent = 'Getting BrickLink price…';
   try {
     const query = new URLSearchParams({ id: normalizedId() });
     const response = await fetch('./api/minifig-price?' + query, { signal: request.signal });
@@ -1029,11 +1030,13 @@ async function refreshPrice() {
     if (request.signal.aborted) return;
     draftPriceInfo = { condition: result.priceCondition, retrievedAt: result.retrievedAt };
     field('price').value = result.averagePrice?.toFixed(2) ?? '';
-    feedback.textContent = result.averagePrice === null
-      ? 'No BrickLink sales price found.'
-      : 'BrickLink average sold price over six months (' + result.priceCondition + ', EUR).';
+    if (showFeedback) {
+      feedback.textContent = result.averagePrice === null
+        ? 'No BrickLink sales price found.'
+        : 'BrickLink average sold price over six months (' + result.priceCondition + ', EUR).';
+    }
   } catch (error) {
-    if (!request.signal.aborted) feedback.textContent = error.message;
+    if (showFeedback && !request.signal.aborted) feedback.textContent = error.message;
   } finally {
     if (priceRequest === request) button.disabled = false;
   }
