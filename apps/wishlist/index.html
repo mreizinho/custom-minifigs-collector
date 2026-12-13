@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/catalogue-ui.css?v=6">
-  <link rel="stylesheet" href="./style.css?v=70">
+  <link rel="stylesheet" href="./style.css?v=71">
   <script src="/catalogue-ui.js?v=2"></script>
   <script type="module" src="./app.js?v=62"></script>
 </head>
@@ -117,21 +117,27 @@
       <div id="wishlist-add-options" hidden>
         <div class="wishlist-add-options">
           <section data-add-option="minifigs" aria-labelledby="add-minifigs-heading">
-            <h3 id="add-minifigs-heading">Minifigs</h3>
-            <div class="lookup">
-              <input id="add-minifig-id" aria-label="BrickLink minifigure ID" placeholder="e.g. sw0971" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
-              <button type="button" data-find-type="minifigs">Find</button>
+            <span class="wishlist-option-icon" aria-hidden="true"></span>
+            <div class="wishlist-option-controls">
+              <h3 id="add-minifigs-heading">Minifigs</h3>
+              <div class="lookup">
+                <input id="add-minifig-id" aria-label="BrickLink minifigure ID" placeholder="e.g. sw0971" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" data-find-type="minifigs">Find</button>
+              </div>
+              <button type="button" class="wishlist-browse" data-browse-type="minifigs"><span class="material-symbols-rounded" aria-hidden="true">search</span> Search</button>
             </div>
-            <button type="button" class="wishlist-browse" data-browse-type="minifigs"><span class="material-symbols-rounded" aria-hidden="true">search</span> Search</button>
           </section>
           <section data-add-option="sets" aria-labelledby="add-sets-heading">
-            <h3 id="add-sets-heading">Sets</h3>
-            <div class="lookup">
-              <input id="add-set-id" aria-label="LEGO set ID" placeholder="e.g. 10300" maxlength="12" inputmode="search" autocomplete="off" spellcheck="false">
-              <button type="button" data-find-type="sets">Find</button>
+            <span class="wishlist-option-icon" aria-hidden="true"></span>
+            <div class="wishlist-option-controls">
+              <h3 id="add-sets-heading">Sets</h3>
+              <div class="lookup">
+                <input id="add-set-id" aria-label="LEGO set ID" placeholder="e.g. 10300" maxlength="12" inputmode="search" autocomplete="off" spellcheck="false">
+                <button type="button" data-find-type="sets">Find</button>
+              </div>
+              <button type="button" class="wishlist-browse" data-browse-type="sets"><span class="material-symbols-rounded" aria-hidden="true">search</span> Search</button>
+              <button type="button" id="add-set-manually" hidden>Enter manually</button>
             </div>
-            <button type="button" class="wishlist-browse" data-browse-type="sets"><span class="material-symbols-rounded" aria-hidden="true">search</span> Search</button>
-            <button type="button" id="add-set-manually" hidden>Enter manually</button>
           </section>
         </div>
         <div id="add-options-actions" class="dialog-actions add-figure-actions">
@@ -209,7 +215,7 @@
       <div class="dialog-actions add-figure-actions editor-actions">
         <button id="remove" type="button" hidden>Remove</button>
         <label id="priority-field" class="priority-choice"><input name="priority" type="checkbox">Mark as Priority</label>
-        <button type="submit" class="primary"><span class="standard-submit-label">Save item</span><span class="add-submit-label">Add</span></button>
+        <button type="submit" class="primary"><span class="standard-submit-label">Save item</span><span class="add-submit-label"><span class="material-symbols-rounded" aria-hidden="true">save</span> Save</span></button>
       </div>
     </form>
   </dialog>
