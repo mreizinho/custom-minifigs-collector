@@ -7,7 +7,7 @@ const status = document.getElementById('status');
 async function lookup(event) {
   if (event.origin !== wishlistOrigin || event.source !== opener || event.data?.type !== 'wishlist-bricklink-lookup') return;
   const { code } = event.data;
-  if (typeof code !== 'string' || !/^sw\d+[a-z]?$/.test(code)) return;
+  if (typeof code !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(code)) return;
   window.removeEventListener('message', lookup);
   try {
     await auth.authStateReady();
@@ -25,7 +25,7 @@ async function lookup(event) {
     opener.postMessage({
       type: 'wishlist-bricklink-result', code, name: item.name, image: item.photoUrl,
       price: item.currency === 'EUR' ? item.averageNewPrice : null, retrievedAt: item.retrievedAt,
-      group: 'Star Wars'
+      group: item.group
     }, wishlistOrigin);
     status.textContent = 'Minifigure found.';
   } catch (error) {

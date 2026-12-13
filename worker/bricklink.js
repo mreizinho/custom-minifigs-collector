@@ -9,27 +9,44 @@ export function authorization(url,credentials,{nonce=randomUUID(),timestamp=Math
   return 'OAuth '+Object.entries(oauth).map(([key,value])=>`${encode(key)}="${encode(value)}"`).join(', ');
 }
 
+export const isMinifigureCode = code => typeof code === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/i.test(code);
+
+async function getBrickLink(url, credentials, fetcher) {
+  const response = await fetcher(url, { headers: { Authorization: authorization(url, credentials) }, signal: AbortSignal.timeout(12000) });
+  let result;
+  try { result = await response.json(); }
+  catch { throw Error(`BrickLink returned a non-JSON response (HTTP ${response.status}).`); }
+  if (!response.ok || Number(result.meta?.code) !== 200) {
+    throw Error(`BrickLink request failed (HTTP ${response.status}, API ${result.meta?.code ?? 'unknown'}).`);
+  }
+  return result.data;
+}
+
+export async function lookupMinifigureTheme(categoryId, credentials, fetcher = fetch) {
+  if (!Number.isInteger(categoryId) || categoryId <= 0) return '';
+  const category = await getBrickLink(`https://api.bricklink.com/api/store/v1/categories/${categoryId}`, credentials, fetcher);
+  return typeof category?.category_name === 'string' ? category.category_name.trim() : '';
+}
+
 export async function lookup(code,credentials,fetcher=fetch){
   code=String(code).trim().toLowerCase();
-  if(!/^sw\d+[a-z]?$/.test(code))throw Error('Enter a Star Wars minifigure code such as sw0001.');
+  if(!isMinifigureCode(code))throw Error('Enter a valid BrickLink minifigure code.');
   for(const key of ['consumerKey','consumerSecret','token','tokenSecret'])if(!credentials[key])throw Error(`Missing BrickLink credential: ${key}.`);
   const base=`https://api.bricklink.com/api/store/v1/items/MINIFIG/${encode(code)}`;
-  async function get(url){
-    const response=await fetcher(url,{headers:{Authorization:authorization(url,credentials)},signal:AbortSignal.timeout(20000)});
-    let result;try{result=await response.json()}catch{throw Error(`BrickLink returned a non-JSON response (HTTP ${response.status}).`)}
-    if(!response.ok||Number(result.meta?.code)!==200)throw Error(`BrickLink request failed (HTTP ${response.status}, API ${result.meta?.code??'unknown'}). Check API registration and IP restrictions.`);
-    return result.data;
-  }
-  const item=await get(base),guide=await get(`${base}/price?guide_type=sold&new_or_used=N&currency_code=EUR`);
+  const item=await getBrickLink(base,credentials,fetcher);
+  const [guide,group]=await Promise.all([
+    getBrickLink(`${base}/price?guide_type=sold&new_or_used=N&currency_code=EUR`,credentials,fetcher),
+    lookupMinifigureTheme(item.category_id,credentials,fetcher).catch(()=> '')
+  ]);
   const price=Number(guide.avg_price),hasSales=Number(guide.total_quantity)>0;
   const photo=item.image_url?new URL(item.image_url,'https://www.bricklink.com').href.replace(/^http:/,'https:'):'';
-  return{bricklinkCode:code,name:item.name,brand:'LEGO',photoUrl:photo,averageNewPrice:hasSales&&Number.isFinite(price)?price:null,currency:guide.currency_code,priceBasis:'Last 6 months sales, new, average',quantitySold:Number(guide.total_quantity)||0,retrievedAt:new Date().toISOString()};
+  return{bricklinkCode:code,name:item.name,brand:'LEGO',group,photoUrl:photo,averageNewPrice:hasSales&&Number.isFinite(price)?price:null,currency:guide.currency_code,priceBasis:'Last 6 months sales, new, average',quantitySold:Number(guide.total_quantity)||0,retrievedAt:new Date().toISOString()};
 }
 
 // Price-only lookup for owned Brickset minifigures across every theme.
 export async function lookupMinifigurePrice(code,credentials,fetcher=fetch){
   code=String(code).trim().toLowerCase();
-  if(!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(code))throw Error('Invalid minifigure reference.');
+  if(!isMinifigureCode(code))throw Error('Invalid minifigure reference.');
   for(const key of ['consumerKey','consumerSecret','token','tokenSecret'])if(!credentials[key])throw Error('BrickLink prices are not configured.');
   async function guidePrice(condition){
   const url=`https://api.bricklink.com/api/store/v1/items/MINIFIG/${encode(code)}/price?guide_type=sold&new_or_used=${condition}&currency_code=EUR`;

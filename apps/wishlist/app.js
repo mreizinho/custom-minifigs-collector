@@ -669,10 +669,6 @@ async function lookup({ fromImport = false } = {}) {
     importCode.focus();
     return;
   }
-  if (fromImport && !hasLocalCatalogue && !/^sw\d+[a-z]?$/.test(code)) {
-    feedback.textContent = 'CMCollector’s hosted import accepts Star Wars IDs. Enter other themes manually or use the local app.';
-    return;
-  }
   const request = new AbortController();
   lookupRequest?.abort();
   lookupRequest = request;

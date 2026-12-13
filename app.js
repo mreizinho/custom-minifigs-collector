@@ -1565,7 +1565,7 @@ $('#newBricklinkCode').addEventListener('keydown',event=>{if(event.key!=='Enter'
 $('#fetchBricklinkFigure').onclick=async()=>{
   if(window.collectorBricklinkPremium!==true)return;
   const code=$('#newBricklinkCode').value.trim().toLowerCase(),status=$('#bricklinkLookupStatus');
-  if(!/^sw\d+[a-z]?$/.test(code)){status.textContent='Enter a Star Wars BL code, for example sw0001a.';return}
+  if(!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(code)){status.textContent='Enter a valid BrickLink minifigure code.';return}
   const request=++bricklinkRequest,collection=activeCollection,sheet=SHEET_ID;
   pendingBricklinkFigure=null;bricklinkLookupBusy=true;$('#fetchBricklinkFigure').disabled=true;status.classList.remove('bricklink-imported');status.textContent='Looking up minifigure…';
   try{

@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { authorization } from './bricklink-auth.mjs';
 import { lookupMinifigurePrice } from './bricklink-price.mjs';
+import { lookupMinifigureTheme } from '../../worker/bricklink.js';
 
 for (const name of ['bricklink', 'brickset']) {
   for (const prefix of ['./', '../../']) {
@@ -46,16 +47,7 @@ const themes = new Map();
 async function findMinifigTheme(categoryId) {
   if (!Number.isInteger(categoryId) || categoryId <= 0) return '';
   if (themes.has(categoryId)) return themes.get(categoryId);
-  const url = 'https://api.bricklink.com/api/store/v1/categories/' + categoryId;
-  const response = await fetch(url, {
-    headers: { Authorization: authorization(url, credentials) },
-    signal: AbortSignal.timeout(12000)
-  });
-  const { meta, data } = await response.json();
-  if (!response.ok || Number(meta?.code) !== 200 || typeof data?.category_name !== 'string') {
-    throw Error('BrickLink theme lookup is unavailable.');
-  }
-  const theme = data.category_name.trim();
+  const theme = await lookupMinifigureTheme(categoryId, credentials);
   themes.set(categoryId, theme);
   return theme;
 }

@@ -15,6 +15,22 @@ test('does not mistake no sales for a zero valuation',async()=>{
   const result=await lookup('sw0001',credentials,async()=>({ok:true,status:200,json:async()=>({meta:{code:200},data:{avg_price:'0',total_quantity:0}})}));
   assert.equal(result.averageNewPrice,null);
 });
+test('imports a non-Star-Wars minifigure with its category from BrickLink', async () => {
+  const result = await lookup(' BAM006 ', credentials, async (url, options) => {
+    assert.match(options.headers.Authorization, /^OAuth /);
+    const { pathname } = new URL(url);
+    const parts = {
+      '/api/store/v1/items/MINIFIG/bam006': { name: 'Build a Minifigure', category_id: 123 },
+      '/api/store/v1/items/MINIFIG/bam006/price': { avg_price: '5.25', total_quantity: 2, currency_code: 'EUR' },
+      '/api/store/v1/categories/123': { category_name: 'Build a Minifigure' }
+    };
+    assert.ok(Object.hasOwn(parts, pathname), pathname);
+    return Response.json({ meta: { code: 200 }, data: parts[pathname] });
+  });
+  assert.equal(result.bricklinkCode, 'bam006');
+  assert.equal(result.group, 'Build a Minifigure');
+  assert.equal(result.averageNewPrice, 5.25);
+});
 test('rejects missing credentials before making requests',async()=>{
   await assert.rejects(lookup('sw0001',{},()=>{throw Error('Should not fetch')}),/Missing BrickLink credential/);
 });

@@ -1,4 +1,4 @@
-import { lookup } from './bricklink.js';
+import { isMinifigureCode, lookup } from './bricklink.js';
 import { bricksetResponse } from './brickset.js';
 import { bricksetPricesResponse } from './brickset-prices.js';
 import { googleAccessResponse } from './google-access.js';
@@ -172,9 +172,10 @@ export default {
       }
       if (url.pathname === '/bricklink') {
         if (!env.BRICKLINK_ALLOWED_UID || user.localId !== env.BRICKLINK_ALLOWED_UID) return json(origin, { error: 'BrickLink lookup is not enabled for this account.' }, 403);
-        const { code } = await request.json();
-        if (!/^sw\d+[a-z]?$/i.test(String(code || '').trim())) return json(origin, { error: 'Enter a valid BL code, for example sw0001a.' }, 400);
-        const cacheKey = new Request(`${url.origin}/bricklink-cache/${String(code).trim().toLowerCase()}`);
+        const body = await request.json();
+        const code = typeof body?.code === 'string' ? body.code.trim().toLowerCase() : '';
+        if (!isMinifigureCode(code)) return json(origin, { error: 'Enter a valid BrickLink minifigure code.' }, 400);
+        const cacheKey = new Request(`${url.origin}/bricklink-cache/v2/${code}`);
         const cached = await caches.default.match(cacheKey);
         if (cached) return json(origin, await cached.json());
         const result = await lookup(code, { consumerKey: env.BRICKLINK_CONSUMER_KEY, consumerSecret: env.BRICKLINK_CONSUMER_SECRET, token: env.BRICKLINK_TOKEN, tokenSecret: env.BRICKLINK_TOKEN_SECRET });
