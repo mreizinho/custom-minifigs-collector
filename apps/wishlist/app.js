@@ -399,17 +399,8 @@ function render() {
     }
     return direction * sorters[sortField](a, b);
   });
-  const totals = visible.reduce((result, item) => {
-    const wanted = item.type === 'minifigs' ? item.collectionState === 'wishlist' : ['wanted', 'priority', 'expensive'].includes(item.status);
-    if (item.price !== null && wanted) {
-      result.value += item.price * item.quantity;
-      result.count++;
-    }
-    return result;
-  }, { value: 0, count: 0 });
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
-  $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items')
-    + (totals.count ? ' · ' + formatPrice(totals.value) + ' still wanted' : '');
+  $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
   $('#items').replaceChildren(...visible.map(card));
   $('#empty').hidden = visible.length !== 0;
   $('#empty').textContent = all.length ? 'No items match these filters.' : 'Add an item to your wishlist.';
@@ -1084,4 +1075,5 @@ try {
   items = [];
   $('#notice').textContent = 'The wishlist could not be loaded. Reload to try again.';
 }
+window.collectorCatalogue.setupFilterPin($('#theme-sidebar'));
 switchSection();

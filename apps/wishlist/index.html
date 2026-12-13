@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/catalogue-ui.css?v=1">
-  <link rel="stylesheet" href="./style.css?v=35">
-  <script src="/catalogue-ui.js?v=1"></script>
-  <script type="module" src="./app.js?v=30"></script>
+  <link rel="stylesheet" href="/catalogue-ui.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=36">
+  <script src="/catalogue-ui.js?v=2"></script>
+  <script type="module" src="./app.js?v=31"></script>
 </head>
 <body>
   <header class="masthead">
@@ -32,6 +32,7 @@
       <label class="search" for="search"><span class="material-symbols-rounded" aria-hidden="true">search</span><input id="search" type="search" placeholder="Search name, ID or group…" aria-label="Search wishlist"></label>
       <button id="add" class="add-figure" type="button" aria-label="Add minifig" title="Add minifig"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
     </div>
+    <div id="catalogue-layout" class="catalogue-layout">
     <div class="toolbar">
       <div class="select-control">
         <select id="status-filter" aria-label="Filter by status"></select>
@@ -55,9 +56,8 @@
         <button type="button" data-view="list" aria-label="List view" title="List view" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">format_list_bulleted</span></button>
       </div>
     </div>
-    <p id="notice" role="status"></p>
-    <div id="catalogue-layout" class="catalogue-layout has-sidebar">
       <aside id="theme-sidebar" class="theme-sidebar" aria-label="Wishlist filters">
+        <div class="filter-heading"><strong>Filter by</strong></div>
         <section class="catalogue-options" aria-labelledby="priority-heading">
           <h2 id="priority-heading">Catalogue</h2>
           <label class="priority-filter"><input id="minifigs-filter" type="checkbox" value="minifigs"> Minifigs</label>
@@ -69,7 +69,8 @@
           <div id="theme-tags" class="theme-tags"></div>
         </section>
       </aside>
-      <div>
+      <div class="wishlist-results">
+        <p id="notice" role="status"></p>
         <p id="empty" class="empty" hidden></p>
         <section id="items" class="grid" aria-label="Wishlist items"></section>
       </div>

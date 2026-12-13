@@ -48,3 +48,71 @@
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
+.catalogue-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 9px 0;
+  color: var(--muted);
+}
+.filter-pin, .filter-page-button { display: none; }
+.filter-pin { position: relative; }
+.filter-pin-icon { display: block; width: 20px; height: 20px; fill: currentColor; }
+.filter-pin.active::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 23px;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--bg);
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+@media (min-width: 851px) {
+  .pinnable-filters { display: flex; flex-direction: column; align-self: start; }
+  .pinnable-filters.is-pinned { position: sticky; top: 82px; max-height: calc(100dvh - 92px); overflow: visible; }
+  .pinnable-filters > .filter-scroll { display: contents; border: 0; padding: 0; }
+  .pinnable-filters.is-pinned > .filter-scroll {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .pinnable-filters.is-pinned .filter-scroll::-webkit-scrollbar { display: none; }
+  .filter-heading { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+  .filter-heading .filter-pin {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 28px;
+    min-height: 0;
+    margin: -7px 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+  }
+  .filter-page-button {
+    display: grid;
+    flex: 0 0 28px;
+    place-items: center;
+    align-self: center;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 0;
+  }
+  .filter-page-button[hidden] { display: none; }
+  .filter-page-button .material-symbols-rounded { font-size: 17px; }
+  .filter-page-button:disabled { opacity: .25; cursor: default; }
+  .filter-page-up { margin-top: -10px; }
+}

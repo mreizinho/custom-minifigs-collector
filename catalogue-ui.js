@@ -45,5 +45,56 @@
     button.append(symbol);
     return button;
   }
-  window.collectorCatalogue = { createCard, statusButton };
+  function setupFilterPin(panel) {
+    const heading = panel.querySelector('.filter-heading');
+    const scroll = document.createElement('div');
+    scroll.className = 'filter-scroll';
+    for (const child of [...panel.children]) {
+      if (child !== heading) scroll.append(child);
+    }
+    const pin = statusButton('filter-pin', 'push_pin');
+    pin.innerHTML = '<svg class="filter-pin-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4l1-1V2H7v1l1 1v5c0 1.66-1.34 3-3 3v2h6v7l1 1 1-1v-7h6v-2c-1.66 0-3-1.34-3-3Z"/></svg>';
+    heading.prepend(pin);
+    const up = statusButton('filter-page-button filter-page-up', 'keyboard_arrow_up');
+    const down = statusButton('filter-page-button filter-page-down', 'keyboard_arrow_down');
+    up.setAttribute('aria-label', 'Scroll filters up one page');
+    down.setAttribute('aria-label', 'Scroll filters down one page');
+    up.title = 'Page up';
+    down.title = 'Page down';
+    panel.append(up, scroll, down);
+    panel.classList.add('pinnable-filters');
+
+    function updatePaging() {
+      const pagingHeight = (up.hidden ? 0 : up.offsetHeight) + (down.hidden ? 0 : down.offsetHeight);
+      const overflow = panel.classList.contains('is-pinned') && scroll.scrollHeight > scroll.clientHeight + pagingHeight + 1;
+      up.hidden = down.hidden = !overflow;
+      up.disabled = !overflow || scroll.scrollTop <= 1;
+      down.disabled = !overflow || scroll.scrollTop >= scroll.scrollHeight - scroll.clientHeight - 1;
+    }
+    function setPinned(pinned) {
+      panel.classList.toggle('is-pinned', pinned);
+      pin.classList.toggle('active', pinned);
+      pin.setAttribute('aria-pressed', String(pinned));
+      pin.title = pinned ? 'Unpin filters' : 'Pin filters';
+      pin.setAttribute('aria-label', pin.title);
+      if (!pinned) scroll.scrollTop = 0;
+      updatePaging();
+    }
+    pin.onclick = () => setPinned(!panel.classList.contains('is-pinned'));
+    up.onclick = () => scroll.scrollBy({ top: -Math.max(120, scroll.clientHeight * .8), behavior: 'smooth' });
+    down.onclick = () => scroll.scrollBy({ top: Math.max(120, scroll.clientHeight * .8), behavior: 'smooth' });
+    scroll.addEventListener('scroll', updatePaging, { passive: true });
+    panel.addEventListener('wheel', event => {
+      if (!panel.classList.contains('is-pinned') || scroll.scrollHeight <= scroll.clientHeight) return;
+      event.preventDefault();
+      scroll.scrollTop += event.deltaY;
+    }, { passive: false });
+    window.addEventListener('resize', () => {
+      if (innerWidth <= 850) setPinned(false);
+      else updatePaging();
+    });
+    new ResizeObserver(updatePaging).observe(scroll);
+    setPinned(false);
+  }
+  window.collectorCatalogue = { createCard, statusButton, setupFilterPin };
 })();
