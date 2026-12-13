@@ -201,7 +201,7 @@ h2, h3, p { margin: 0; }
 }
 .theme-sidebar h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
 .theme-sidebar section:not([hidden]) + section:not([hidden]) { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-.catalogue-options { padding-top: 4px; }
+.catalogue-options { padding-top: 5.5px; }
 #priority-heading { font-size: 12px; letter-spacing: .8px; margin-bottom: 11px; }
 .priority-filter { cursor: pointer; }
 .priority-filter:has(input:focus-visible) { color: var(--ink); text-decoration: underline; }

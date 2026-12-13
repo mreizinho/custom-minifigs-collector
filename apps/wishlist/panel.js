@@ -20,7 +20,7 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=36';
+  stylesheet.href = '/wishlist/style.css?v=37';
   const shared = stylesheet.cloneNode();
   shared.href = '/catalogue-ui.css?v=2';
   root.prepend(shared, stylesheet);
