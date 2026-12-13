@@ -508,6 +508,9 @@ function field(name) { return form.elements.namedItem(name); }
 
 function showImportReview(visible) {
   editor.classList.toggle('bricklink-review-dialog', visible);
+  const priority = $('#priority-field');
+  if (visible) $('#editor-submit').prepend(priority);
+  else $('#price-field').before(priority);
   for (const selector of ['#cancel-import-review', '.import-submit-label']) {
     $(selector).hidden = !visible;
   }

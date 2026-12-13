@@ -522,6 +522,7 @@ form .recent-row { display: grid; margin: 0; }
 .dialog-actions { justify-content: space-between; margin-top: 16px; }
 .dialog-actions .primary { margin-left: auto; }
 #editor-fields[hidden] + .editor-actions { display: none; }
+.editor-submit { display: contents; }
 form label { display: block; font-size: .85rem; font-weight: 650; margin-bottom: 9px; }
 label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 4px; }
 .priority-choice { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 42px; }
@@ -539,7 +540,7 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
   height: 100%;
   padding: var(--dialog-padding);
 }
-.bricklink-review-dialog :is(#id-label, .lookup, #theme-field, #quantity-field, #notes-field) { display: none; }
+.bricklink-review-dialog :is(#id-label, .lookup, .fields, #notes-field) { display: none; }
 .bricklink-review-dialog #editor-fields {
   display: grid;
   align-content: start;
@@ -567,14 +568,21 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
   font-size: 13px;
 }
 .bricklink-review-dialog #bricklink-preview { width: auto; max-width: 100%; height: min(235px, 30dvh); margin: 0 auto; }
-.bricklink-review-dialog .fields { grid-template-columns: minmax(0, 1fr) 140px; gap: 12px; }
-.bricklink-review-dialog #price-field { grid-column: 1; grid-row: 1; }
+.bricklink-review-dialog .editor-submit { display: flex; }
 .bricklink-review-dialog #priority-field {
   display: flex;
-  grid-column: 2;
-  grid-row: 1;
-  min-height: 44px;
-  color: var(--ink);
+  align-self: stretch;
+  padding-inline: 10px;
+  border: 1px solid var(--accent);
+  border-inline-end-color: color-mix(in srgb, #fff 50%, var(--accent));
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.bricklink-review-dialog #priority-field input { accent-color: var(--ink); }
+.bricklink-review-dialog #priority-field:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 .bricklink-review-dialog .editor-actions { flex-shrink: 0; justify-content: flex-end; }
 .bricklink-review-dialog .dialog-actions button { min-height: 42px; padding-inline: 16px; font-size: 16px; font-weight: 600; }
@@ -583,7 +591,9 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
 @media (max-width: 600px) {
   .bricklink-review-dialog { --review-field-inset: 0px; }
   .bricklink-review-dialog .dialog-actions button { padding-inline: 10px; font-size: 14px; }
-  .bricklink-review-dialog .fields { grid-template-columns: minmax(0, 1fr) 104px; }
+}
+@media (max-width: 380px) {
+  .bricklink-review-dialog #priority-field span { display: none; }
 }
 @media (max-width: 980px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
