@@ -394,9 +394,17 @@ dialog::backdrop { background: #1617129c; }
 }
 .recent-filter-control .select-arrow { pointer-events: none; }
 #recent-pages { display: flex; align-items: center; gap: 8px; }
-#recent-pages button { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; }
+#recent-pages button { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; user-select: none; }
 #recent-pages button:not(:disabled):is(:hover, :focus-visible) { color: var(--accent); }
-#recent-page-count { min-width: 76px; color: var(--muted); font-size: 13px; text-align: center; }
+#recent-pages button:disabled, #add-recent:disabled { cursor: default; }
+#recent-page-count {
+  width: 90px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
 .recent-actions { flex-wrap: wrap; }
 #editor:has(#recent-minifigs:not([hidden])) { height: min(740px, 92dvh); }
 #editor:has(#recent-minifigs:not([hidden])) form {
