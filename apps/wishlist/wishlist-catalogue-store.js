@@ -7,13 +7,28 @@ const reference = (uid, key) => doc(db, 'users', uid, 'wishlistCatalogue', key);
 const chunkKey = index => `chunk-${index}`;
 
 export async function readCatalogue(uid) {
-  const snapshot = await getDocFromServer(reference(uid, 'current'));
-  if (!snapshot.exists()) return null;
-  const { count, revision, themes } = snapshot.data();
+  const user = auth.currentUser;
+  if (user?.uid !== uid) throw Error('Sign in to Collector to open your imported catalogue.');
+  // The REST document includes its server update time for existing imports.
+  const path = `projects/${app.options.projectId}/databases/(default)/documents/users/${encodeURIComponent(uid)}/wishlistCatalogue/current`;
+  const response = await fetch(`https://firestore.googleapis.com/v1/${path}`, {
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+    cache: 'no-store'
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw Error('Could not read the imported catalogue.');
+  const { fields, updateTime } = await response.json();
+  const count = Number(fields.count.integerValue);
+  const revision = fields.revision.stringValue;
+  const themes = fields.themes.arrayValue.values.map(({ mapValue }) => ({
+    name: mapValue.fields.name.stringValue,
+    start: Number(mapValue.fields.start.integerValue),
+    count: Number(mapValue.fields.count.integerValue)
+  }));
   const chunks = new Map();
 
   return {
-    count, themes,
+    count, themes, uploadedAt: updateTime,
     readChunk(index) {
       if (!chunks.has(index)) {
         chunks.set(index, getDocFromServer(reference(uid, chunkKey(index))).then(result => {

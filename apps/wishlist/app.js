@@ -648,7 +648,9 @@ async function loadRecentCatalogue(reload) {
     });
 }
 
-const loadCatalogueStore = () => import('./wishlist-catalogue-store.js?v=1');
+const loadCatalogueStore = () => import('./wishlist-catalogue-store.js?v=2');
+const brickLinkMinifigureExport = 'https://www.bricklink.com/catalogDownload.asp?a=a&viewType=0&itemType=M&downloadType=T';
+const catalogueDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) {
   const session = catalogueSession;
@@ -677,16 +679,17 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
       if (!isCurrent()) return;
       if (!catalogue) {
         feedback.textContent = lookupError;
-        catalogueStatus.replaceChildren('Download the ',
-          catalogueLinkForSource('https://www.bricklink.com/catalogDownload.asp', 'BrickLink minifigure export'),
-          ' in Tab-Delimited format, then choose Update.');
+        catalogueStatus.replaceChildren(
+          catalogueLinkForSource(brickLinkMinifigureExport, 'Download BrickLink minifigure catalogue'),
+          ', then choose Update.');
         return;
       }
       const themeNames = catalogue.themes.map(entry => entry.name);
       showCatalogueFilters(themeNames, theme);
       const { entries, pages } = await allCataloguePage(catalogue, theme, query, page, size, isCurrent);
       if (!isCurrent()) return;
-      catalogueStatus.textContent = `${catalogue.count.toLocaleString()} minifigures in the imported catalogue.`;
+      catalogueStatus.replaceChildren(`Uploaded ${catalogueDate.format(new Date(catalogue.uploadedAt))} · `,
+        catalogueLinkForSource(brickLinkMinifigureExport, 'Download BrickLink minifigure catalogue'));
       feedback.textContent = pages === 0 ? lookupError : '';
       renderCatalogueRows(entries.map(entry => ({ ...entry, group: entry.theme, type: 'minifigs' })), page, pages);
     } else {

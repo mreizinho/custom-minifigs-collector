@@ -75,6 +75,43 @@ test('recent minifigs filter by theme and paginate in catalogue order', () => {
   for (const size of [25, 50]) assert.equal(recentCataloguePage(items, '', size, 1).items.length, 22);
 });
 
+test('reads the upload date of an existing Firestore catalogue', async () => {
+  const source = readFileSync(new URL('./wishlist-catalogue-store.js', import.meta.url), 'utf8');
+  const read = source.slice(source.indexOf('async function readCatalogue('), source.indexOf('export async function saveCatalogue('));
+  const uploadDate = '2026-12-13T04:05:06.123456Z';
+  const entry = { id: 'aqu001', name: 'Aquanaut', theme: 'Aquazone' };
+  const context = {
+    app: { options: { projectId: 'test-collector' } },
+    auth: { currentUser: { uid: 'tester', getIdToken: async () => 'firebase-test-token' } },
+    reference: (_uid, key) => key,
+    chunkKey: index => 'chunk-' + index,
+    getDocFromServer: async key => {
+      assert.equal(key, 'chunk-0');
+      return { data: () => ({ revision: 'r1', entries: JSON.stringify([entry]) }) };
+    },
+    fetch: async (url, options) => {
+      assert.equal(url, 'https://firestore.googleapis.com/v1/projects/test-collector/databases/(default)/documents/users/tester/wishlistCatalogue/current');
+      assert.equal(options.headers.Authorization, 'Bearer firebase-test-token');
+      return Response.json({
+        updateTime: uploadDate,
+        fields: {
+          revision: { stringValue: 'r1' }, count: { integerValue: '1' },
+          themes: { arrayValue: { values: [{ mapValue: { fields: {
+            name: { stringValue: 'Aquazone' }, start: { integerValue: '0' }, count: { integerValue: '1' }
+          } } }] } }
+        }
+      });
+    }
+  };
+  const catalogue = await vm.runInNewContext(read + '\nreadCatalogue("tester")', context);
+  assert.equal(catalogue.uploadedAt, uploadDate);
+  assert.equal(catalogue.count, 1);
+  assert.equal(catalogue.themes[0].name, 'Aquazone');
+  assert.deepEqual(JSON.parse(JSON.stringify(await catalogue.readChunk(0))), [entry]);
+  context.fetch = async () => new Response(null, { status: 404 });
+  assert.equal(await vm.runInNewContext(read + '\nreadCatalogue("tester")', context), null);
+});
+
 test('a restored account loads Sheets and acknowledges its pending changes', async () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const sync = source.slice(source.indexOf('async function syncWishlist()'), source.indexOf('function ownsCachedWishlist'));
