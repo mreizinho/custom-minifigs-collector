@@ -567,7 +567,6 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
   color: var(--ink);
 }
 .bricklink-review-dialog .dialog-actions { justify-content: flex-end; margin-top: clamp(12px, 6dvh, 52px); }
-.bricklink-review-dialog #import-details { margin-inline-end: auto; }
 .bricklink-review-dialog .dialog-actions button { min-height: 42px; padding-inline: 16px; font-size: 16px; font-weight: 600; }
 .bricklink-review-dialog .dialog-actions .primary { margin: 0; }
 .import-submit-label:not([hidden]) { display: flex; align-items: center; gap: 6px; white-space: nowrap; }

@@ -196,6 +196,36 @@ test('the magnifying glass collapses the search while the X closes the dialog', 
     'look up ID', 'close pill', 'open pill', 'close dialog']);
 });
 
+test('cancelling the import preview discards the draft and returns to the current catalogue page', () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const cancel = source.slice(source.indexOf("$('#cancel-import-review').addEventListener"), source.indexOf("editor.addEventListener('close'"));
+  const fields = { id: { value: 'sw1345' }, name: { value: 'Mandalorian Warrior' }, group: { value: 'Star Wars' },
+    price: { value: '3.10' }, priority: { checked: true } };
+  const catalogueSession = { tab: 'all', query: 'mandalorian', theme: 'Star Wars', page: 2 };
+  const actions = [];
+  const context = {
+    catalogueSession, editorFields: { hidden: false }, recentMinifigs: { hidden: true },
+    importCode: { value: fields.id.value }, importPreview: { hidden: false, removeAttribute: () => {} },
+    feedback: { textContent: '' }, field: name => fields[name],
+    showImportReview: visible => actions.push(visible),
+    setImportEntry: (open, id) => actions.push([open, id]),
+    renderCataloguePage: () => actions.push('render catalogue'),
+    importButton: { focus: () => actions.push('focus search') },
+    draftImage: 'preview', draftPriceInfo: {}, draftThemeInfo: {},
+    lookupRequest: null, priceRequest: null,
+    $: () => ({ addEventListener: (_, handler) => handler() })
+  };
+  vm.runInNewContext(cancel, context);
+  assert.equal(context.editorFields.hidden, true);
+  assert.equal(context.recentMinifigs.hidden, false);
+  assert.equal(context.importCode.value, 'mandalorian');
+  assert.equal(context.importPreview.hidden, true);
+  assert.equal(fields.id.value, '');
+  assert.equal(fields.priority.checked, false);
+  assert.deepEqual(catalogueSession, { tab: 'all', query: 'mandalorian', theme: 'Star Wars', page: 2 });
+  assert.deepEqual(actions, [false, [false, ''], 'render catalogue', 'focus search']);
+});
+
 test('wishlist pages, imported data, and both catalogue lookups', async () => {
   try {
     const page = await clientFetch(origin);

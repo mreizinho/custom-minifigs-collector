@@ -508,7 +508,7 @@ function field(name) { return form.elements.namedItem(name); }
 
 function showImportReview(visible) {
   editor.classList.toggle('bricklink-review-dialog', visible);
-  for (const selector of ['#import-details', '#cancel-import-review', '.import-submit-label']) {
+  for (const selector of ['#cancel-import-review', '.import-submit-label']) {
     $(selector).hidden = !visible;
   }
   $('.standard-submit-label').hidden = visible;
@@ -1064,10 +1064,24 @@ idInput.addEventListener('keydown', event => {
 lookupButton.addEventListener('click', () => lookup());
 $('#cancel').addEventListener('click', () => editor.close());
 $('#close-detail').addEventListener('click', () => detail.close());
-$('#cancel-import-review').addEventListener('click', () => editor.close());
-$('#import-details').addEventListener('click', () => {
+$('#cancel-import-review').addEventListener('click', () => {
+  lookupRequest?.abort();
+  priceRequest?.abort();
+  for (const name of ['id', 'name', 'group', 'price']) field(name).value = '';
+  field('priority').checked = false;
+  draftImage = '';
+  draftPriceInfo = undefined;
+  draftThemeInfo = undefined;
+  importPreview.hidden = true;
+  importPreview.removeAttribute('src');
   showImportReview(false);
-  field('group').focus();
+  editorFields.hidden = true;
+  recentMinifigs.hidden = false;
+  importCode.value = catalogueSession.query;
+  setImportEntry(false, '');
+  feedback.textContent = '';
+  renderCataloguePage();
+  importButton.focus();
 });
 editor.addEventListener('close', () => {
   catalogueRequest++;
