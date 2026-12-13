@@ -80,13 +80,17 @@ export async function allCataloguePage(catalogue, theme, query, page, size, isCu
   }
 
   const end = start + size;
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = [];
   const windowSize = 400;
   let scanned = 0;
   while (scanned < range.count && matches.length <= end && isCurrent()) {
     const count = Math.min(windowSize, range.count - scanned);
     const entries = await catalogueRange(catalogue.readChunk, range.start + scanned, count);
-    matches.push(...entries.filter(entry => entry.id.includes(query) || entry.name.toLowerCase().includes(query)));
+    matches.push(...entries.filter(entry => {
+      const text = `${entry.id} ${entry.name}`.toLowerCase();
+      return terms.every(term => text.includes(term));
+    }));
     scanned += count;
   }
   const pages = scanned === range.count ? Math.ceil(matches.length / size) : null;

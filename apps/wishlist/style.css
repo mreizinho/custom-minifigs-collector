@@ -371,7 +371,6 @@ dialog::backdrop { background: #1617129c; }
 .minifig-catalogue-tabs { display: flex; gap: 4px; }
 #editor .minifig-catalogue-tabs [aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 #minifig-catalogue-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-#minifig-catalogue-search input { width: 100%; }
 #minifig-upload-feedback:empty { display: none; }
 #recent-source { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
 #recent-filters { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; }

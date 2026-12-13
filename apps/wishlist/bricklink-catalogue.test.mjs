@@ -45,4 +45,6 @@ test('All catalogue pages read only the chunks needed by the selected theme', as
   const exact = await allCataloguePage(catalogue, 'Star Wars', 'fig10', 1, 10, () => true);
   assert.deepEqual(exact.entries, [entries[10]]);
   assert.equal(exact.pages, 1);
+  const keywords = await allCataloguePage(catalogue, 'Star Wars', '10 FIGURE', 1, 10, () => true);
+  assert.deepEqual(keywords.entries, [entries[10]]);
 });
