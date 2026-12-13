@@ -1095,6 +1095,7 @@ idInput.addEventListener('keydown', event => {
 });
 lookupButton.addEventListener('click', () => lookup());
 $('#cancel').addEventListener('click', () => editor.close());
+$('#cancel-add-options').addEventListener('click', () => editor.close());
 $('#close-detail').addEventListener('click', () => detail.close());
 backToAdd.addEventListener('click', () => {
   if (!editor.classList.contains('bricklink-review-dialog') || catalogueSession.returnToOptions) {
@@ -1191,6 +1192,7 @@ function showAddOptions(type = '') {
   backToAdd.hidden = !type;
   $('#editor-title').textContent = type === 'sets' ? 'Search sets' : 'Add to Wishlist';
   $('#add-set-manually').hidden = type !== 'sets';
+  $('#add-options-actions').hidden = Boolean(type);
   feedback.textContent = type === 'sets' ? 'Enter a set ID to look it up.' : '';
   for (const section of addOptionSections) section.hidden = Boolean(type && section.dataset.addOption !== type);
   for (const button of addOptions.querySelectorAll('[data-browse-type]')) button.hidden = Boolean(type);

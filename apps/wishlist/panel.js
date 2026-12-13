@@ -106,7 +106,7 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=66';
+  stylesheet.href = '/wishlist/style.css?v=67';
   const shared = stylesheet.cloneNode();
   shared.href = '/catalogue-ui.css?v=6';
   root.prepend(shared, stylesheet);
@@ -115,7 +115,7 @@ function mountPanel() {
     find: selector => surface.find(selector),
     connect: source => { wishlistSource = source; }
   };
-  mounted = import('/wishlist/app.js?v=59');
+  mounted = import('/wishlist/app.js?v=60');
   return mounted;
 }
 

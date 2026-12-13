@@ -346,7 +346,12 @@ dialog::backdrop { background: #1617129c; }
 .dialog-header, .dialog-actions, .lookup { display: flex; align-items: center; gap: 8px; }
 .dialog-header { justify-content: space-between; margin-bottom: 13px; }
 #back-to-add + h2 { margin-inline-end: auto; }
-.wishlist-add-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+#wishlist-add-options { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.wishlist-add-options {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px;
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
+#add-options-actions { flex-shrink: 0; }
 .wishlist-add-options section { min-width: 0; padding: 12px; border: 1px solid var(--line); }
 .wishlist-add-options h3 { margin: 0 0 8px; }
 .wishlist-add-options section > button { margin-top: 8px; }
@@ -481,35 +486,38 @@ dialog::backdrop { background: #1617129c; }
 }
 .recent-actions { flex-wrap: wrap; }
 #editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) {
-  height: min(740px, 92dvh);
+  height: calc(min(740px, 92dvh) - 20px);
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar {
+:is(#editor, #recent-list, #editor-fields, .wishlist-add-options)::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar-track { background: transparent; }
-:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar-thumb {
+:is(#editor, #recent-list, #editor-fields, .wishlist-add-options)::-webkit-scrollbar-track { background: transparent; }
+:is(#editor, #recent-list, #editor-fields, .wishlist-add-options)::-webkit-scrollbar-thumb {
   background: var(--page-scrollbar-thumb, var(--scrollbar-thumb, #888));
   border-radius: 999px;
 }
-:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar-button { display: none; }
+:is(#editor, #recent-list, #editor-fields, .wishlist-add-options)::-webkit-scrollbar-button { display: none; }
 @supports not selector(::-webkit-scrollbar) {
-  :is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields) {
+  :is(#editor, #recent-list, #editor-fields, .wishlist-add-options) {
     scrollbar-width: thin;
     scrollbar-color: var(--page-scrollbar-thumb, var(--scrollbar-thumb, #888)) transparent;
   }
 }
-#editor:is(.add-set-dialog, :has(#bricklink-import:not([hidden]))) > form {
+#editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) > form {
   display: flex;
   flex-direction: column;
 }
-#editor:is(.add-set-dialog, :has(#recent-minifigs:not([hidden]))) > form { height: 100%; }
-#editor:is(.add-set-dialog, :has(#bricklink-import:not([hidden]))) :is(.dialog-header, #feedback),
+#editor:is(.add-set-dialog, :has(:is(#recent-minifigs, #wishlist-add-options):not([hidden]))) > form { height: 100%; }
+#editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) :is(.dialog-header, #feedback),
 .minifig-catalogue-toolbar, #minifig-catalogue-panel > :not(#recent-list) { flex-shrink: 0; }
-#editor:is(.add-set-dialog, :has(#bricklink-import:not([hidden]))) #feedback { min-block-size: max(22px, 1lh); }
+#editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) .dialog-header { margin-bottom: 5px; }
+#editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) #feedback {
+  margin: 0 0 4px; min-block-size: max(22px, 1lh);
+}
 #recent-minifigs { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 #recent-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .recent-row {
