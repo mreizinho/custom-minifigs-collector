@@ -1,5 +1,4 @@
 import { allCataloguePage, maxCatalogueFileSize, parseMinifigureExport, recentCataloguePage } from './bricklink-catalogue.js?v=1';
-import { fetchBrickLinkExport } from './bricklink-extension.js?v=1';
 
 const panel = document.getElementById('collectorWishlist');
 const root = panel?.shadowRoot || document;
@@ -52,7 +51,6 @@ const recentPageSize = $('#recent-page-size');
 const catalogueSelection = new Map();
 const catalogueTabs = [$('#recent-tab'), $('#all-tab')];
 const catalogueUpdate = $('#update-minifig-catalogue');
-const catalogueUploadButton = $('#upload-minifig-catalogue');
 const catalogueFile = $('#minifig-catalogue-file');
 const catalogueQuery = $('#minifig-catalogue-query');
 const catalogueStatus = $('#recent-source');
@@ -64,8 +62,7 @@ let recentCatalogue;
 let catalogueSession;
 let catalogueRequest = 0;
 let catalogueSearchTimer;
-let catalogueUpdateStatus = '';
-let catalogueUploadFallback = false;
+let catalogueUpload = false;
 const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
@@ -604,17 +601,15 @@ function openCatalogueTab(tab, { reload = false } = {}) {
     button.tabIndex = active ? 0 : -1;
   }
   $('#minifig-catalogue-panel').setAttribute('aria-labelledby', tab + '-tab');
-  $('#minifig-upload-feedback').textContent = tab === 'all' ? catalogueUpdateStatus : '';
+  $('#minifig-upload-feedback').textContent = tab === 'all' && catalogueUpload ? 'Uploading the BrickLink catalogue…' : '';
   $('#minifig-catalogue-search').hidden = true;
   catalogueQuery.value = '';
   options(recentTheme, [['', 'All themes']]);
   catalogueFilters.hidden = true;
   cataloguePages.hidden = true;
   recentList.replaceChildren();
-  catalogueUpdate.disabled = tab === 'all' && (!accountUser || Boolean(catalogueUpdateStatus));
-  catalogueUpdate.title = tab === 'all' ? 'Download the latest minifigure export' : 'Reload the published recent snapshot';
-  catalogueUploadButton.hidden = tab !== 'all' || !catalogueUploadFallback;
-  catalogueUploadButton.disabled = catalogueUpdate.disabled;
+  catalogueUpdate.disabled = tab === 'all' && (!accountUser || catalogueUpload);
+  catalogueUpdate.title = tab === 'all' ? 'Upload a BrickLink minifigure export' : 'Reload the published recent snapshot';
   updateCatalogueSelection();
   renderCataloguePage({ reloadRecent: reload });
 }
@@ -672,7 +667,9 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
       const catalogue = await (session.all ||= loadCatalogueStore().then(store => store.readCatalogue(uid)));
       if (!isCurrent()) return;
       if (!catalogue) {
-        catalogueStatus.textContent = 'Click Update to fetch the latest minifigure catalogue from BrickLink.';
+        catalogueStatus.replaceChildren('Download the ',
+          catalogueLinkForSource('https://www.bricklink.com/catalogDownload.asp', 'BrickLink minifigure export'),
+          ' in Tab-Delimited format, then choose Update.');
         return;
       }
       const themeNames = catalogue.themes.map(entry => entry.name);
@@ -758,66 +755,40 @@ catalogueQuery.addEventListener('keydown', event => {
   renderCataloguePage();
 });
 catalogueUpdate.addEventListener('click', () => {
-  if (catalogueSession.tab === 'all') updateAllCatalogue(fetchBrickLinkExport);
+  if (catalogueSession.tab === 'all') catalogueFile.click();
   else openCatalogueTab('recent', { reload: true });
 });
-catalogueUploadButton.addEventListener('click', () => catalogueFile.click());
-catalogueFile.addEventListener('change', () => {
+catalogueFile.addEventListener('change', async () => {
   const file = catalogueFile.files[0];
   catalogueFile.value = '';
-  if (!file) return;
-  updateAllCatalogue(async () => {
-    if (file.size > maxCatalogueFileSize) throw Error('Choose an export under 5 MB.');
-    return file.arrayBuffer();
-  });
-});
-
-async function updateAllCatalogue(readExport) {
   const uid = accountUser?.uid;
-  if (!uid || catalogueUpdateStatus) return;
+  if (!file || !uid || catalogueUpload) return;
+  catalogueUpload = true;
   catalogueUpdate.disabled = true;
-  catalogueUploadButton.disabled = true;
   const showUploadMessage = () => editor.open && !recentMinifigs.hidden && catalogueSession?.tab === 'all' && accountUser?.uid === uid;
   const message = $('#minifig-upload-feedback');
-  const setStatus = status => {
-    catalogueUpdateStatus = status;
-    if (showUploadMessage()) message.textContent = status;
-  };
-  setStatus(readExport === fetchBrickLinkExport ? 'Downloading the BrickLink catalogue…' : 'Reading the BrickLink export…');
+  message.textContent = 'Uploading the BrickLink catalogue…';
   try {
-    const entries = parseMinifigureExport(await readExport(), decodeBrickLinkName);
-    setStatus('Saving the BrickLink catalogue…');
+    if (file.size > maxCatalogueFileSize) throw Error('Choose an export under 5 MB.');
+    const entries = parseMinifigureExport(await file.arrayBuffer(), decodeBrickLinkName);
     const store = await loadCatalogueStore();
     await store.saveCatalogue(uid, entries);
     if (accountUser?.uid === uid && catalogueSession) {
       catalogueSession.all = undefined;
       if (showUploadMessage()) {
         catalogueSelection.clear();
-        catalogueUploadFallback = false;
         openCatalogueTab('all');
         message.textContent = `Imported ${entries.length.toLocaleString()} minifigures.`;
       }
     }
   } catch (error) {
-    catalogueUploadFallback = true;
-    if (showUploadMessage()) {
-      catalogueUploadButton.hidden = false;
-      if (error.code === 'bricklink-sign-in') {
-        message.replaceChildren(catalogueLinkForSource('https://www.bricklink.com/', 'Sign in to BrickLink'),
-          ' in this Edge profile, then click Update again.');
-      } else {
-        message.textContent = error.name === 'FirebaseError'
-          ? 'Could not save the catalogue to Firebase. Click Update to try again.' : error.message;
-      }
-    }
+    if (showUploadMessage()) message.textContent = error.code
+      ? 'Could not save the export to Firebase. Try the upload again.' : error.message;
   } finally {
-    catalogueUpdateStatus = '';
-    if (catalogueSession?.tab === 'all') {
-      catalogueUpdate.disabled = !accountUser;
-      catalogueUploadButton.disabled = !accountUser;
-    }
+    catalogueUpload = false;
+    if (catalogueSession?.tab === 'all') catalogueUpdate.disabled = !accountUser;
   }
-}
+});
 $('#add-recent').addEventListener('click', () => {
   if (!catalogueSelection.size) return;
   const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));

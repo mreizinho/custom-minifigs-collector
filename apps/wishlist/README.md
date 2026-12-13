@@ -17,9 +17,3 @@ The local Minifigs editor uses the BrickLink average sold price for the last six
 Minifig lookups use BrickLink's primary catalogue category as the theme. Use **Get BrickLink theme** when editing an existing minifig locally. Export and import merges newer BrickLink themes into matching hosted entries. The sidebar lists the distinct themes in the current section, and selecting multiple tags shows items in any selected theme.
 
 The optional, git-ignored `wishlist-seed.json` contains the original import from the visible Minifigs and Sets tabs and can still seed the local server. The hosted app keeps one row per item in the two Wishlist tabs. Edits update the existing row and removals delete it. When Wishlist opens an older tab with a Change column, it converts the saved history into current item rows.
-## Refresh the BrickLink catalogue from Edge
-
-1. Open `edge://extensions` in the Edge profile you use for BrickLink and enable **Developer mode**.
-2. Select **Load unpacked** and choose the [edge-extension](edge-extension/) directory in this checkout.
-3. Sign in to [BrickLink](https://www.bricklink.com/) in that profile and reload [Wishlist](https://cmcollector.com/wishlist/).
-4. Open **Add minifig → All → Update**. The extension requests the tab-delimited export using your existing BrickLink session. Collector imports its ID, name and theme fields into Firebase.
