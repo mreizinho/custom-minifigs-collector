@@ -566,7 +566,6 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .bricklink-review-dialog {
   padding: 0;
 }
-.bricklink-review-dialog::backdrop { background: #20211e88; }
 .bricklink-review-dialog > form {
   height: 100%;
   padding: var(--dialog-padding);
