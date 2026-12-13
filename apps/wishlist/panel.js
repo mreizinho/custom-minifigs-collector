@@ -1,4 +1,10 @@
 const link = document.getElementById('wishlistLink');
+const linkIcon = link.querySelector('.material-symbols-rounded');
+const theme = document.getElementById('theme');
+const collectionToggle = document.getElementById('collectionToggle');
+const collectionIcon = collectionToggle.querySelector('.material-symbols-rounded');
+const collectionControl = collectionToggle.parentElement;
+const collectionPosition = collectionControl.nextElementSibling;
 const topbar = link.closest('.topbar');
 const title = topbar.querySelector('.brand-name');
 const accent = topbar.querySelector('.brand-accent');
@@ -126,18 +132,26 @@ function mountPanel() {
 function renderRoute({ scroll = false } = {}) {
   const open = isWishlist();
   const wasOpen = document.body.classList.contains('wishlist-source');
+  if (open !== wasOpen) {
+    closeCollectionMenu();
+    if (open) theme.after(collectionControl, link);
+    else {
+      collectionPosition.before(collectionControl);
+      theme.before(link);
+    }
+    collectionIcon.textContent = open ? 'warehouse' : 'collections_bookmark';
+    linkIcon.textContent = open ? 'logout' : 'heart_plus';
+  }
   title.textContent = open ? 'WISHLIST' : originalTitle;
   accent.textContent = open ? 'MANAGER' : originalAccent;
   document.body.classList.toggle('wishlist-source', open);
   panel.hidden = !open;
   if (!open) catalogueUrl = location.href;
   link.href = open ? catalogueUrl : wishlistPath;
-  const label = open ? 'Back to collection' : 'Open Wishlist';
+  const label = open ? 'Back to collections' : 'Open Wishlist';
   link.setAttribute('aria-label', label);
   link.title = label;
   link.dataset.menuLabel = open ? label : 'Wishlist';
-  if (open) link.setAttribute('aria-current', 'page');
-  else link.removeAttribute('aria-current');
   if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
   closeSortMenu();
   if (open) {
@@ -174,6 +188,7 @@ link.addEventListener('click', event => {
 window.addEventListener('popstate', () => renderRoute());
 document.getElementById('collectionMenu').addEventListener('click', event => {
   if (!isWishlist() || !event.target.closest('button[data-collection]') || event.target.closest('[data-rename-collection], [data-delete-collection]')) return;
+  closeHeaderMenu();
   setWishlistOpen(false);
 }, true);
 
