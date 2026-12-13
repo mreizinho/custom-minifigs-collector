@@ -1007,13 +1007,24 @@ importButton.addEventListener('click', () => {
   setImportEntry(true);
   importCode.focus();
 });
-importSubmit.addEventListener('click', () => {
+function submitImportSearch() {
   const query = importCode.value.trim();
   if (patterns.minifigs.test(query.toLowerCase()) && /\d/.test(query)) {
     lookup({ fromImport: true, catalogueFallback: true });
   } else if (query || catalogueSession.tab === 'all') {
     openCatalogueTab('all', { query });
   }
+}
+importSubmit.addEventListener('click', () => {
+  const query = importCode.value.trim();
+  const appliedQuery = editorFields.hidden ? catalogueSession.query : normalizedId();
+  if (!query || query.toLowerCase() === appliedQuery.toLowerCase()) {
+    importCode.value = appliedQuery;
+    setImportEntry(false);
+    importButton.focus();
+    return;
+  }
+  submitImportSearch();
 });
 importCode.addEventListener('input', () => {
   lookupRequest?.abort();
@@ -1022,7 +1033,7 @@ importCode.addEventListener('input', () => {
 importCode.addEventListener('keydown', event => {
   if (event.key !== 'Enter' || event.isComposing) return;
   event.preventDefault();
-  if (!importSubmit.disabled) importSubmit.click();
+  if (!importSubmit.disabled) submitImportSearch();
 });
 importPreview.addEventListener('error', () => { importPreview.hidden = true; });
 field('group').addEventListener('input', () => { draftThemeInfo = undefined; });
@@ -1046,17 +1057,7 @@ idInput.addEventListener('keydown', event => {
   }
 });
 lookupButton.addEventListener('click', () => lookup());
-$('#cancel').addEventListener('click', () => {
-  if (!importEntry.hidden) {
-    lookupRequest?.abort();
-    if (catalogueSession?.query) openCatalogueTab('all');
-    else importCode.value = '';
-    setImportEntry(false);
-    importButton.focus();
-  } else {
-    editor.close();
-  }
-});
+$('#cancel').addEventListener('click', () => editor.close());
 $('#close-detail').addEventListener('click', () => detail.close());
 $('#cancel-import-review').addEventListener('click', () => editor.close());
 $('#import-details').addEventListener('click', () => {

@@ -150,6 +150,49 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
   assert.equal(context.importPreview.hidden, false);
 });
 
+test('the magnifying glass collapses the search while the X closes the dialog', () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const search = source.slice(source.indexOf("importButton.addEventListener('click'"), source.indexOf("importPreview.addEventListener('error'"));
+  const close = source.slice(source.indexOf("$('#cancel').addEventListener"), source.indexOf("$('#close-detail').addEventListener"));
+  const control = () => ({
+    events: {},
+    addEventListener(event, handler) { this.events[event] = handler; },
+    focus() {}
+  });
+  const importButton = control();
+  const importSubmit = control();
+  const importCode = { ...control(), value: '' };
+  const cancel = control();
+  const actions = [];
+  const catalogueSession = { tab: 'recent', query: '' };
+  const editorFields = { hidden: true };
+  vm.runInNewContext(search + close, {
+    importButton, importSubmit, importCode, catalogueSession, editorFields,
+    normalizedId: () => 'sw0971',
+    patterns: { minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/ },
+    setImportEntry(open) { actions.push(open ? 'open pill' : 'close pill'); },
+    editor: { close() { actions.push('close dialog'); } },
+    lookup() { actions.push('look up ID'); },
+    openCatalogueTab(tab, { query }) { actions.push(query); catalogueSession.tab = tab; catalogueSession.query = query; },
+    $: () => cancel
+  });
+  importButton.events.click();
+  importSubmit.events.click();
+  importButton.events.click();
+  importCode.value = 'green pilot';
+  importSubmit.events.click();
+  importSubmit.events.click();
+  importButton.events.click();
+  importCode.value = 'sw0971';
+  importCode.events.keydown({ key: 'Enter', preventDefault() {} });
+  editorFields.hidden = false;
+  importSubmit.events.click();
+  importButton.events.click();
+  cancel.events.click();
+  assert.deepEqual(actions, ['open pill', 'close pill', 'open pill', 'green pilot', 'close pill', 'open pill',
+    'look up ID', 'close pill', 'open pill', 'close dialog']);
+});
+
 test('wishlist pages, imported data, and both catalogue lookups', async () => {
   try {
     const page = await clientFetch(origin);
