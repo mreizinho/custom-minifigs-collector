@@ -236,9 +236,9 @@ test('the magnifying glass collapses the search while the X closes the dialog', 
     'look up ID', 'close pill', 'open pill', 'close dialog']);
 });
 
-test('cancelling the import preview discards the draft and returns to the current catalogue page', () => {
+test('going back from the import preview discards the draft and restores the current catalogue page', () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
-  const cancel = source.slice(source.indexOf("$('#cancel-import-review').addEventListener"), source.indexOf("editor.addEventListener('close'"));
+  const back = source.slice(source.indexOf("backToAdd.addEventListener"), source.indexOf("editor.addEventListener('close'"));
   const fields = { id: { value: 'sw1345' }, name: { value: 'Mandalorian Warrior' }, group: { value: 'Star Wars' },
     price: { value: '3.10' }, notes: { value: 'Draft note' }, priority: { checked: true } };
   const catalogueSession = { tab: 'all', query: 'mandalorian', theme: 'Star Wars', page: 2 };
@@ -253,9 +253,10 @@ test('cancelling the import preview discards the draft and returns to the curren
     importButton: { focus: () => actions.push('focus search') },
     draftImage: 'preview', draftPriceInfo: {}, draftThemeInfo: {},
     lookupRequest: null, priceRequest: null,
-    $: () => ({ addEventListener: (_, handler) => handler() })
+    editor: { classList: { contains: name => name === 'bricklink-review-dialog' } },
+    backToAdd: { addEventListener: (_, handler) => handler() }
   };
-  vm.runInNewContext(cancel, context);
+  vm.runInNewContext(back, context);
   assert.equal(context.editorFields.hidden, true);
   assert.equal(context.recentMinifigs.hidden, false);
   assert.equal(context.importCode.value, 'mandalorian');

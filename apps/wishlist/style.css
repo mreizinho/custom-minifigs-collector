@@ -480,36 +480,36 @@ dialog::backdrop { background: #1617129c; }
   white-space: nowrap;
 }
 .recent-actions { flex-wrap: wrap; }
-#editor:has(:is(#bricklink-import, #wishlist-add-options):not([hidden])) {
+#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) {
   height: min(740px, 92dvh);
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-:is(#editor:has(:is(#bricklink-import, #wishlist-add-options):not([hidden])), #recent-list, .bricklink-review-dialog #editor-fields)::-webkit-scrollbar {
+:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-:is(#editor:has(:is(#bricklink-import, #wishlist-add-options):not([hidden])), #recent-list, .bricklink-review-dialog #editor-fields)::-webkit-scrollbar-track { background: transparent; }
-:is(#editor:has(:is(#bricklink-import, #wishlist-add-options):not([hidden])), #recent-list, .bricklink-review-dialog #editor-fields)::-webkit-scrollbar-thumb {
+:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar-track { background: transparent; }
+:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar-thumb {
   background: var(--page-scrollbar-thumb, var(--scrollbar-thumb, #888));
   border-radius: 999px;
 }
-:is(#editor:has(:is(#bricklink-import, #wishlist-add-options):not([hidden])), #recent-list, .bricklink-review-dialog #editor-fields)::-webkit-scrollbar-button { display: none; }
+:is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields)::-webkit-scrollbar-button { display: none; }
 @supports not selector(::-webkit-scrollbar) {
-  :is(#editor:has(:is(#bricklink-import, #wishlist-add-options):not([hidden])), #recent-list, .bricklink-review-dialog #editor-fields) {
+  :is(#editor:is(.add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))), #recent-list, :is(.bricklink-review-dialog, .add-set-dialog) #editor-fields) {
     scrollbar-width: thin;
     scrollbar-color: var(--page-scrollbar-thumb, var(--scrollbar-thumb, #888)) transparent;
   }
 }
-#editor:has(#bricklink-import:not([hidden])) > form {
+#editor:is(.add-set-dialog, :has(#bricklink-import:not([hidden]))) > form {
   display: flex;
   flex-direction: column;
 }
-#editor:has(#recent-minifigs:not([hidden])) > form { height: 100%; }
-#editor:has(#bricklink-import:not([hidden])) :is(.dialog-header, #feedback),
+#editor:is(.add-set-dialog, :has(#recent-minifigs:not([hidden]))) > form { height: 100%; }
+#editor:is(.add-set-dialog, :has(#bricklink-import:not([hidden]))) :is(.dialog-header, #feedback),
 .minifig-catalogue-toolbar, #minifig-catalogue-panel > :not(#recent-list) { flex-shrink: 0; }
-#editor:has(#bricklink-import:not([hidden])) #feedback { min-block-size: max(22px, 1lh); }
+#editor:is(.add-set-dialog, :has(#bricklink-import:not([hidden]))) #feedback { min-block-size: max(22px, 1lh); }
 #recent-minifigs { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 #recent-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .recent-row {
@@ -563,9 +563,8 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
   padding: var(--dialog-padding);
 }
 #editor.bricklink-review-dialog .dialog-header { display: flex; }
-.bricklink-review-dialog :is(#bricklink-import, #id-label, .lookup, #price-field, #quantity-field) { display: none; }
-.bricklink-review-dialog #theme-field { grid-column: 1 / -1; }
-.bricklink-review-dialog #editor-fields {
+.bricklink-review-dialog :is(#bricklink-import, #id-label, .lookup, #refresh-price, #quantity-field) { display: none; }
+:is(.bricklink-review-dialog, .add-set-dialog) #editor-fields {
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
@@ -588,7 +587,8 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
-.bricklink-review-dialog .editor-actions { flex-shrink: 0; font-size: 16px; }
+:is(.bricklink-review-dialog, .add-set-dialog) .editor-actions { flex-shrink: 0; }
+.bricklink-review-dialog .editor-actions { justify-content: flex-end; font-size: 16px; }
 .bricklink-review-dialog .dialog-actions button { min-height: 42px; padding-inline: 16px; font-size: inherit; font-weight: 600; }
 .bricklink-review-dialog .dialog-actions .primary { margin: 0; }
 .import-submit-label:not([hidden]) { display: flex; align-items: center; gap: 6px; white-space: nowrap; }

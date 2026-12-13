@@ -519,9 +519,7 @@ function showImportReview(visible, code = '') {
   const priority = $('#priority-field');
   if (visible) $('#editor-submit').prepend(priority);
   else $('#price-field').before(priority);
-  for (const selector of ['#cancel-import-review', '.import-submit-label']) {
-    $(selector).hidden = !visible;
-  }
+  $('.import-submit-label').hidden = !visible;
   $('.standard-submit-label').hidden = visible;
 }
 
@@ -537,6 +535,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
   const addingSet = isSet && !item;
+  editor.classList.toggle('add-set-dialog', addingSet);
   const setPreview = addingSet && Boolean(code);
   const showImport = !item && !isSet;
   const directMinifigLookup = showImport && Boolean(code);
@@ -556,7 +555,6 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   $('#status-field').hidden = !isSet || addingSet;
   $('#quantity-field').hidden = addingSet;
   $('#priority-field').hidden = isSet;
-  $('#price-label').textContent = isSet ? 'Unit price (€)' : 'BrickLink price (€)';
   field('price').readOnly = !isSet;
   field('price').placeholder = !isSet && !hasLocalCatalogue && item ? 'Import a price from the local wishlist' : '';
   $('#refresh-price').hidden = isSet || !hasLocalCatalogue;
@@ -1103,8 +1101,8 @@ idInput.addEventListener('keydown', event => {
 lookupButton.addEventListener('click', () => lookup());
 $('#cancel').addEventListener('click', () => editor.close());
 $('#close-detail').addEventListener('click', () => detail.close());
-$('#cancel-import-review').addEventListener('click', () => {
-  if (catalogueSession.returnToOptions) {
+backToAdd.addEventListener('click', () => {
+  if (!editor.classList.contains('bricklink-review-dialog') || catalogueSession.returnToOptions) {
     showAddOptions();
     return;
   }
@@ -1188,6 +1186,7 @@ function showAddOptions(type = '') {
   priceRequest?.abort();
   catalogueRequest++;
   catalogueSession = undefined;
+  editor.classList.remove('add-set-dialog');
   showImportReview(false);
   editorFields.hidden = true;
   recentMinifigs.hidden = true;
@@ -1216,7 +1215,6 @@ if (integration) {
     addItem();
   }, true);
 } else $('#add').addEventListener('click', addItem);
-backToAdd.addEventListener('click', () => showAddOptions());
 $('#add-set-manually').addEventListener('click', () => openEditor(null, 'sets', { fromOptions: true }));
 for (const [type, input] of Object.entries(addIdInputs)) {
   const find = () => {
