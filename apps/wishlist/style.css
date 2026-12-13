@@ -573,27 +573,31 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
   display: flex;
   align-self: stretch;
   padding-inline: 10px;
-  border: 1px solid var(--accent);
-  border-inline-end-color: color-mix(in srgb, #fff 50%, var(--accent));
-  background: var(--accent);
-  color: #fff;
+  border: 1px solid var(--line);
+  border-inline-end: 0;
+  background: #fff;
+  color: #242623;
+  font-size: inherit;
   cursor: pointer;
 }
-.bricklink-review-dialog #priority-field input { accent-color: var(--ink); }
 .bricklink-review-dialog #priority-field:has(input:focus-visible) {
-  outline: 2px solid var(--ink);
+  outline: 2px solid currentColor;
   outline-offset: -2px;
 }
-.bricklink-review-dialog .editor-actions { flex-shrink: 0; justify-content: flex-end; }
-.bricklink-review-dialog .dialog-actions button { min-height: 42px; padding-inline: 16px; font-size: 16px; font-weight: 600; }
+.bricklink-review-dialog .editor-actions { flex-shrink: 0; font-size: 16px; }
+.bricklink-review-dialog .dialog-actions button { min-height: 42px; padding-inline: 16px; font-size: inherit; font-weight: 600; }
 .bricklink-review-dialog .dialog-actions .primary { margin: 0; }
 .import-submit-label:not([hidden]) { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.import-submit-label .material-symbols-rounded { inline-size: 1em; overflow: hidden; }
 @media (max-width: 600px) {
   .bricklink-review-dialog { --review-field-inset: 0px; }
-  .bricklink-review-dialog .dialog-actions button { padding-inline: 10px; font-size: 14px; }
+  .bricklink-review-dialog .editor-actions { font-size: 14px; }
+  .bricklink-review-dialog .dialog-actions button { padding-inline: 10px; }
 }
 @media (max-width: 380px) {
-  .bricklink-review-dialog #priority-field span { display: none; }
+  .bricklink-review-dialog .editor-actions { gap: 6px; }
+  .bricklink-review-dialog #priority-field,
+  .bricklink-review-dialog .editor-actions button { padding-inline: 6px; }
 }
 @media (max-width: 980px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
