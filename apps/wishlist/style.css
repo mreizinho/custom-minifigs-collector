@@ -594,6 +594,23 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .add-submit-label, :is(.bricklink-review-dialog, .add-set-dialog) .standard-submit-label { display: none; }
 :is(.bricklink-review-dialog, .add-set-dialog) .add-submit-label { display: inline; }
 @media (max-width: 600px) {
+  #editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    scrollbar-gutter: auto;
+  }
+  #editor:is(.bricklink-review-dialog, .add-set-dialog, :has(:is(#bricklink-import, #wishlist-add-options):not([hidden]))) > form {
+    height: 100%;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
   :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions { font-size: 14px; }
   :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions .primary { padding-inline: 10px; }
 }
