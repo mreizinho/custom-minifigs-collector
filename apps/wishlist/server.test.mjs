@@ -100,6 +100,44 @@ test('a restored account loads Sheets and acknowledges its pending changes', asy
   assert.equal(context.syncState.pending.length, 0);
 });
 
+test('hosted BrickLink import fills the current editor using its signed-in account', async () => {
+  const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const account = readFileSync(new URL('./wishlist-account.js', import.meta.url), 'utf8');
+  const lookup = app.slice(app.indexOf('async function lookup({'), app.indexOf('async function refreshPrice()'));
+  const request = account.slice(account.indexOf('async function lookupBrickLink'), account.indexOf('export async function syncAccount'));
+  const fields = { name: {}, price: {}, group: {} };
+  const context = vm.createContext({
+    importCode: { value: ' BAM006 ' },
+    patterns: { minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/ },
+    hasLocalCatalogue: false,
+    importSubmit: {}, feedback: {}, idInput: {}, recentMinifigs: {}, editorFields: {},
+    importPreview: { hasAttribute() { return Boolean(this.src); } },
+    importButton: { focus() {} }, setImportEntry() {},
+    lookupRequest: null, priceRequest: null, editing: null, editorType: 'minifigs',
+    draftThemeInfo: null, draftPriceInfo: null, draftImage: '',
+    AbortController, AbortSignal,
+    decodeBrickLinkName: name => name,
+    field: name => fields[name],
+    accountUser: { async getIdToken() { return 'existing-session'; } },
+    fetch: async (url, options) => {
+      assert.equal(new URL(url).pathname, '/bricklink');
+      assert.equal(options.headers.Authorization, 'Bearer existing-session');
+      assert.deepEqual(JSON.parse(options.body), { code: 'bam006' });
+      return Response.json({
+        name: 'Caveman - Dark Brown Legs (BAM)', group: 'LEGO Brand',
+        photoUrl: 'https://img.bricklink.com/ML/bam006.jpg', averageNewPrice: null, currency: 'EUR'
+      });
+    }
+  });
+  await vm.runInContext(request + lookup + '\nconst accountApi = { lookupBrickLink }; lookup({ fromImport: true });', context);
+  assert.equal(context.idInput.value, 'bam006');
+  assert.equal(fields.name.value, 'Caveman - Dark Brown Legs (BAM)');
+  assert.equal(fields.group.value, 'LEGO Brand');
+  assert.equal(fields.price.value, '');
+  assert.equal(context.editorFields.hidden, false);
+  assert.equal(context.importPreview.hidden, false);
+});
+
 test('wishlist pages, imported data, and both catalogue lookups', async () => {
   try {
     const page = await clientFetch(origin);

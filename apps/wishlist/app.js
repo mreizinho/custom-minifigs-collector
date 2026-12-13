@@ -20,7 +20,6 @@ const euroAmount = new Intl.NumberFormat('en-IE', {
 const formatPrice = amount => euroAmount.format(amount) + '€';
 const storageKey = 'lego-wishlist-v1';
 const syncStorageKey = 'lego-wishlist-sheets-v1';
-const collectorOrigin = location.origin;
 const hasLocalCatalogue = !panel && ['127.0.0.1', 'localhost'].includes(location.hostname);
 const patterns = {
   minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/,
@@ -621,38 +620,6 @@ function setImportEntry(open) {
   importButton.setAttribute('aria-expanded', String(open));
 }
 
-function hostedBrickLinkLookup(code, signal) {
-  const popup = window.open(collectorOrigin + '/wishlist/bricklink-import.html', 'wishlist-bricklink', 'popup,width=460,height=240');
-  if (!popup) return Promise.reject(Error('Allow the CMCollector popup and try the import again.'));
-  return new Promise((resolve, reject) => {
-    function finish(error, item) {
-      clearTimeout(timeout);
-      clearInterval(checkClosed);
-      window.removeEventListener('message', receive);
-      signal.removeEventListener('abort', abort);
-      popup.close();
-      if (error) reject(error);
-      else resolve(item);
-    }
-    function abort() { finish(new DOMException('Import cancelled', 'AbortError')); }
-    function receive(event) {
-      if (event.origin !== collectorOrigin || event.source !== popup) return;
-      const item = event.data;
-      if (item?.type === 'wishlist-bricklink-ready') {
-        popup.postMessage({ type: 'wishlist-bricklink-lookup', code }, collectorOrigin);
-      } else if (item?.type === 'wishlist-bricklink-result' && item.code === code) {
-        finish(item.error ? Error(item.error) : null, item);
-      }
-    }
-    const timeout = setTimeout(() => finish(Error('CMCollector lookup timed out. Try again.')), 40000);
-    const checkClosed = setInterval(() => {
-      if (popup.closed) finish(Error('The CMCollector popup was closed.'));
-    }, 500);
-    window.addEventListener('message', receive);
-    signal.addEventListener('abort', abort, { once: true });
-  });
-}
-
 async function lookupCatalogue(code, signal) {
   const query = new URLSearchParams({ type: editorType, id: code });
   const response = await fetch('./api/lookup?' + query, { signal });
@@ -677,7 +644,7 @@ async function lookup({ fromImport = false } = {}) {
   feedback.textContent = 'Looking up catalogue details…';
   try {
     const item = fromImport && !hasLocalCatalogue
-      ? await hostedBrickLinkLookup(code, request.signal)
+      ? await accountApi.lookupBrickLink(accountUser, code, request.signal)
       : await lookupCatalogue(code, request.signal);
     if (request.signal.aborted) return;
     if (fromImport) {
@@ -1105,7 +1072,7 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=2').then(module => {
+    import('./wishlist-account.js?v=3').then(module => {
       accountApi = module;
       return module.watchAccount(accountChanged, error => { syncStatus.textContent = error.message; });
     }).catch(error => { syncStatus.textContent = error.message; });

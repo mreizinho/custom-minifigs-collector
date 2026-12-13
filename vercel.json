@@ -4,8 +4,7 @@
   "outputDirectory": "dist",
   "redirects": [
     { "source": "/whislist", "destination": "/wishlist/", "permanent": true },
-    { "source": "/whislist/", "destination": "/wishlist/", "permanent": true },
-    { "source": "/wishlist-bricklink.html", "destination": "/wishlist/bricklink-import.html", "permanent": true }
+    { "source": "/whislist/", "destination": "/wishlist/", "permanent": true }
   ],
   "headers": [
     {

@@ -6,6 +6,24 @@ export async function watchAccount(onChange, onError) {
   return onAuthStateChanged(auth, onChange, onError);
 }
 
+export async function lookupBrickLink(user, code, signal) {
+  if (!user) throw Error('Sign in to Collector to import from BrickLink.');
+  const token = await user.getIdToken();
+  const response = await fetch('https://cmcollector-reminders.mreizinho.workers.dev/bricklink', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(25000)])
+  });
+  const item = await response.json();
+  if (!response.ok) throw Error(item.error || 'BrickLink lookup failed.');
+  return {
+    name: item.name, group: item.group, image: item.photoUrl,
+    price: item.currency === 'EUR' ? item.averageNewPrice : null,
+    retrievedAt: item.retrievedAt
+  };
+}
+
 export async function syncAccount(user, data) {
   const token = await user.getIdToken();
   const response = await fetch('https://cmcollector-reminders.mreizinho.workers.dev/wishlist/sync', {

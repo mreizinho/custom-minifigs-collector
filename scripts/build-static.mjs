@@ -73,8 +73,7 @@ const wishlistSource = path.join(projectRoot, 'apps', 'wishlist');
 const wishlistDirectory = path.join(outputDirectory, 'wishlist');
 await mkdir(wishlistDirectory);
 await Promise.all([
-  'app.js', 'panel.js', 'wishlist-account.js', 'style.css', 'figure.svg', 'recent-minifigs.json',
-  'bricklink-import.html', 'bricklink-import.js'
+  'app.js', 'panel.js', 'wishlist-account.js', 'style.css', 'figure.svg', 'recent-minifigs.json'
 ].map(filename => cp(path.join(wishlistSource, filename), path.join(wishlistDirectory, filename))));
 const wishlistHtml = await readFile(path.join(wishlistSource, 'index.html'), 'utf8');
 function wishlistFragment(name) {
