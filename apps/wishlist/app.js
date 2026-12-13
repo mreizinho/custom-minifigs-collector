@@ -679,8 +679,8 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
       if (!isCurrent()) return;
       if (!catalogue) {
         feedback.textContent = lookupError;
-        catalogueStatus.replaceChildren(
-          catalogueLinkForSource(brickLinkMinifigureExport, 'Download BrickLink minifigure catalogue'),
+        catalogueStatus.replaceChildren('Download the ',
+          catalogueLinkForSource(brickLinkMinifigureExport, 'BrickLink Minifig Catalogue'),
           ', then choose Update.');
         return;
       }
@@ -689,7 +689,7 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
       const { entries, pages } = await allCataloguePage(catalogue, theme, query, page, size, isCurrent);
       if (!isCurrent()) return;
       catalogueStatus.replaceChildren(`Uploaded ${catalogueDate.format(new Date(catalogue.uploadedAt))} · `,
-        catalogueLinkForSource(brickLinkMinifigureExport, 'Download BrickLink minifigure catalogue'));
+        catalogueLinkForSource(brickLinkMinifigureExport, 'BrickLink Minifig Catalogue'));
       feedback.textContent = pages === 0 ? lookupError : '';
       renderCatalogueRows(entries.map(entry => ({ ...entry, group: entry.theme, type: 'minifigs' })), page, pages);
     } else {
