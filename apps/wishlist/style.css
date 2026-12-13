@@ -384,7 +384,7 @@ dialog::backdrop { background: #1617129c; }
   background: var(--paper);
 }
 .recent-filter-control:focus-within { border-color: var(--accent); }
-.recent-filter-control select {
+.recent-filter-control :is(select, input) {
   appearance: none;
   width: 100%;
   min-width: 0;
@@ -394,9 +394,38 @@ dialog::backdrop { background: #1617129c; }
   background: transparent;
   font-weight: 400;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
+.recent-filter-control select { cursor: pointer; }
+.recent-theme-field { margin-bottom: 9px; }
+.recent-theme-field label { margin-bottom: 0; }
 .recent-filter-control .select-arrow { pointer-events: none; }
+#recent-theme-toggle {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+#editor #recent-theme-toggle:hover {
+  background: transparent;
+  color: var(--accent);
+}
+#recent-theme-options {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 1px) -1px auto;
+  max-height: min(220px, 30dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+#recent-theme-options [role="option"] { padding: 7px 12px; cursor: pointer; }
+#recent-theme-options [aria-selected="true"],
+#recent-theme-options [role="option"]:not([aria-disabled]):hover { background: var(--dialog-hover); }
+#recent-theme-options [aria-disabled] { color: var(--muted); cursor: default; }
 #recent-pages { display: flex; align-items: center; gap: 8px; }
 #recent-pages button { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; user-select: none; }
 #recent-pages button:not(:disabled):is(:hover, :focus-visible) { color: var(--accent); }

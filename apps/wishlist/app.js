@@ -47,6 +47,8 @@ const recentMinifigs = $('#recent-minifigs');
 const editorFields = $('#editor-fields');
 const recentList = $('#recent-list');
 const recentTheme = $('#recent-theme');
+const themeOptions = $('#recent-theme-options');
+const themeToggle = $('#recent-theme-toggle');
 const recentPageSize = $('#recent-page-size');
 const catalogueSelection = new Map();
 const catalogueTabs = [$('#recent-tab'), $('#all-tab')];
@@ -61,6 +63,8 @@ let recentCatalogue;
 let catalogueSession;
 let catalogueRequest = 0;
 let catalogueUpload = false;
+let catalogueThemes = [];
+let activeThemeOption = -1;
 const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
@@ -605,7 +609,9 @@ function openCatalogueTab(tab, { reload = false, query = '', lookupError = '' } 
   }
   $('#minifig-catalogue-panel').setAttribute('aria-labelledby', tab + '-tab');
   $('#minifig-upload-feedback').textContent = tab === 'all' && catalogueUpload ? 'Uploading the BrickLink catalogue…' : '';
-  options(recentTheme, [['', 'All themes']]);
+  catalogueSession.theme = '';
+  catalogueThemes = [];
+  closeThemeOptions();
   catalogueFilters.hidden = true;
   cataloguePages.hidden = true;
   recentList.replaceChildren();
@@ -648,7 +654,7 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
   const isCurrent = () => request === catalogueRequest && editor.open && !recentMinifigs.hidden;
   const page = session.page;
   const size = Number(recentPageSize.value);
-  const theme = recentTheme.value;
+  const { theme } = session;
   const { query, lookupError } = session;
   const all = session.tab === 'all';
   const uid = accountUser?.uid;
@@ -704,14 +710,100 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
 }
 
 function showCatalogueFilters(themes, selected) {
-  if (recentTheme.options.length !== themes.length + 1
-      || themes.some((theme, index) => recentTheme.options[index + 1].value !== theme)) {
-    options(recentTheme, [['', 'All themes'], ...themes.map(theme => [theme, theme])]);
+  if (themes.length !== catalogueThemes.length || themes.some((theme, index) => theme !== catalogueThemes[index])) {
+    catalogueThemes = themes;
+    catalogueSession.theme = themes.includes(selected) ? selected : '';
+    closeThemeOptions();
   }
-  recentTheme.value = themes.includes(selected) ? selected : '';
   catalogueFilters.hidden = false;
   cataloguePages.hidden = false;
 }
+
+function closeThemeOptions() {
+  themeOptions.hidden = true;
+  recentTheme.setAttribute('aria-expanded', 'false');
+  recentTheme.removeAttribute('aria-activedescendant');
+  recentTheme.value = catalogueSession?.theme || '';
+  themeToggle.setAttribute('aria-label', 'Show themes');
+}
+
+function showThemeOptions(query = '') {
+  const term = query.trim().toLowerCase();
+  const choices = ['', ...catalogueThemes].filter(theme => (theme || 'All themes').toLowerCase().includes(term));
+  const options = choices.map((theme, index) => {
+    const option = node('div', '', theme || 'All themes');
+    option.id = 'recent-theme-option-' + index;
+    option.dataset.theme = theme;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    return option;
+  });
+  if (!options.length) {
+    const empty = node('div', '', 'No matching themes');
+    empty.setAttribute('role', 'option');
+    empty.setAttribute('aria-disabled', 'true');
+    options.push(empty);
+  }
+  themeOptions.replaceChildren(...options);
+  themeOptions.hidden = false;
+  themeOptions.scrollTop = 0;
+  activeThemeOption = -1;
+  recentTheme.setAttribute('aria-expanded', 'true');
+  recentTheme.removeAttribute('aria-activedescendant');
+  themeToggle.setAttribute('aria-label', 'Hide themes');
+}
+
+function selectCatalogueTheme(theme) {
+  catalogueSession.theme = theme;
+  catalogueSession.page = 1;
+  closeThemeOptions();
+  renderCataloguePage();
+}
+
+recentTheme.addEventListener('focus', () => {
+  recentTheme.select();
+  showThemeOptions();
+});
+recentTheme.addEventListener('click', () => {
+  if (themeOptions.hidden) showThemeOptions();
+});
+recentTheme.addEventListener('input', () => showThemeOptions(recentTheme.value));
+recentTheme.addEventListener('blur', closeThemeOptions);
+recentTheme.addEventListener('keydown', event => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape' && !themeOptions.hidden) {
+    event.preventDefault();
+    closeThemeOptions();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    if (themeOptions.hidden) return;
+    const option = themeOptions.children[Math.max(0, activeThemeOption)];
+    if (option?.dataset.theme !== undefined) selectCatalogueTheme(option.dataset.theme);
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (themeOptions.hidden) showThemeOptions();
+    const choices = themeOptions.querySelectorAll('[data-theme]');
+    if (!choices.length) return;
+    choices[activeThemeOption]?.setAttribute('aria-selected', 'false');
+    activeThemeOption = event.key === 'ArrowDown' ? Math.min(activeThemeOption + 1, choices.length - 1)
+      : activeThemeOption === -1 ? choices.length - 1 : Math.max(activeThemeOption - 1, 0);
+    const option = choices[activeThemeOption];
+    option.setAttribute('aria-selected', 'true');
+    recentTheme.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  }
+});
+themeToggle.addEventListener('mousedown', event => event.preventDefault());
+themeToggle.addEventListener('click', () => {
+  if (!themeOptions.hidden) return closeThemeOptions();
+  recentTheme.focus();
+  showThemeOptions();
+});
+themeOptions.addEventListener('mousedown', event => event.preventDefault());
+themeOptions.addEventListener('click', event => {
+  const option = event.target.closest('[data-theme]');
+  if (option) selectCatalogueTheme(option.dataset.theme);
+});
 
 function decodeBrickLinkName(name) {
   const decoder = document.createElement('textarea');
@@ -731,7 +823,7 @@ for (const tab of catalogueTabs) {
     next.focus();
   });
 }
-for (const select of [recentTheme, recentPageSize]) select.addEventListener('change', () => {
+recentPageSize.addEventListener('change', () => {
   catalogueSession.page = 1;
   renderCataloguePage();
 });
@@ -974,6 +1066,7 @@ $('#import-details').addEventListener('click', () => {
 editor.addEventListener('close', () => {
   catalogueRequest++;
   catalogueSession = undefined;
+  closeThemeOptions();
   lookupRequest?.abort();
   priceRequest?.abort();
   lookupButton.disabled = false;
