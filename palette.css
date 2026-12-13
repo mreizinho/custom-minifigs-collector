@@ -863,10 +863,6 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
 .results-controls .view-buttons button { width: 40px; height: 40px; }
 .sort-control .sort-icon { display: block; flex: 0 0 auto; color: currentColor; font-size: 20px; line-height: 1; }
 .sort-menu-toggle { display: flex; align-items: center; gap: 7px; width: 100%; height: 100%; border: 0; background: transparent; color: inherit; padding: 0 34px 0 0; text-align: left; }
-.sort-control .select-arrow { position: absolute; right: 12px; display: block; font-size: 20px; line-height: 1; }
-@media (hover: hover) {
-  .sort-menu-toggle :is(.sort-icon, .select-arrow):hover { color: var(--accent); }
-}
 .sort-menu { position: absolute; z-index: 20; top: calc(100% + 4px); right: -1px; width: calc(100% + 2px); padding: 5px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow); }
 .sort-menu button { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 7px; align-items: center; width: 100%; border: 0; background: transparent; color: var(--ink); padding: 8px 6px; text-align: left; }
 .sort-menu button:hover { background: var(--bg); }

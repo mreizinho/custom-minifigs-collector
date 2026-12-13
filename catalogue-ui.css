@@ -1,3 +1,15 @@
+:is(.sort-control, .recent-filter-control) .select-arrow {
+  position: absolute;
+  inset-inline-end: 12px;
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+}
+@media (hover: hover) {
+  .sort-menu-toggle :is(.sort-icon, .select-arrow):hover,
+  .recent-filter-control select:hover + .select-arrow { color: var(--accent); }
+}
+
 .add-figure-actions > button {
   border-color: var(--line);
   background: var(--paper);

@@ -370,7 +370,29 @@ dialog::backdrop { background: #1617129c; }
 #recent-heading { margin: 0 0 4px; font-size: 17px; }
 #recent-source { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
 #recent-filters { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; }
-#recent-filters select { min-width: 0; }
+.recent-filter-control {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.recent-filter-control:focus-within { border-color: var(--accent); }
+.recent-filter-control select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: 12px 34px;
+  border: 0;
+  background: transparent;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.recent-filter-control .select-arrow { pointer-events: none; }
 #recent-pages { display: flex; align-items: center; gap: 8px; }
 #recent-pages button { display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; }
 #recent-pages button:not(:disabled):is(:hover, :focus-visible) { color: var(--accent); }
