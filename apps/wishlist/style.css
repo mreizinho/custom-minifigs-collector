@@ -292,7 +292,7 @@ h2, h3, p { margin: 0; }
 .data-actions button { margin-right: 5px; }
 #data-feedback:not(:empty) { margin-top: 8px; }
 #notice:not(:empty) { margin-bottom: 14px; }
-dialog { width: min(94vw, 510px); max-height: 92dvh; padding: 22px; border: 1px solid var(--line); border-radius: 0; background: var(--paper); color: var(--ink); }
+dialog { --dialog-padding: 22px; width: min(94vw, 510px); max-height: 92dvh; padding: var(--dialog-padding); border: 1px solid var(--line); border-radius: 0; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: #1617129c; }
 .dialog-close {
   width: 38px; height: 38px; min-height: 38px; flex: 0 0 38px;
@@ -400,17 +400,20 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9px; }
 
 .bricklink-review-dialog {
+  --review-form-inline: 38px;
   width: min(520px, calc(100% - 32px));
   padding: 0;
   border-radius: 0;
 }
 .bricklink-review-dialog::backdrop { background: #20211e88; }
-.bricklink-review-dialog form { display: grid; gap: 16px; padding: 38px; }
-.bricklink-review-dialog .dialog-header { display: block; margin: 0; }
-.bricklink-review-dialog h2 { margin: 0; font-size: 30px; }
-.bricklink-review-dialog .bricklink-import { position: absolute; top: 12px; right: 60px; }
-.bricklink-review-dialog #cancel { position: absolute; top: 12px; right: 14px; }
-.bricklink-review-caption { margin: -8px 0 4px; color: var(--muted); }
+.bricklink-review-dialog form {
+  display: grid;
+  gap: 16px;
+  padding: var(--dialog-padding) var(--review-form-inline) 38px;
+}
+.bricklink-review-dialog .dialog-header {
+  margin: 0 calc(var(--dialog-padding) - var(--review-form-inline));
+}
 .bricklink-review-dialog .feedback { margin: 0; }
 .bricklink-review-dialog .feedback:empty,
 .bricklink-review-dialog :is(#id-label, .lookup, #theme-field, #quantity-field, #notes-field) { display: none; }
@@ -446,7 +449,8 @@ label > :is(input, select, textarea) { width: 100%; display: block; margin-top: 
 .bricklink-review-dialog .dialog-actions .primary { margin: 0; }
 .import-submit-label:not([hidden]) { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 @media (max-width: 600px) {
-  .bricklink-review-dialog form { padding: 66px 22px 28px; }
+  .bricklink-review-dialog { --review-form-inline: var(--dialog-padding); }
+  .bricklink-review-dialog form { padding-bottom: 28px; }
   .bricklink-review-dialog .dialog-actions button { padding-inline: 10px; font-size: 14px; }
   .bricklink-review-dialog .fields { grid-template-columns: minmax(0, 1fr) 104px; }
 }

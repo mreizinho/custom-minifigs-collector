@@ -487,11 +487,8 @@ function switchSection() {
 function field(name) { return form.elements.namedItem(name); }
 
 function showImportReview(visible) {
-  if (visible || editor.classList.contains('bricklink-review-dialog')) {
-    $('#editor-title').textContent = visible ? 'Add New' : 'Add minifig';
-  }
   editor.classList.toggle('bricklink-review-dialog', visible);
-  for (const selector of ['.bricklink-review-caption', '#import-details', '#cancel-import-review', '.import-submit-label']) {
+  for (const selector of ['#import-details', '#cancel-import-review', '.import-submit-label']) {
     $(selector).hidden = !visible;
   }
   $('.standard-submit-label').hidden = visible;
