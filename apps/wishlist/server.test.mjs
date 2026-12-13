@@ -43,6 +43,24 @@ const { server } = await import('./server.mjs');
 if (!server.listening) await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
 
+test('BrickLink parts lookup keeps the part IDs, colors and alternate entries from the inventory', async () => {
+  const { lookupMinifigureParts } = await import('../../worker/bricklink.js');
+  const credentials = { consumerKey: 'key', consumerSecret: 'secret', token: 'token', tokenSecret: 'secret' };
+  const parts = await lookupMinifigureParts('sw1477', credentials, async (url, options) => {
+    assert.equal(url, 'https://api.bricklink.com/api/store/v1/items/MINIFIG/sw1477/subsets');
+    assert.match(options.headers.Authorization, /^OAuth /);
+    return Response.json({ meta: { code: 200 }, data: [{ match_no: 0, entries: [
+      { item: { type: 'PART', no: '7251', name: 'Headgear' }, color_id: 89, quantity: 1 },
+      { item: { type: 'PART', no: '36036', name: 'Lower Body' }, color_id: 89, quantity: 1, is_alternate: true },
+      { item: { type: 'PART', no: 'extra', name: 'Extra' }, color_id: 0, quantity: 0, extra_quantity: 1 }
+    ] }] });
+  });
+  assert.deepEqual(parts, [
+    { id: '7251', name: 'Headgear', quantity: 1, alternate: false, image: 'https://img.bricklink.com/ItemImage/PT/89/7251.t1.png' },
+    { id: '36036', name: 'Lower Body', quantity: 1, alternate: true, image: 'https://img.bricklink.com/ItemImage/PT/89/36036.t1.png' }
+  ]);
+});
+
 test('Wishlist catalogue filters can show one type or both and recognize priority in each', () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const filters = source.slice(source.indexOf('function selectedTypes()'), source.indexOf('function render()'));
@@ -183,7 +201,7 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
   const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const account = readFileSync(new URL('./wishlist-account.js', import.meta.url), 'utf8');
   const lookup = app.slice(app.indexOf('async function lookup({'), app.indexOf('async function refreshPrice()'));
-  const request = account.slice(account.indexOf('async function lookupBrickLink'), account.indexOf('export async function syncAccount'));
+  const request = account.slice(account.indexOf('async function lookupBrickLink('), account.indexOf('export async function syncAccount'));
   const fields = { name: {}, price: {}, group: {} };
   let backFocused = false;
   const context = vm.createContext({

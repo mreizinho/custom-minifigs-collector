@@ -6,6 +6,20 @@ export async function watchAccount(onChange, onError) {
   return onAuthStateChanged(auth, onChange, onError);
 }
 
+export async function lookupBrickLinkParts(user, code, signal) {
+  if (!user) throw Error('Sign in to Collector to view parts.');
+  const token = await user.getIdToken();
+  const response = await fetch('https://cmcollector-reminders.mreizinho.workers.dev/bricklink/parts', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(25000)])
+  });
+  const parts = await response.json();
+  if (!response.ok) throw Error(response.status === 401 ? 'Sign in to Collector to view parts.' : 'BrickLink parts are unavailable.');
+  return parts;
+}
+
 export async function lookupBrickLink(user, code, signal) {
   if (!user) throw Error('Sign in to Collector to import from BrickLink.');
   const token = await user.getIdToken();

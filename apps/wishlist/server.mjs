@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { authorization } from './bricklink-auth.mjs';
 import { lookupMinifigurePrice } from './bricklink-price.mjs';
-import { lookupMinifigureTheme } from '../../worker/bricklink.js';
+import { isMinifigureCode, lookupMinifigureParts, lookupMinifigureTheme } from '../../worker/bricklink.js';
 import { findBricksetSet } from '../../worker/brickset.js';
 
 for (const name of ['bricklink', 'brickset']) {
@@ -87,6 +87,13 @@ export const server = createServer(async (request, response) => {
   if (!allowedHosts.has(request.headers.host) || request.method !== 'GET') return json(response, 403, { error: 'Forbidden' });
   const url = new URL(request.url, 'http://localhost');
   if (url.pathname === '/api/seed') return json(response, 200, seed);
+  if (url.pathname === '/api/minifig-parts') {
+    const id = (url.searchParams.get('id') || '').trim().toLowerCase();
+    if (!isMinifigureCode(id)) return json(response, 400, { error: 'Enter a valid BrickLink ID.' });
+    if (!Object.values(credentials).every(Boolean)) return json(response, 503, { error: 'BrickLink credentials are required.' });
+    try { return json(response, 200, await lookupMinifigureParts(id, credentials)); }
+    catch { return json(response, 502, { error: 'BrickLink parts are temporarily unavailable.' }); }
+  }
   if (url.pathname === '/api/minifig-price') {
     const id = (url.searchParams.get('id') || '').trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(id)) return json(response, 400, { error: 'Enter a valid BrickLink ID.' });

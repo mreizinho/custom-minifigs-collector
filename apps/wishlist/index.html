@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/catalogue-ui.css?v=7">
-  <link rel="stylesheet" href="./style.css?v=77">
+  <link rel="stylesheet" href="./style.css?v=78">
   <script src="/catalogue-ui.js?v=2"></script>
-  <script type="module" src="./app.js?v=67"></script>
+  <script type="module" src="./app.js?v=68"></script>
 </head>
 <body>
   <header class="masthead">
@@ -91,6 +91,14 @@
         <h2 id="detail-title"><span class="detail-figure-title"></span></h2>
         <dl id="detail-fields"></dl>
         <p id="detail-notes" hidden></p>
+        <div class="detail-parts" hidden>
+          <button id="toggle-parts" class="detail-link" type="button" aria-expanded="false" aria-controls="minifig-parts">Parts</button>
+          <section id="minifig-parts" aria-label="Minifigure parts" hidden>
+            <p id="parts-status" role="status" hidden></p>
+            <ul id="parts-list" class="detail-parts-list" hidden></ul>
+            <a id="parts-catalogue" target="_blank" rel="noopener noreferrer">View inventory on BrickLink</a>
+          </section>
+        </div>
         <div class="detail-actions">
           <div id="detail-catalogue"></div>
           <button id="edit-detail" class="dialog-close icon-button" type="button" aria-label="Edit item" title="Edit item"><span class="material-symbols-rounded" aria-hidden="true">edit</span></button>

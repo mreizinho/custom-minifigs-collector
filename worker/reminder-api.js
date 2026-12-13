@@ -1,4 +1,4 @@
-import { isMinifigureCode, lookup } from './bricklink.js';
+import { isMinifigureCode, lookup, lookupMinifigureParts } from './bricklink.js';
 import { bricksetResponse, findBricksetSet } from './brickset.js';
 import { bricksetPricesResponse } from './brickset-prices.js';
 import { googleAccessResponse } from './google-access.js';
@@ -183,15 +183,18 @@ export default {
         response.headers.set('Cache-Control', 'private, no-store');
         return response;
       }
-      if (url.pathname === '/bricklink') {
+      if (url.pathname === '/bricklink' || url.pathname === '/bricklink/parts') {
         if (!env.BRICKLINK_ALLOWED_UID || user.localId !== env.BRICKLINK_ALLOWED_UID) return json(origin, { error: 'BrickLink lookup is not enabled for this account.' }, 403);
         const body = await request.json();
         const code = typeof body?.code === 'string' ? body.code.trim().toLowerCase() : '';
         if (!isMinifigureCode(code)) return json(origin, { error: 'Enter a valid BrickLink minifigure code.' }, 400);
-        const cacheKey = new Request(`${url.origin}/bricklink-cache/v2/${code}`);
+        const parts = url.pathname.endsWith('/parts');
+        const cachePath = parts ? 'bricklink-parts-cache/v1' : 'bricklink-cache/v2';
+        const cacheKey = new Request(`${url.origin}/${cachePath}/${code}`);
         const cached = await caches.default.match(cacheKey);
         if (cached) return json(origin, await cached.json());
-        const result = await lookup(code, { consumerKey: env.BRICKLINK_CONSUMER_KEY, consumerSecret: env.BRICKLINK_CONSUMER_SECRET, token: env.BRICKLINK_TOKEN, tokenSecret: env.BRICKLINK_TOKEN_SECRET });
+        const fetchItem = parts ? lookupMinifigureParts : lookup;
+        const result = await fetchItem(code, { consumerKey: env.BRICKLINK_CONSUMER_KEY, consumerSecret: env.BRICKLINK_CONSUMER_SECRET, token: env.BRICKLINK_TOKEN, tokenSecret: env.BRICKLINK_TOKEN_SECRET });
         await caches.default.put(cacheKey, new Response(JSON.stringify(result), { headers: { 'Cache-Control': 'public, max-age=86400' } }));
         return json(origin, result);
       }

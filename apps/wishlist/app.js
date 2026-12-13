@@ -30,6 +30,7 @@ const patterns = {
 const form = $('#form');
 const editor = $('#editor');
 const detail = $('#detail');
+let partsRequest;
 const masthead = $('.masthead');
 if (masthead) {
   const updateHeaderShadow = () => masthead.classList.toggle('is-scrolled', window.scrollY > 0);
@@ -329,12 +330,69 @@ function openDetail(item) {
   const link = catalogueLink(item, 'detail-link');
   link.append(isSet ? 'Open on Brickset' : 'Open on BrickLink');
   $('#detail-catalogue').replaceChildren(link);
+  prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
     detail.close();
     openEditor(item);
   };
   detail.showModal();
   detail.querySelector('.detail-copy').scrollTop = 0;
+}
+
+function prepareDetailParts(item) {
+  partsRequest?.abort();
+  const toggle = $('#toggle-parts');
+  const section = $('#minifig-parts');
+  const status = $('#parts-status');
+  const list = $('#parts-list');
+  toggle.parentElement.hidden = item.type !== 'minifigs';
+  toggle.setAttribute('aria-expanded', 'false');
+  section.hidden = status.hidden = list.hidden = true;
+  list.replaceChildren();
+  if (item.type !== 'minifigs') return;
+  $('#parts-catalogue').href = `https://v2.bricklink.com/en-us/catalog/minifigure/${encodeURIComponent(item.id)}/inventory`;
+  let loaded = false;
+  toggle.onclick = async () => {
+    section.hidden = !section.hidden;
+    toggle.setAttribute('aria-expanded', String(!section.hidden));
+    if (section.hidden) { partsRequest?.abort(); return; }
+    if (loaded) return;
+    const request = new AbortController();
+    partsRequest = request;
+    status.hidden = false;
+    status.textContent = 'Loading parts…';
+    try {
+      let parts;
+      if (!hasLocalCatalogue) {
+        if (!accountApi || !accountUser) throw Error('Sign in to Collector to view parts.');
+        parts = await accountApi.lookupBrickLinkParts(accountUser, item.id, request.signal);
+      } else {
+        const response = await fetch('./api/minifig-parts?' + new URLSearchParams({ id: item.id }), { signal: request.signal });
+        parts = await response.json();
+        if (!response.ok) throw Error(parts.error);
+      }
+      if (request.signal.aborted) return;
+      list.replaceChildren(...parts.map(part => {
+        const row = node('li');
+        const image = node('img');
+        image.src = part.image;
+        image.alt = '';
+        image.loading = 'lazy';
+        image.addEventListener('error', () => { image.hidden = true; }, { once: true });
+        const name = decodeBrickLinkName(part.name || part.id);
+        const reference = [part.id, `Qty ${part.quantity}`];
+        if (part.alternate) reference.push('Alternate');
+        row.append(image, node('strong', '', name), node('small', '', reference.join(' · ')));
+        return row;
+      }));
+      list.hidden = !parts.length;
+      status.hidden = Boolean(parts.length);
+      status.textContent = parts.length ? '' : 'BrickLink has no parts listed for this minifig.';
+      loaded = true;
+    } catch (error) {
+      if (!request.signal.aborted) status.textContent = error.message || 'BrickLink parts are unavailable.';
+    }
+  };
 }
 
 function minifigAction(item, state, symbol, label) {
@@ -1101,6 +1159,7 @@ lookupButton.addEventListener('click', () => lookup());
 $('#cancel').addEventListener('click', () => editor.close());
 $('#cancel-add-options').addEventListener('click', () => editor.close());
 $('#close-detail').addEventListener('click', () => detail.close());
+detail.addEventListener('close', () => { if (!detail.open) partsRequest?.abort(); });
 backToAdd.addEventListener('click', () => {
   if (!editor.classList.contains('bricklink-review-dialog') || catalogueSession.returnToOptions) {
     showAddOptions();
@@ -1474,7 +1533,7 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=4').then(module => {
+    import('./wishlist-account.js?v=5').then(module => {
       accountApi = module;
       return module.watchAccount(accountChanged, error => { syncStatus.textContent = error.message; });
     }).catch(error => { syncStatus.textContent = error.message; });

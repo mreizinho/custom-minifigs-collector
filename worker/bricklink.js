@@ -28,6 +28,23 @@ export async function lookupMinifigureTheme(categoryId, credentials, fetcher = f
   return typeof category?.category_name === 'string' ? category.category_name.trim() : '';
 }
 
+export async function lookupMinifigureParts(code, credentials, fetcher = fetch) {
+  if (!isMinifigureCode(code)) throw Error('Enter a valid BrickLink minifigure code.');
+  if (!Object.values(credentials).every(Boolean)) throw Error('BrickLink lookup is not configured.');
+  const url = `https://api.bricklink.com/api/store/v1/items/MINIFIG/${encode(code.toLowerCase())}/subsets`;
+  const groups = await getBrickLink(url, credentials, fetcher);
+  if (!Array.isArray(groups)) throw Error('BrickLink returned an invalid parts inventory.');
+  return groups.flatMap(group => group.entries).filter(entry =>
+    entry?.item?.type === 'PART' && entry.item.no && entry.quantity > 0
+  ).map(({ item, color_id, quantity, is_alternate }) => ({
+    id: item.no,
+    name: item.name,
+    quantity,
+    alternate: is_alternate === true,
+    image: `https://img.bricklink.com/ItemImage/PT/${encode(color_id)}/${encode(item.no)}.t1.png`
+  }));
+}
+
 export async function lookup(code,credentials,fetcher=fetch){
   code=String(code).trim().toLowerCase();
   if(!isMinifigureCode(code))throw Error('Enter a valid BrickLink minifigure code.');

@@ -322,6 +322,21 @@ dialog::backdrop { background: #1617129c; }
 #detail-fields dt { color: var(--muted); font-size: 13px; }
 #detail-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 #detail-notes { margin-bottom: 16px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail-parts { margin-bottom: 14px; }
+#minifig-parts { margin-top: 8px; }
+#parts-status { color: var(--muted); }
+#parts-catalogue { font-size: 13px; }
+.detail-parts-list {
+  list-style: none; padding: 0; margin: 0 0 6px; max-height: min(185px, 30dvh);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.detail-parts-list li {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto;
+  column-gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px;
+}
+.detail-parts-list img { grid-area: 1 / 1 / span 2; width: 44px; height: 44px; object-fit: contain; background: #fff; }
+.detail-parts-list :is(strong, small) { grid-column: 2; overflow-wrap: anywhere; }
+.detail-parts-list small { color: var(--muted); }
 .detail-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
 #edit-detail { margin-inline-end: calc(var(--detail-control-inset) - var(--detail-copy-padding)); }
 .detail-link {
