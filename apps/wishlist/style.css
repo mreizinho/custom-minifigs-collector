@@ -207,7 +207,7 @@ h2, h3, p { margin: 0; }
 .theme-tag::before {
   content: ''; position: absolute; inset: .65px; z-index: -1; border-radius: 2px;
   clip-path: polygon(0 0, calc(100% - 7.62px) 0, 100% 7.62px, 100% 100%, 0 100%);
-  background: var(--photo);
+  background: var(--paper);
 }
 .theme-tag input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .theme-tag:is(:hover, :focus-within) { background: var(--accent); color: var(--accent); }
@@ -296,7 +296,7 @@ dialog { --dialog-padding: 22px; width: min(94vw, 510px); max-height: 92dvh; pad
 dialog::backdrop { background: #1617129c; }
 .dialog-close {
   width: 38px; height: 38px; min-height: 38px; flex: 0 0 38px;
-  padding: 0; border-radius: 50%; background: var(--photo);
+  padding: 0; border-radius: 50%; background: var(--paper);
 }
 #detail {
   --detail-copy-padding: 38px;
@@ -326,7 +326,7 @@ dialog::backdrop { background: #1617129c; }
 #edit-detail { margin-inline-end: calc(var(--detail-control-inset) - var(--detail-copy-padding)); }
 .detail-link {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
-  background: var(--photo); border: 1px solid var(--line); font-weight: 600; text-decoration: none;
+  background: var(--paper); border: 1px solid var(--line); font-weight: 600; text-decoration: none;
 }
 .dialog-close:is(:hover, :focus-visible):not(#edit-detail) {
   border-color: var(--ink); background: var(--ink); color: var(--paper);
@@ -394,7 +394,7 @@ dialog::backdrop { background: #1617129c; }
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 22px;
-  background: var(--photo);
+  background: var(--paper);
   transition: inline-size 200ms ease-out;
 }
 .bricklink-import:has(.bricklink-entry:not([hidden])) { inline-size: 182px; }

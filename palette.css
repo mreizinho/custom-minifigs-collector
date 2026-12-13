@@ -1103,6 +1103,8 @@ html { scrollbar-gutter: stable; }
   .header-actions .collection-menu .collection-delete { grid-column: 3; justify-self: end; }
   .header-actions button:hover,.header-actions>a:hover { background: var(--bg); }
   .header-actions button::after,.header-actions>a::after { content: attr(data-menu-label); font-size: 14px; white-space: nowrap; }
+  .header-actions > #theme { width: 100%; height: auto; min-height: 44px; padding-block: 6px; }
+  .header-actions > #theme::after { white-space: pre-line; line-height: 1.2; overflow-wrap: anywhere; }
   .header-actions .collection-menu button::after { content: none; }
   .add-photo-dialog { position:fixed; inset:0; width:100%; max-width:none; height:100dvh; max-height:none; margin:0; border:0; border-radius:0; }
   .add-photo-dialog form { width:100%; min-width:0; padding:72px 22px max(28px,env(safe-area-inset-bottom)); }

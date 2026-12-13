@@ -228,13 +228,13 @@ const mobileHeaderQuery=window.matchMedia('(max-width: 600px)');function setCont
 const themeModes=[
   {id:'light',label:'Light Mode',icon:'light_mode'},
   {id:'dark',label:'Dark Mode',icon:'dark_mode'},
-  {id:'dark-white-photos',label:'Dark Mode with White Photos',icon:'contrast'}
+  {id:'dark-white-photos',label:'Dark Mode with White Photos',menuLabel:'Dark Mode\nwith White Photos',icon:'contrast'}
 ];
 function nextTheme(current){return themeModes[(themeModes.findIndex(mode=>mode.id===current)+1)%themeModes.length]}
 function updateThemeTooltip(theme){
   const next=nextTheme(theme),button=$('#theme'),label='Switch to '+next.label;
   button.setAttribute('aria-label',label);
-  button.setAttribute('data-menu-label',next.label);
+  button.setAttribute('data-menu-label',next.menuLabel ?? next.label);
   setControlTitle(button,label);
   button.querySelector('.material-symbols-rounded').textContent=next.icon;
 }

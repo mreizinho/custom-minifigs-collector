@@ -44,6 +44,7 @@ test('Collector cycles through both dark themes and turns off white photos on re
   button.onclick();
   assert.deepEqual([...classes], ['dark']);
   assert.equal(labels.get('aria-label'), 'Switch to Dark Mode with White Photos');
+  assert.equal(labels.get('data-menu-label'), 'Dark Mode\nwith White Photos');
   button.onclick();
   assert.deepEqual([...classes], ['dark', 'dark-white-photos']);
   assert.equal(saved, 'dark-white-photos');
