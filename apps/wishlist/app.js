@@ -486,6 +486,17 @@ function switchSection() {
 
 function field(name) { return form.elements.namedItem(name); }
 
+function showImportReview(visible) {
+  if (visible || editor.classList.contains('bricklink-review-dialog')) {
+    $('#editor-title').textContent = visible ? 'Add New' : 'Add minifig';
+  }
+  editor.classList.toggle('bricklink-review-dialog', visible);
+  for (const selector of ['.bricklink-review-caption', '#import-details', '#cancel-import-review', '.import-submit-label']) {
+    $(selector).hidden = !visible;
+  }
+  $('.standard-submit-label').hidden = visible;
+}
+
 function openEditor(item = null, type = item?.type || 'minifigs') {
   editorType = type;
   editing = item;
@@ -493,6 +504,7 @@ function openEditor(item = null, type = item?.type || 'minifigs') {
   draftPriceInfo = item?.priceInfo;
   draftThemeInfo = item?.themeInfo;
   form.reset();
+  showImportReview(false);
   feedback.textContent = '';
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
@@ -659,6 +671,7 @@ async function lookup({ fromImport = false } = {}) {
       importPreview.hidden = !importPreview.hasAttribute('src');
       recentMinifigs.hidden = true;
       editorFields.hidden = false;
+      showImportReview(true);
       setImportEntry(false);
       importButton.focus();
     }
@@ -676,7 +689,7 @@ async function lookup({ fromImport = false } = {}) {
       }
     }
     if (!editing) draftImage = item.image || '';
-    feedback.textContent = editorType === 'minifigs' && !item.group
+    feedback.textContent = fromImport ? '' : editorType === 'minifigs' && !item.group
       ? 'BrickLink theme unavailable. You can enter it manually.'
       : 'Details found. Review them and save when ready.';
     if (editorType === 'minifigs' && !editing && hasLocalCatalogue) refreshPrice();
@@ -760,6 +773,11 @@ $('#cancel').addEventListener('click', () => {
   }
 });
 $('#close-detail').addEventListener('click', () => detail.close());
+$('#cancel-import-review').addEventListener('click', () => editor.close());
+$('#import-details').addEventListener('click', () => {
+  showImportReview(false);
+  field('group').focus();
+});
 editor.addEventListener('close', () => {
   lookupRequest?.abort();
   priceRequest?.abort();

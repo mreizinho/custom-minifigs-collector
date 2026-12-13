@@ -1529,7 +1529,7 @@ importPill.hidden=window.collectorBricklinkPremium!==true;
 const pillEntry=document.createElement('div');pillEntry.className='bricklink-pill-entry';pillEntry.hidden=true;importPill.append(pillEntry);
 pillEntry.append($('#newBricklinkCode'),$('#fetchBricklinkFigure'));$('#fetchBricklinkFigure').innerHTML='<span class="material-symbols-rounded" aria-hidden="true">check</span>';$('#fetchBricklinkFigure').title='Get BrickLink minifigure';$('#fetchBricklinkFigure').setAttribute('aria-label','Get BrickLink minifigure');
 $('#addFigureForm .add-figure-collection').after($('#bricklinkLookupStatus'));
-const importPhoto=document.createElement('div');importPhoto.className='bricklink-import-photo';importPhoto.hidden=true;importPhoto.append($('#bricklinkPreview'));valueRow.before(importPhoto);bricklinkSection.remove();
+const importPhoto=document.createElement('div');importPhoto.className='bricklink-import-photo';importPhoto.hidden=true;const importPreview=$('#bricklinkPreview');importPreview.classList.add('bricklink-review-photo');importPhoto.append(importPreview);valueRow.before(importPhoto);bricklinkSection.remove();
 let bricklinkMode=false,manualAddSnapshot=null;
 const manualAddInputs=[$('#newFigureName'),$('#newFigureCharacter'),newFigureBrand,conditionInput,$('#newFigureValue'),$('#newFigureCurrency'),$('#newFigureOrigin')];
 function closeBricklinkPill(){pillEntry.hidden=true;toggleBricklinkImport.hidden=false;importPill.classList.remove('is-editing');toggleBricklinkImport.setAttribute('aria-expanded','false')}

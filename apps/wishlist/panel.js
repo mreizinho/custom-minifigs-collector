@@ -106,16 +106,16 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=39';
+  stylesheet.href = '/wishlist/style.css?v=40';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=3';
+  shared.href = '/catalogue-ui.css?v=4';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
     find: selector => surface.find(selector),
     connect: source => { wishlistSource = source; }
   };
-  mounted = import('/wishlist/app.js?v=37');
+  mounted = import('/wishlist/app.js?v=38');
   return mounted;
 }
 
