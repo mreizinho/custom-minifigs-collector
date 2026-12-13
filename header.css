@@ -7,11 +7,6 @@ main { padding-top: 28px; }
   .header-actions > #wishlistLink > .material-symbols-rounded { translate: 1px 1px; }
 }
 
-.topbar.wishlist-view .brand-icon { visibility: hidden; }
-@media (max-width: 375px) {
-  .topbar.wishlist-view > .brand { font-size: clamp(15px, 4.7vw, 18px); }
-}
-
 @media (max-width: 1050px) {
   .stats { grid-template-columns: repeat(2, 1fr); }
 }

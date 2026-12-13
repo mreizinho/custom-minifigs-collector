@@ -126,9 +126,8 @@ function mountPanel() {
 function renderRoute({ scroll = false } = {}) {
   const open = isWishlist();
   const wasOpen = document.body.classList.contains('wishlist-source');
-  topbar.classList.toggle('wishlist-view', open);
-  title.textContent = open ? 'DATABASE MANAGER' : originalTitle;
-  accent.textContent = open ? 'WISHLIST' : originalAccent;
+  title.textContent = open ? 'WISHLIST' : originalTitle;
+  accent.textContent = open ? 'MANAGER' : originalAccent;
   document.body.classList.toggle('wishlist-source', open);
   panel.hidden = !open;
   if (!open) catalogueUrl = location.href;
