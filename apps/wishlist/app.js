@@ -625,7 +625,7 @@ function catalogueLinkForSource(url, label) {
 async function loadRecentCatalogue(reload) {
   return recentCatalogue ||= fetch(asset('recent-minifigs.json'), { cache: reload ? 'reload' : 'no-cache' })
     .then(response => {
-      if (!response.ok) throw Error('Recent catalogue unavailable. Try Update or use Insert ID.');
+      if (!response.ok) throw Error('Recent catalogue unavailable. Try Update or use Search to look up a BrickLink ID.');
       return response.json();
     }).then(catalogue => ({
       checkedOn: catalogue.checkedOn,
