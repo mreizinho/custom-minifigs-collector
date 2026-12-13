@@ -1,4 +1,12 @@
 const link = document.getElementById('wishlistLink');
+const storage = document.createElement('button');
+storage.id = 'wishlistStorage';
+storage.type = 'button';
+storage.disabled = true;
+storage.setAttribute('aria-label', 'Storage');
+storage.title = 'Storage';
+storage.dataset.menuLabel = 'Storage';
+storage.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">inventory_2</span>';
 const exit = document.createElement('button');
 exit.id = 'wishlistExit';
 exit.type = 'button';
@@ -7,10 +15,6 @@ exit.title = 'Back to collections';
 exit.dataset.menuLabel = 'Back to collections';
 exit.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">logout</span>';
 const theme = document.getElementById('theme');
-const collectionToggle = document.getElementById('collectionToggle');
-const collectionIcon = collectionToggle.querySelector('.material-symbols-rounded');
-const collectionControl = collectionToggle.parentElement;
-const collectionPosition = collectionControl.nextElementSibling;
 const topbar = link.closest('.topbar');
 const title = topbar.querySelector('.brand-name');
 const accent = topbar.querySelector('.brand-accent');
@@ -139,12 +143,11 @@ function renderRoute({ scroll = false } = {}) {
   const wasOpen = document.body.classList.contains('wishlist-source');
   if (open !== wasOpen) {
     closeCollectionMenu();
-    if (open) theme.after(collectionControl, exit);
+    if (open) theme.after(storage, exit);
     else {
-      collectionPosition.before(collectionControl);
+      storage.remove();
       exit.remove();
     }
-    collectionIcon.textContent = open ? 'warehouse' : 'collections_bookmark';
   }
   title.textContent = open ? 'WISHLIST' : originalTitle;
   accent.textContent = open ? 'MANAGER' : originalAccent;
@@ -191,10 +194,5 @@ exit.addEventListener('click', () => {
   control?.focus({ preventScroll: true });
 });
 window.addEventListener('popstate', () => renderRoute());
-document.getElementById('collectionMenu').addEventListener('click', event => {
-  if (!isWishlist() || !event.target.closest('button[data-collection]') || event.target.closest('[data-rename-collection], [data-delete-collection]')) return;
-  closeHeaderMenu();
-  setWishlistOpen(false);
-}, true);
 
 renderRoute();
