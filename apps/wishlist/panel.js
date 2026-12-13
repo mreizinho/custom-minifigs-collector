@@ -41,17 +41,6 @@ function showWishlistSurface(root) {
   const filters = [...standalone.querySelectorAll('.catalogue-options label')];
   const oldLabels = [...collectionFilters.querySelectorAll('label')];
   filters.forEach(label => label.classList.remove('priority-filter'));
-  const priority = document.createElement('button');
-  priority.type = 'button';
-  priority.dataset.sortField = 'priority';
-  priority.textContent = 'Priority';
-  priority.onclick = () => {
-    sortField = 'priority';
-    saveCatalogueSort();
-    updateSortMenu();
-    closeSortMenu();
-    render();
-  };
   const sortBrand = document.querySelector('#sortMenu [data-sort-field="brand"]');
   const sortValue = document.querySelector('#sortMenu [data-sort-field="value"]');
   const messages = ['#spreadsheet-status', '#collector-settings', '#notice'].map(id => standalone.querySelector(id));
@@ -75,7 +64,6 @@ function showWishlistSurface(root) {
       tagButton.hidden = true;
       sortBrand.hidden = true;
       sortValue.textContent = 'Price';
-      sortValue.after(priority);
       document.querySelector('.results-summary').append(...messages);
       search.placeholder = 'Search name, ID or theme…';
       sortField = source.sort.field;
@@ -92,7 +80,6 @@ function showWishlistSurface(root) {
       tagButton.hidden = collectionState.tagButtonHidden;
       sortBrand.hidden = false;
       sortValue.textContent = 'Value';
-      priority.remove();
       messages.forEach(element => element.remove());
       search.value = collectionState.query;
       search.placeholder = collectionState.placeholder;
@@ -134,7 +121,7 @@ function mountPanel() {
     find: selector => surface.find(selector),
     connect: source => { wishlistSource = source; }
   };
-  mounted = import('/wishlist/app.js?v=66');
+  mounted = import('/wishlist/app.js?v=67');
   return mounted;
 }
 

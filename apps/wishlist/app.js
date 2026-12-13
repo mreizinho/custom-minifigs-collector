@@ -89,7 +89,7 @@ let priceRequest;
 let draftPriceInfo;
 let draftThemeInfo;
 const selectedThemes = new Set();
-const sortFields = { id: 'ID', name: 'Name', price: 'Price', priority: 'Priority' };
+const sortFields = { id: 'ID', name: 'Name', price: 'Price' };
 let sortField = 'id';
 let sortDirection = 'asc';
 const themeKey = theme => theme.trim().toLowerCase();
@@ -412,15 +412,10 @@ function isPriority(item) {
   return item.type === 'minifigs' ? Boolean(item.priority) : item.status === 'priority';
 }
 
-function itemsForCatalogue(items, types, field) {
-  const visibleTypes = field === 'priority' ? types.filter(type => type === 'minifigs') : types;
-  return items.filter(item => visibleTypes.includes(item.type));
-}
-
 function render() {
   if (integration && !window.collectorCatalogue.source) return;
   const types = selectedTypes();
-  const all = itemsForCatalogue(items, types, sortField);
+  const all = items.filter(item => types.includes(item.type));
   const addLabel = types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
   $('#add').setAttribute('aria-label', addLabel);
   $('#add').title = addLabel;
@@ -437,35 +432,33 @@ function render() {
     price: (a, b) => a.price - b.price
   };
   const direction = sortDirection === 'asc' ? 1 : -1;
-  const priorityFirst = sortField === 'priority' || $('#minifigs-filter').checked;
-  const field = sortField === 'priority' ? 'id' : sortField;
+  const priorityFirst = $('#minifigs-filter').checked;
   visible.sort((a, b) => {
     if (priorityFirst) {
       const priorityDifference = Number(b.type === 'minifigs' && isPriority(b))
         - Number(a.type === 'minifigs' && isPriority(a));
       if (priorityDifference) return priorityDifference;
     }
-    if (field === 'price' && (a.price === null || b.price === null)) {
+    if (sortField === 'price' && (a.price === null || b.price === null)) {
       return Number(a.price === null) - Number(b.price === null);
     }
-    return direction * sorters[field](a, b);
+    return direction * sorters[sortField](a, b);
   });
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
   $('#items').replaceChildren(...visible.map(card));
   $('#empty').hidden = visible.length !== 0;
-  const priorityEmpty = sortField === 'priority' && !all.length && items.length;
-  const emptyTitle = priorityEmpty ? 'Priority sort shows minifigs only.' : all.length ? 'No items match these filters.' : 'Wishlist is empty';
+  const emptyTitle = all.length ? 'No items match these filters.' : 'Wishlist is empty';
   if (integration) {
     $('#empty h2').textContent = emptyTitle;
-    $('#empty p').textContent = priorityEmpty ? '' : all.length ? 'Try a different search or clear the active filters.' : 'Add an item to your wishlist.';
-    $('#resetEmpty').hidden = !all.length && !(priorityEmpty && !types.includes('minifigs'));
+    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : 'Add an item to your wishlist.';
+    $('#resetEmpty').hidden = !all.length;
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
     const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly);
     document.getElementById('filterCount').textContent = active ? '(' + active + ')' : '';
     document.getElementById('clearFilters').hidden = !active;
-  } else $('#empty').textContent = all.length || priorityEmpty ? emptyTitle : 'Add an item to your wishlist.';
+  } else $('#empty').textContent = all.length ? emptyTitle : 'Add an item to your wishlist.';
 }
 
 function renderThemes(itemsInSection) {
