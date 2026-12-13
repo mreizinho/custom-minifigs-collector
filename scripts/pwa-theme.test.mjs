@@ -14,7 +14,9 @@ function page({saved='light',mobile=true,android=false,standalone=false}={}){
   return{root,body,meta,scheme,viewport,classes,events,observed,changed:()=>mutation()};
 }
 test('restores PWA bar colors from the saved device theme before the page renders',()=>{
-  const p=page({saved:'dark'});assert.equal(p.meta.content,'#181917');assert.equal(p.scheme.content,'dark');assert.equal(p.root.style.colorScheme,'dark');
+  for (const saved of ['dark', 'dark-white-photos']) {
+    const p=page({saved});assert.equal(p.meta.content,'#181917');assert.equal(p.scheme.content,'dark');assert.equal(p.root.style.colorScheme,'dark');
+  }
 });
 test('website theme switches update browser color and root color scheme in both directions',()=>{
   const p=page();p.events.get('DOMContentLoaded')();

@@ -11,6 +11,7 @@
 
 body { --photo-background: #fdfdfd; }
 body.dark { --photo-background: #383934; }
+body.dark-white-photos #catalogue .card .image-button { --photo-background: #fff; }
 
 .image-button,
 .image-wrap,

@@ -8,7 +8,7 @@
   <script src="/pwa-install.js?v=20261118-05"></script>
   <meta name="theme-color" content="#181917">
   <meta name="color-scheme" content="light">
-  <script src="/pwa-theme.js?v=20261117-03"></script>
+  <script src="/pwa-theme.js?v=20261213-01"></script>
   <link rel="stylesheet" href="/pwa-theme.css?v=20261117-02">
   <link rel="apple-touch-icon" href="/icons/splash2-180.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/splash2-32.png">
@@ -20,14 +20,8 @@
     (() => {
       const mobile = window.matchMedia('(max-width: 600px)');
       const applyTheme = () => {
-        const device = mobile.matches ? 'mobile' : 'desktop';
-        const user = localStorage.getItem('minifig-google-user-id') || 'anonymous';
-        const saved = localStorage.getItem(`minifig-theme-${device}-${user}`)
-          ?? localStorage.getItem(`minifig-theme-${device}`)
-          ?? localStorage.getItem('minifig-theme')
-          ?? 'light';
-        const dark = saved === 'dark';
-        document.documentElement.classList.toggle('dark', dark);
+        const theme = window.collectorTheme;
+        document.documentElement.classList.toggle('dark', theme.isDark(theme.read()));
       };
       applyTheme();
       mobile.addEventListener('change', applyTheme);

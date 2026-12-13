@@ -25,16 +25,23 @@
     root.style.backgroundColor = color;
     root.style.setProperty('--pwa-chrome-bg', color);
   }
-  function savedTheme() {
+  const device = () => window.matchMedia('(max-width: 600px)').matches ? 'mobile' : 'desktop';
+  const storageKey = () => `minifig-theme-${device()}-${localStorage.getItem('minifig-google-user-id') || 'anonymous'}`;
+  const isDark = theme => theme === 'dark' || theme === 'dark-white-photos';
+  function readTheme() {
     try {
-      const device = window.matchMedia('(max-width: 600px)').matches ? 'mobile' : 'desktop';
-      const user = localStorage.getItem('minifig-google-user-id') || 'anonymous';
-      return (localStorage.getItem(`minifig-theme-${device}-${user}`)
-        ?? localStorage.getItem(`minifig-theme-${device}`)
-        ?? localStorage.getItem('minifig-theme') ?? 'light') === 'dark';
-    } catch { return false; }
+      const saved = localStorage.getItem(storageKey())
+        ?? localStorage.getItem(`minifig-theme-${device()}`)
+        ?? localStorage.getItem('minifig-theme');
+      return isDark(saved) ? saved : 'light';
+    } catch { return 'light'; }
   }
-  const initialDark = savedTheme();
+  window.collectorTheme = {
+    read: readTheme,
+    save: theme => localStorage.setItem(storageKey(), theme),
+    isDark
+  };
+  const initialDark = isDark(readTheme());
   apply(initialDark, fallback[initialDark ? 'dark' : 'light']);
   function sync(force = false) {
     const dark = root.classList.contains('dark') || document.body.classList.contains('dark');
