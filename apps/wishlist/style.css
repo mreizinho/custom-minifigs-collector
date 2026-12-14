@@ -573,6 +573,20 @@ dialog::backdrop { background: #1617129c; }
 .wishlist-add-options h3 { margin: 0 0 8px; }
 .wishlist-add-options section > button { margin-top: 8px; }
 .wishlist-browse { display: inline-flex; align-items: center; gap: 6px; }
+#editor #wishlist-add-options :is([data-find-type], [data-browse-type]) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+#editor #wishlist-add-options :is([data-find-type], [data-browse-type]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  #editor #wishlist-add-options :is([data-find-type], [data-browse-type]):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  }
+}
 @media (max-width: 420px) {
   .wishlist-add-options { gap: 8px; }
   .wishlist-add-options section { padding: 8px; }
