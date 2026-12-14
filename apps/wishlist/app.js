@@ -354,7 +354,7 @@ function prepareDetailParts(item) {
   const close = $('#close-parts');
   toggle.hidden = item.type !== 'minifigs';
   toggle.setAttribute('aria-expanded', 'false');
-  section.hidden = partsTitle.hidden = true;
+  section.hidden = partsTitle.hidden = close.hidden = true;
   details.hidden = figureTitle.hidden = false;
   photo.replaceChildren();
   if (toggle.hidden) return;
@@ -396,7 +396,8 @@ function prepareDetailParts(item) {
   }
   previous.onclick = () => { index--; showPart(); };
   next.onclick = () => { index++; showPart(); };
-  section.onkeydown = event => {
+  detail.onkeydown = event => {
+    if (section.hidden) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       close.click();
@@ -408,7 +409,7 @@ function prepareDetailParts(item) {
   };
   close.onclick = () => {
     partsRequest?.abort();
-    section.hidden = partsTitle.hidden = true;
+    section.hidden = partsTitle.hidden = close.hidden = true;
     details.hidden = figureTitle.hidden = false;
     toggle.setAttribute('aria-expanded', 'false');
     toggle.focus({ preventScroll: true });
@@ -417,7 +418,7 @@ function prepareDetailParts(item) {
   toggle.onclick = async () => {
     detailsScroll = copy.scrollTop;
     details.hidden = figureTitle.hidden = true;
-    section.hidden = partsTitle.hidden = false;
+    section.hidden = partsTitle.hidden = close.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     close.focus({ preventScroll: true });
     copy.scrollTop = 0;
