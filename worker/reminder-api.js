@@ -189,13 +189,14 @@ export default {
         const code = typeof body?.code === 'string' ? body.code.trim().toLowerCase() : '';
         if (!isMinifigureCode(code)) return json(origin, { error: 'Enter a valid BrickLink minifigure code.' }, 400);
         const parts = url.pathname.endsWith('/parts');
-        const cachePath = parts ? 'bricklink-parts-cache/v1' : 'bricklink-cache/v2';
+        const cachePath = parts ? 'bricklink-parts-cache/v2' : 'bricklink-cache/v2';
         const cacheKey = new Request(`${url.origin}/${cachePath}/${code}`);
         const cached = await caches.default.match(cacheKey);
         if (cached) return json(origin, await cached.json());
         const fetchItem = parts ? lookupMinifigureParts : lookup;
         const result = await fetchItem(code, { consumerKey: env.BRICKLINK_CONSUMER_KEY, consumerSecret: env.BRICKLINK_CONSUMER_SECRET, token: env.BRICKLINK_TOKEN, tokenSecret: env.BRICKLINK_TOKEN_SECRET });
-        await caches.default.put(cacheKey, new Response(JSON.stringify(result), { headers: { 'Cache-Control': 'public, max-age=86400' } }));
+        const maxAge = parts && result.some(part => !part.colorName) ? 300 : 86400;
+        await caches.default.put(cacheKey, new Response(JSON.stringify(result), { headers: { 'Cache-Control': `public, max-age=${maxAge}` } }));
         return json(origin, result);
       }
       const body = await request.json();

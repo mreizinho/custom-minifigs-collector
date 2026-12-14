@@ -393,6 +393,7 @@ function prepareDetailParts(item) {
     });
     image.src = fullSize;
     photo.append(image);
+    if (part.colorName) photo.append(node('span', 'part-color-badge', part.colorName));
   }
   previous.onclick = () => { index--; showPart(); };
   next.onclick = () => { index++; showPart(); };

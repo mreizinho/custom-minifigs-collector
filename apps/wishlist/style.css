@@ -337,8 +337,10 @@ dialog::backdrop { background: #1617129c; }
 #minifig-details { display: contents; }
 #minifig-details > * { flex-shrink: 0; }
 #toggle-parts { align-self: flex-start; margin-bottom: 14px; }
+.detail-copy:has(#parts-title:not([hidden])) { padding-top: 24px; }
+.detail-copy h2:has(#parts-title:not([hidden])) { line-height: .8; padding-bottom: 10px; }
 #parts-title { font-size: 70%; }
-.detail-parts { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-top: 12px; }
+.detail-parts { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-top: 10px; }
 .parts-gallery {
   display: grid; flex: 1; min-height: 100px;
   grid-template: minmax(0, 1fr) / 36px minmax(0, 1fr) 36px; align-items: center;
@@ -347,7 +349,12 @@ dialog::backdrop { background: #1617129c; }
 #part-photo { position: relative; align-self: stretch; }
 #part-photo img {
   position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box;
-  padding: 20px; object-fit: contain; background: #fff;
+  padding: 20px; object-fit: contain; background: #fff; border-radius: 10px;
+}
+.part-color-badge {
+  position: absolute; inset-inline-end: 8px; bottom: 3px; max-width: calc(100% - 16px);
+  padding: 2px 6px; border-radius: 999px; background: #eeefec; color: #242522;
+  font-size: 11px; line-height: 1.2; overflow-wrap: anywhere;
 }
 #parts-status { color: var(--muted); text-align: center; }
 .part-arrow { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); }
@@ -395,6 +402,7 @@ dialog::backdrop { background: #1617129c; }
       max(18px, env(safe-area-inset-bottom)) max(var(--detail-copy-padding), env(safe-area-inset-left));
   }
   .detail-copy h2 { margin-right: 0; }
+  .detail-copy:has(#parts-title:not([hidden])) { padding-top: 14px; }
 }
 .dialog-header, .dialog-actions, .lookup { display: flex; align-items: center; gap: 8px; }
 .dialog-header { justify-content: space-between; margin-bottom: 13px; }

@@ -31,9 +31,13 @@ export async function lookupMinifigureTheme(categoryId, credentials, fetcher = f
 export async function lookupMinifigureParts(code, credentials, fetcher = fetch) {
   if (!isMinifigureCode(code)) throw Error('Enter a valid BrickLink minifigure code.');
   if (!Object.values(credentials).every(Boolean)) throw Error('BrickLink lookup is not configured.');
-  const url = `https://api.bricklink.com/api/store/v1/items/MINIFIG/${encode(code.toLowerCase())}/subsets`;
-  const groups = await getBrickLink(url, credentials, fetcher);
+  const base = 'https://api.bricklink.com/api/store/v1';
+  const [groups, colors] = await Promise.all([
+    getBrickLink(`${base}/items/MINIFIG/${encode(code.toLowerCase())}/subsets`, credentials, fetcher),
+    getBrickLink(`${base}/colors`, credentials, fetcher).catch(() => [])
+  ]);
   if (!Array.isArray(groups)) throw Error('BrickLink returned an invalid parts inventory.');
+  const colorNames = new Map((Array.isArray(colors) ? colors : []).map(color => [Number(color.color_id), color.color_name]));
   return groups.flatMap(group => group.entries).filter(entry =>
     entry?.item?.type === 'PART' && entry.item.no && entry.quantity > 0
   ).map(({ item, color_id, quantity, is_alternate }) => ({
@@ -41,6 +45,7 @@ export async function lookupMinifigureParts(code, credentials, fetcher = fetch) 
     name: item.name,
     quantity,
     alternate: is_alternate === true,
+    colorName: colorNames.get(Number(color_id)) || '',
     image: `https://img.bricklink.com/ItemImage/PT/${encode(color_id)}/${encode(item.no)}.t1.png`
   }));
 }
