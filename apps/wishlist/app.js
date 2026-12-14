@@ -343,54 +343,106 @@ function prepareDetailParts(item) {
   partsRequest?.abort();
   const toggle = $('#toggle-parts');
   const section = $('#minifig-parts');
+  const details = $('#minifig-details');
+  const figureTitle = $('#detail-title .detail-figure-title');
+  const partsTitle = $('#parts-title');
+  const copy = section.parentElement;
   const status = $('#parts-status');
-  const list = $('#parts-list');
-  toggle.parentElement.hidden = item.type !== 'minifigs';
+  const photo = $('#part-photo');
+  const previous = $('#previous-part');
+  const next = $('#next-part');
+  const close = $('#close-parts');
+  toggle.hidden = item.type !== 'minifigs';
   toggle.setAttribute('aria-expanded', 'false');
-  section.hidden = status.hidden = list.hidden = true;
-  list.replaceChildren();
-  if (item.type !== 'minifigs') return;
-  $('#parts-catalogue').href = `https://v2.bricklink.com/en-us/catalog/minifigure/${encodeURIComponent(item.id)}/inventory`;
-  let loaded = false;
+  section.hidden = partsTitle.hidden = true;
+  details.hidden = figureTitle.hidden = false;
+  photo.replaceChildren();
+  if (toggle.hidden) return;
+
+  let parts;
+  let index = 0;
+  let detailsScroll = 0;
+  function showStatus(message) {
+    status.textContent = message;
+    status.hidden = !message;
+  }
+  function showPart() {
+    const focused = section.getRootNode().activeElement;
+    previous.disabled = index === 0;
+    next.disabled = index >= parts.length - 1;
+    if (focused === previous && previous.disabled) next.focus({ preventScroll: true });
+    if (focused === next && next.disabled) previous.focus({ preventScroll: true });
+    photo.replaceChildren();
+    if (!parts.length) {
+      showStatus('BrickLink has no parts listed for this minifig.');
+      return;
+    }
+    showStatus('');
+    const part = parts[index];
+    const image = node('img');
+    image.alt = decodeBrickLinkName(part.name || part.id);
+    image.referrerPolicy = 'no-referrer';
+    const fullSize = part.image.replace(/^https:\/\/img\.bricklink\.com\/ItemImage\/PT\/(.+)\.t1\.png$/, 'https://img.bricklink.com/ItemImage/PN/$1.png');
+    image.addEventListener('error', () => {
+      if (!photo.contains(image)) return;
+      if (image.getAttribute('src') !== part.image) image.src = part.image;
+      else {
+        image.remove();
+        showStatus('Photo unavailable for this part.');
+      }
+    });
+    image.src = fullSize;
+    photo.append(image);
+  }
+  previous.onclick = () => { index--; showPart(); };
+  next.onclick = () => { index++; showPart(); };
+  section.onkeydown = event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close.click();
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    (event.key === 'ArrowLeft' ? previous : next).click();
+  };
+  close.onclick = () => {
+    partsRequest?.abort();
+    section.hidden = partsTitle.hidden = true;
+    details.hidden = figureTitle.hidden = false;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.focus({ preventScroll: true });
+    copy.scrollTop = detailsScroll;
+  };
   toggle.onclick = async () => {
-    section.hidden = !section.hidden;
-    toggle.setAttribute('aria-expanded', String(!section.hidden));
-    if (section.hidden) { partsRequest?.abort(); return; }
-    if (loaded) return;
+    detailsScroll = copy.scrollTop;
+    details.hidden = figureTitle.hidden = true;
+    section.hidden = partsTitle.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    close.focus({ preventScroll: true });
+    copy.scrollTop = 0;
+    index = 0;
+    if (parts) { showPart(); return; }
+    previous.disabled = next.disabled = true;
     const request = new AbortController();
     partsRequest = request;
-    status.hidden = false;
-    status.textContent = 'Loading parts…';
+    showStatus('Loading parts…');
     try {
-      let parts;
+      let inventory;
       if (!hasLocalCatalogue) {
         if (!accountApi || !accountUser) throw Error('Sign in to Collector to view parts.');
-        parts = await accountApi.lookupBrickLinkParts(accountUser, item.id, request.signal);
+        inventory = await accountApi.lookupBrickLinkParts(accountUser, item.id, request.signal);
       } else {
         const response = await fetch('./api/minifig-parts?' + new URLSearchParams({ id: item.id }), { signal: request.signal });
-        parts = await response.json();
-        if (!response.ok) throw Error(parts.error);
+        inventory = await response.json();
+        if (!response.ok) throw Error(inventory.error);
       }
       if (request.signal.aborted) return;
-      list.replaceChildren(...parts.map(part => {
-        const row = node('li');
-        const image = node('img');
-        image.src = part.image;
-        image.alt = '';
-        image.loading = 'lazy';
-        image.addEventListener('error', () => { image.hidden = true; }, { once: true });
-        const name = decodeBrickLinkName(part.name || part.id);
-        const reference = [part.id, `Qty ${part.quantity}`];
-        if (part.alternate) reference.push('Alternate');
-        row.append(image, node('strong', '', name), node('small', '', reference.join(' · ')));
-        return row;
-      }));
-      list.hidden = !parts.length;
-      status.hidden = Boolean(parts.length);
-      status.textContent = parts.length ? '' : 'BrickLink has no parts listed for this minifig.';
-      loaded = true;
+      if (!Array.isArray(inventory)) throw Error('BrickLink parts are unavailable.');
+      parts = inventory;
+      showPart();
     } catch (error) {
-      if (!request.signal.aborted) status.textContent = error.message || 'BrickLink parts are unavailable.';
+      if (!request.signal.aborted) showStatus(error.message || 'BrickLink parts are unavailable.');
     }
   };
 }
