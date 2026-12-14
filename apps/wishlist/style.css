@@ -301,6 +301,15 @@ dialog::backdrop { background: #1617129c; }
   height: min(clamp(360px, calc((100vw - 32px) / 2), 420px), calc(100dvh - 32px));
   padding: 0; border: 0; overflow: hidden; box-shadow: 0 25px 65px #0004;
 }
+@media (min-width: 601px) {
+  #detail, #editor.minifig-edit-dialog[open] { position: fixed; inset: 0; margin: auto; }
+  #detail { height: fit-content; }
+}
+.minifig-edit-dialog #cancel {
+  position: absolute; top: max(12px, env(safe-area-inset-top));
+  inset-inline-end: max(14px, env(safe-area-inset-right)); z-index: 1;
+  border-color: var(--line); background: #fff; color: #242522;
+}
 .minifig-edit-dialog > form {
   display: flex; flex-direction: column; min-width: 0; min-height: 0;
   padding: 24px 38px 18px; overflow-y: auto;
@@ -309,6 +318,11 @@ dialog::backdrop { background: #1617129c; }
 .minifig-edit-dialog #editor-title { font-size: 20px; }
 .minifig-edit-dialog #editor-fields { margin-bottom: 14px; }
 .minifig-edit-dialog .editor-actions { margin-top: auto; }
+.minifig-edit-dialog .editor-actions #remove { margin-inline-end: auto; }
+#edit-footer-cancel { background: var(--paper); border: 1px solid var(--line); }
+.minifig-edit-dialog .editor-actions .primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.minifig-edit-submit, .minifig-edit-dialog .standard-submit-label { display: none; }
+.minifig-edit-dialog .minifig-edit-submit { display: inline-flex; align-items: center; gap: 8px; }
 #editor #remove { width: 42px; padding: 0; display: grid; place-items: center; color: var(--accent); }
 @media (max-width: 600px) {
   #editor.minifig-edit-dialog[open] {
