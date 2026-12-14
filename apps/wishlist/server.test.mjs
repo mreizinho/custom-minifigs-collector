@@ -176,7 +176,7 @@ test('the spreadsheet owner opens Wishlist before the background sync completes'
     accountApi: { isWishlistOwner: () => true },
     integration: { setAccess: access => events.push(access.role) },
     syncRequest: null, accountUser: null, wishlistRole: null, items: [],
-    ownsCachedWishlist: () => true,
+    ownsCachedWishlist: () => true, normalizeItem: item => item,
     localStorage: { getItem: () => null }, storageKey: 'legacy', syncStorageKey: 'synced',
     setEditingEnabled() {}, editor: {}, detail: {}, collectorLink: {}, syncStatus: {},
     render: () => events.push('render'),
