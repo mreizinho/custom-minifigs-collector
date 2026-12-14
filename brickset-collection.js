@@ -375,7 +375,7 @@
     const own = $('#detailOwn'); if (own) { own.disabled = true; own.title = 'Ownership managed in Brickset'; }
     const quantity = document.createElement('p'); quantity.className = 'detail-meta';
     quantity.textContent = `Owned: ${formatFigureCount(figure.ownedQuantity)} · In sets: ${formatFigureCount(figure.ownedInSets)} · Loose: ${formatFigureCount(figure.ownedLoose)}`;
-    $('#detail .detail-character').after(quantity);
+    $('#detail .detail-actions').after(quantity);
     const value = $('#detailInfo p:last-child span');
     if(value&&figure.priceAvailable&&figure.priceCondition==='used')value.textContent=money(figure.value,figure.currency)+' (used)';
   };

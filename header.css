@@ -113,6 +113,16 @@ dialog {
 }
 .detail-copy { position: relative; min-width: 0; padding: 38px; }
 .detail-copy h2 { margin: 0 0 6px; padding-right: 44px; }
+.detail-heading {
+  display: flow-root;
+  font-size: 38px;
+  line-height: 1;
+  min-block-size: calc(2lh + 12px + 1px + 8px + 16px * 1.35);
+  margin-bottom: 22px;
+}
+.detail-heading h2 { font-size: inherit; }
+.detail-heading .detail-character { margin-bottom: 0; }
+@media (max-width: 560px) { .detail-heading { font-size: 31px; } }
 .detail-character {
   min-height: 30px;
   margin: 12px 0 22px;
