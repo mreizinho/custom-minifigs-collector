@@ -124,7 +124,7 @@ dialog {
   font-weight: 700;
   line-height: 1.35;
 }
-.detail-id { position: absolute; right: 18px; bottom: 18px; z-index: 2; color: var(--muted); font-family: Outfit, Arial, sans-serif; font-size: 12px; text-align: right; white-space: nowrap; opacity: .45; }
+.detail-id { position: absolute; right: 18px; bottom: 18px; z-index: 2; color: #70716d; font-family: Outfit, Arial, sans-serif; font-size: 13px; font-weight: 400; text-align: right; white-space: nowrap; }
 .detail-image img { object-fit: contain; }
 .detail-figure-navigation { display: none; }
 @media (min-width: 601px) and (hover: hover) {
