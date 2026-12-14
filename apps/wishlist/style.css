@@ -306,7 +306,7 @@ dialog::backdrop { background: #1617129c; }
   padding: 24px 38px 18px; overflow-y: auto;
 }
 .minifig-edit-dialog .dialog-header, .minifig-edit-dialog .editor-actions { flex-shrink: 0; }
-.minifig-edit-dialog #editor-title { font-size: 22px; }
+.minifig-edit-dialog #editor-title { font-size: 20px; }
 .minifig-edit-dialog #editor-fields { margin-bottom: 14px; }
 .minifig-edit-dialog .editor-actions { margin-top: auto; }
 #editor #remove { width: 42px; padding: 0; display: grid; place-items: center; color: var(--accent); }
@@ -683,6 +683,18 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .lookup input { flex: 1; min-width: 0; }
 .feedback { margin: 6px 0 10px; min-height: 1.3em; font-size: .82rem; color: var(--muted); }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 9px; }
+#editor:not(.minifig-edit-dialog) .qty-label,
+.minifig-edit-dialog :is(.quantity-label, #id-label, #id-label + .lookup, #feedback:empty) { display: none; }
+.minifig-edit-dialog #editor-fields label { color: var(--muted); font: 600 12px/1.45 Outfit, Arial, sans-serif; }
+.minifig-edit-dialog #editor-fields :is(input:not([type="checkbox"]), textarea) {
+  width: 100%; min-width: 0; min-height: 40px; margin-top: 5px;
+  padding: 8px 11px; background: var(--bg); color: var(--ink); font: inherit;
+}
+.minifig-edit-dialog #editor-fields input[type="number"] { appearance: textfield; }
+.minifig-edit-dialog #editor-fields input[type="number"]::-webkit-inner-spin-button { appearance: none; }
+.minifig-edit-dialog .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
+.minifig-edit-dialog #theme-field { grid-column: span 2; }
+.minifig-edit-dialog #notes-field textarea { height: 54px; }
 
 .bricklink-review-dialog {
   padding: 0;
