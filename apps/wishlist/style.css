@@ -421,10 +421,11 @@ dialog::backdrop { background: #1617129c; }
 .detail-parts { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-top: 10px; }
 .parts-gallery {
   display: grid; flex: 1; min-height: 100px;
-  grid-template: minmax(0, 1fr) / 36px minmax(0, 1fr) 36px; align-items: center;
+  grid-template: minmax(0, 1fr) / 54px minmax(0, 1fr) 54px; place-items: center;
 }
 #part-photo, #parts-status { grid-area: 1 / 2; }
-#part-photo { position: relative; align-self: stretch; overflow: hidden; border-radius: 10px; }
+#part-photo { position: relative; place-self: stretch; overflow: hidden; border-radius: 10px; }
+.parts-gallery button:disabled { visibility: hidden; }
 .part-photo-frame { position: absolute; inset: 0; }
 #part-photo img {
   position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box;
