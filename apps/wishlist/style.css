@@ -445,7 +445,7 @@ dialog::backdrop { background: #1617129c; }
   grid-template: minmax(0, 1fr) / 54px minmax(0, 1fr) 54px; place-items: center;
 }
 #part-photo, #parts-status { grid-area: 1 / 2; }
-#part-photo { position: relative; place-self: stretch; overflow: hidden; border-radius: 10px; }
+#part-photo { position: relative; place-self: stretch; overflow: hidden; border-radius: 10px; touch-action: pan-y; }
 .parts-gallery button:disabled { visibility: hidden; }
 .parts-gallery button, #close-parts { background: #fff; color: #242522; }
 .parts-gallery button .material-symbols-rounded {

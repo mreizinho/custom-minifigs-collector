@@ -684,6 +684,24 @@ function prepareDetailParts(item) {
   }
   previous.onclick = event => activatePartArrow(event, -1);
   next.onclick = event => activatePartArrow(event, 1);
+  let partSwipeStart;
+  photo.onpointerdown = event => {
+    if (event.pointerType === 'mouse') return;
+    partSwipeStart = event.isPrimary && parts?.length > 1 && !leavingFrame
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() }
+      : undefined;
+  };
+  photo.onpointerup = event => {
+    if (partSwipeStart?.id !== event.pointerId) return;
+    const { x, y, time } = partSwipeStart;
+    partSwipeStart = undefined;
+    if (section.hidden || !detail.open || performance.now() - time > 700) return;
+    const dx = event.clientX - x, dy = event.clientY - y;
+    if (Math.abs(dx) >= Math.max(56, photo.clientWidth * .12) && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      movePart(dx < 0 ? 1 : -1);
+    }
+  };
+  photo.onpointercancel = () => { partSwipeStart = undefined; };
   detail.onkeydown = event => {
     if (section.hidden) return;
     if (event.key === 'Escape') {
@@ -696,6 +714,7 @@ function prepareDetailParts(item) {
     (event.key === 'ArrowLeft' ? previous : next).click();
   };
   close.onclick = () => {
+    partSwipeStart = undefined;
     partsRequest?.abort();
     section.hidden = partsTitle.hidden = close.hidden = true;
     details.hidden = figureTitle.hidden = false;
