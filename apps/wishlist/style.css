@@ -70,7 +70,9 @@ button, input, select, textarea {
 }
 button { cursor: pointer; font-weight: 600; }
 button:disabled { opacity: .6; cursor: wait; }
-button:hover:not(:disabled) { border-color: var(--ink); }
+@media (hover: hover) {
+  button:hover:not(:disabled) { border-color: var(--ink); }
+}
 :focus-visible { outline: none; }
 :is(button, input, select, textarea, .card-action):focus-visible { border-color: var(--accent); }
 a:not(.card-action):focus-visible { text-decoration: underline; text-underline-offset: 4px; }
