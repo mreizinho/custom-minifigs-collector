@@ -4,6 +4,21 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { googleAccessResponse } from '../worker/google-access.js';
 const clientSource=fs.readFileSync(new URL('../google-access.js',import.meta.url),'utf8');
+
+test('Wishlist visitors skip Collector onboarding, including before the panel mounts', async () => {
+  const source = fs.readFileSync(new URL('../firebase-sync.js', import.meta.url), 'utf8');
+  const connect = source.slice(source.indexOf('function isWishlistRoute()'),
+    source.indexOf("window.addEventListener('collector-onboarding-complete'"));
+  for (const [pathname, state] of [['/wishlist', null], ['/wishlist/', null], ['/', { wishlistOpen: true }]]) {
+    const result = await vm.runInNewContext(`
+      let authStateRevision = 0, cloudSyncPaused = false;
+      ${connect}
+      connectUser({ uid: 'visitor' }).then(() => cloudSyncPaused && collectionConnectionDeferred);
+    `, { location: { pathname }, history: { state }, administratorUid: 'owner' });
+    assert.equal(result, true);
+  }
+});
+
 function browser({failure,wait}={}){
   const requests=[],events=[];let popup,resolveFetch;
   const window={collectorFirebaseUser:'user1',collectorGetIdToken:async()=> 'firebase-id',dispatchEvent:event=>events.push(event.type),google:{accounts:{oauth2:{initCodeClient:options=>({requestCode(){popup=options;}})}}}};

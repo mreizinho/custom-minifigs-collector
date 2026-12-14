@@ -1,4 +1,4 @@
-import { app, auth, completeGoogleSignInWithMfa } from './collector-auth.js?v=2';
+import { app, auth, administratorUid, completeGoogleSignInWithMfa } from './collector-auth.js?v=2';
 import {
   browserLocalPersistence,
   getRedirectResult,
@@ -608,8 +608,19 @@ function confirmCloudSettingsDownload(user, settings) {
   });
 }
 
+function isWishlistRoute() {
+  return /^\/wishlist(?:\/|\/index\.html)?$/.test(location.pathname) || history.state?.wishlistOpen === true;
+}
+
+let collectionConnectionDeferred = false;
 async function connectUser(user) {
   const revision = ++authStateRevision;
+  if (isWishlistRoute() && user?.uid !== administratorUid) {
+    collectionConnectionDeferred = true;
+    cloudSyncPaused = true;
+    return;
+  }
+  collectionConnectionDeferred = false;
   const rememberedUserId = localStorage.getItem('minifig-google-user-id') || localStorage.getItem('minifig-firebase-user-id') || '';
   if (!user && rememberedUserId && !explicitSignOutPending) {
     currentUser = null;
@@ -724,7 +735,7 @@ async function connectUser(user) {
     nativeSetItem.call(localStorage, 'minifig-spreadsheet-url', GUEST_SPREADSHEET_URL);
     const spreadsheetWasChecked = discoveredSpreadsheet === null;
     status(`Signed in as ${user.email || 'Google user'}. ${spreadsheetWasChecked ? 'No collection spreadsheet was found. Create your first collection to get started.' : 'No personal spreadsheet configuration is saved yet.'}`);
-    window.dispatchEvent(new CustomEvent('collector-onboarding-needed', { detail: { uid: user.uid, email: user.email || '', reason: spreadsheetWasChecked ? 'spreadsheet-not-found' : 'configuration-not-found' } }));
+    if (!isWishlistRoute()) window.dispatchEvent(new CustomEvent('collector-onboarding-needed', { detail: { uid: user.uid, email: user.email || '', reason: spreadsheetWasChecked ? 'spreadsheet-not-found' : 'configuration-not-found' } }));
     return;
   }
   remoteFingerprint = fingerprint(remoteSettings);
@@ -822,6 +833,11 @@ onAuthStateChanged(auth, user => {
 });
 
 installSettingsUi();
+window.addEventListener('collector-wishlist-route', () => {
+  if (!isWishlistRoute() && collectionConnectionDeferred) {
+    connectUser(auth.currentUser).catch(error => status(`Sync failed: ${error.message}`, true));
+  }
+});
 setPersistence(auth, browserLocalPersistence)
   .then(async () => {
     if (sessionStorage.getItem(REDIRECT_SIGN_IN_KEY) === '1' || sessionStorage.getItem('collector-password-sign-in') === '1') {
