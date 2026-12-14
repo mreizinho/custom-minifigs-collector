@@ -310,26 +310,31 @@ function itemPhoto(item, expanded = false, img = node('img')) {
 
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
+  detail.classList.toggle('wishlist-minifig-detail', !isSet);
   const title = $('#detail-title .detail-figure-title');
   title.textContent = item.name;
   title.title = item.name;
   $('#detail-photo').replaceChildren(itemPhoto(item, true), node('span', 'detail-id', item.id));
   if (!isSet) addDetailNavigation(item, minifigs);
-  const fields = [
-    ['Status', isSet ? statuses[item.status] : ''],
+  const fields = isSet ? [
+    ['Status', statuses[item.status] || ''],
     ['Theme', item.group],
     ['Unit price', item.price === null ? '' : formatPrice(item.price)],
     ['Quantity', item.quantity]
-  ];
+  ] : [['Theme', item.group]];
   $('#detail-fields').replaceChildren(...fields.filter(([, value]) => value !== '').map(([label, value]) => {
     const row = node('div');
     row.append(node('dt', '', label), node('dd', '', value));
     return row;
   }));
-  $('#detail-notes').hidden = !item.notes;
-  $('#detail-notes').textContent = item.notes;
+  const notes = $('#detail-notes');
+  const actions = detail.querySelector('.detail-actions');
+  if (isSet) actions.before(notes);
+  else actions.after(notes);
+  notes.hidden = !item.notes;
+  notes.textContent = item.notes;
   const link = catalogueLink(item, 'detail-link');
-  link.append(isSet ? 'Open on Brickset' : 'Open on BrickLink');
+  link.append(isSet ? 'Open on Brickset' : 'Open in BrickLink');
   $('#detail-catalogue').replaceChildren(link);
   prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
