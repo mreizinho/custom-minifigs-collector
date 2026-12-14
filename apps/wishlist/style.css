@@ -421,16 +421,29 @@ dialog::backdrop { background: #1617129c; }
   overflow-y: auto; overscroll-behavior: contain;
 }
 .detail-copy > * { flex-shrink: 0; }
+.detail-heading {
+  --detail-title-size: clamp(24px, 4vw, 38px);
+  --detail-title-padding: 14px;
+  --detail-theme-gap: 8px;
+  --detail-theme-line: calc(16px * 1.35);
+  --detail-actions-gap: 22px;
+  display: flow-root;
+  font-size: var(--detail-title-size);
+  line-height: 1.05;
+}
 .detail-copy h2 {
-  padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-right: 12px;
-  font-size: clamp(24px, 4vw, 38px); line-height: 1.05; overflow-wrap: anywhere;
+  padding-bottom: var(--detail-title-padding); border-bottom: 1px solid var(--line); margin-right: 12px;
+  font-size: var(--detail-title-size); line-height: inherit; overflow-wrap: anywhere;
 }
 #detail-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
 #detail-fields dt { color: var(--muted); font-size: 13px; }
 #detail-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 #detail-notes { margin-bottom: 16px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
-.wishlist-minifig-detail .detail-figure-title:not([hidden]) { min-block-size: 2lh; }
-.wishlist-minifig-detail #detail-fields { display: block; min-block-size: 1lh; margin: 8px 0 22px; color: var(--muted); font: 700 16px/1.35 Outfit, Arial, sans-serif; }
+.wishlist-minifig-detail .detail-heading:not(:has(#parts-title:not([hidden]))) {
+  min-block-size: calc(2lh + var(--detail-title-padding) + 1px + var(--detail-theme-gap) + var(--detail-theme-line) + var(--detail-actions-gap));
+}
+.wishlist-minifig-detail #detail-fields { display: block; margin: var(--detail-theme-gap) 0 var(--detail-actions-gap); color: var(--muted); font: 700 16px/var(--detail-theme-line) Outfit, Arial, sans-serif; }
+.detail-heading:has(#parts-title:not([hidden])) #detail-fields { display: none; }
 .wishlist-minifig-detail #detail-fields dt { display: none; }
 .wishlist-minifig-detail #detail-fields dd { font-weight: inherit; }
 .wishlist-minifig-detail :is(#toggle-parts, #detail-catalogue) { grid-column: 1 / -1; }
