@@ -3,7 +3,7 @@ main { padding-top: 28px; }
 .stats { grid-template-columns: repeat(4, 1fr); }
 
 .wishlist-source .header-actions > :not(#theme, #wishlistStorage, #wishlistExit) { display: none; }
-.header-actions > #wishlistStorage:disabled { cursor: default; color: var(--ink); }
+.header-actions > #wishlistStorage:disabled { cursor: default; }
 .header-actions > #wishlistStorage > .material-symbols-rounded { font-size: 20px; transform: none; }
 .header-actions > #wishlistExit > .material-symbols-rounded { font-size: 23.1px; }
 @media (min-width: 601px) {
