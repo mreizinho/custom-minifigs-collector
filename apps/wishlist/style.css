@@ -346,7 +346,8 @@ dialog::backdrop { background: #1617129c; }
   grid-template: minmax(0, 1fr) / 36px minmax(0, 1fr) 36px; align-items: center;
 }
 #part-photo, #parts-status { grid-area: 1 / 2; }
-#part-photo { position: relative; align-self: stretch; }
+#part-photo { position: relative; align-self: stretch; overflow: hidden; border-radius: 10px; }
+.part-photo-frame { position: absolute; inset: 0; }
 #part-photo img {
   position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box;
   padding: 20px; object-fit: contain; background: #fff; border-radius: 10px;

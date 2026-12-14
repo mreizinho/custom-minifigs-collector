@@ -362,11 +362,12 @@ function prepareDetailParts(item) {
   let parts;
   let index = 0;
   let detailsScroll = 0;
+  let leavingFrame;
   function showStatus(message) {
     status.textContent = message;
     status.hidden = !message;
   }
-  function showPart() {
+  function showPart(animate = false) {
     const focused = section.getRootNode().activeElement;
     previous.disabled = index === 0;
     next.disabled = index >= parts.length - 1;
@@ -379,10 +380,21 @@ function prepareDetailParts(item) {
     }
     showStatus('');
     const part = parts[index];
+    const frame = node('div', 'part-photo-frame');
     const image = node('img');
     image.alt = decodeBrickLinkName(part.name || part.id);
     image.referrerPolicy = 'no-referrer';
     const fullSize = part.image.replace(/^https:\/\/img\.bricklink\.com\/ItemImage\/PT\/(.+)\.t1\.png$/, 'https://img.bricklink.com/ItemImage/PN/$1.png');
+    if (animate) {
+      frame.style.opacity = '0';
+      image.addEventListener('load', () => {
+        if (!photo.contains(frame) || section.hidden || !detail.open) return;
+        frame.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }], {
+          duration: 230, easing: 'ease'
+        });
+        frame.style.removeProperty('opacity');
+      }, { once: true });
+    }
     image.addEventListener('error', () => {
       if (!photo.contains(image)) return;
       if (image.getAttribute('src') !== part.image) image.src = part.image;
@@ -392,11 +404,32 @@ function prepareDetailParts(item) {
       }
     });
     image.src = fullSize;
-    photo.append(image);
-    if (part.colorName) photo.append(node('span', 'part-color-badge', part.colorName));
+    frame.append(image);
+    if (part.colorName) frame.append(node('span', 'part-color-badge', part.colorName));
+    photo.append(frame);
   }
-  previous.onclick = () => { index--; showPart(); };
-  next.onclick = () => { index++; showPart(); };
+  async function movePart(direction) {
+    const target = index + direction;
+    const frame = photo.firstElementChild;
+    if (!parts?.[target] || (frame && frame === leavingFrame)) return;
+    if (!frame || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      index = target;
+      showPart();
+      return;
+    }
+    leavingFrame = frame;
+    const outgoing = frame.animate([
+      { opacity: 1, transform: 'translateX(0)' },
+      { opacity: 0, transform: `translateX(${-72 * direction}%)` }
+    ], { duration: 190, easing: 'ease-out', fill: 'forwards' });
+    await outgoing.finished;
+    if (leavingFrame === frame) leavingFrame = null;
+    if (!photo.contains(frame) || section.hidden || !detail.open) return;
+    index = target;
+    showPart(true);
+  }
+  previous.onclick = () => movePart(-1);
+  next.onclick = () => movePart(1);
   detail.onkeydown = event => {
     if (section.hidden) return;
     if (event.key === 'Escape') {
