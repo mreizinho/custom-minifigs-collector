@@ -69,6 +69,24 @@
   <style>.release-event-meta a{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;column-gap:0}.release-event-site-name{display:block;min-width:0;margin-left:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style>
   <style>.release-calendar-tools [data-enable-notifications].enabled{border-color:var(--accent);color:var(--accent);cursor:pointer;opacity:1}</style>
   <link rel="stylesheet" href="brickset-collection.css?v=20261214-01">
+  <script>if (/^\/wishlist(?:\/|\/index\.html)?$/.test(location.pathname)) document.documentElement.classList.add('wishlist-locked');</script>
+  <style>
+    .wishlist-locked body > :is(.topbar, main, #collectorWishlist, .brickset-pagination) { display:none }
+    #wishlistInvitation { display:none }
+    .wishlist-locked #wishlistInvitation {
+      display:grid; min-height:100dvh; place-items:center; padding:24px;
+    }
+    #wishlistInvitation article {
+      width:min(100%, 430px); padding:clamp(24px, 6vw, 48px); text-align:center;
+      border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    }
+    #wishlistInvitation img { width:80px; height:80px; border-radius:50%; object-fit:cover; }
+    #wishlistInvitation h1 { font-size:clamp(24px, 5vw, 32px); line-height:1.15; margin:18px 0 12px; }
+    #wishlistInvitation p { color:var(--muted); }
+    #wishlistInvitation button { padding:10px 16px; }
+    #wishlistInvitation [hidden] { display:none; }
+    .wishlist-viewer #addFigure { display:none; }
+  </style>
 </head>
 <body>
   <div id="pwaSplash" role="status" aria-label="Loading application" hidden><iframe data-src="/assets/splash/lego-splash.html?v=20261123-02" title="LEGO loading animation" aria-hidden="true" tabindex="-1"></iframe></div>
@@ -80,6 +98,15 @@
     <section class="toolbar"><label class="search" for="search"><span class="search-secret-help" aria-label="Secret search keywords"><span class="material-symbols-rounded" aria-hidden="true">search</span><span class="search-secret-tooltip" role="menu"><strong>Secret searches</strong><button type="button" role="menuitem" data-secret-search="anim"><b>anim</b><span>Minifigs with animated photos</span></button><button type="button" role="menuitem" data-secret-search="nophoto"><b>nophoto</b><span>Minifigs without a photo</span></button><button type="button" role="menuitem" data-secret-search="nostatus"><b>nostatus</b><span>Minifigs without any status</span></button><button type="button" role="menuitem" data-secret-search="preorder"><b>preorder</b><span>Pre-ordered minifigs</span></button></span></span><input id="search" type="search" placeholder="Search name, brand or tag…"></label><button type="button" id="addFigure" class="add-figure" aria-label="Add New" title="Add New"><span class="material-symbols-rounded" aria-hidden="true">add</span></button><div class="view-buttons"><button class="active" id="gridView" aria-label="Grid view"><span class="material-symbols-rounded">grid_view</span></button><button id="listView" aria-label="List view"><span class="material-symbols-rounded">format_list_bulleted</span></button></div></section>
     <section class="content"><aside id="filters" class="filters"><div class="filter-heading"><strong>Filter by</strong><button id="clearFilters" hidden>Clear all</button></div><div class="filter-columns"><div class="filter-section filter-brand"><h3>Brand</h3><div id="brandFilters"></div></div><div class="filter-secondary"><div class="filter-section filter-collection"><h3>Collection</h3><label><input type="checkbox" value="owned" class="state-filter"> Owned</label><label><input type="checkbox" value="wishlist" class="state-filter"> Wishlist</label></div><div class="filter-section filter-condition"><h3>Condition</h3><label><input type="checkbox" value="new" class="condition-filter"> New</label><label><input type="checkbox" value="used" class="condition-filter"> Used</label></div><div class="filter-section filter-tags"><h3><span class="brickset-tag-static-title">Tags</span><button type="button" id="bricksetDefaultTagButton" aria-haspopup="dialog" aria-label="Choose default Brickset tags" title="Choose the tags selected automatically when you open Brickset">Tags <span class="material-symbols-rounded" aria-hidden="true">loyalty</span></button></h3><div id="tagFilters" class="tag-filters"></div></div></div></div></aside><section class="results"><div class="results-head"><div class="results-controls"><button class="filter-toggle" id="filterToggle"><span class="material-symbols-rounded">tune</span> Filters <span id="filterCount"></span></button><div class="sort-control"><button id="sortMenuToggle" class="sort-menu-toggle" aria-label="Sort minifigs" aria-expanded="false"><span class="material-symbols-rounded sort-icon" title="Reverse sort order">swap_vert</span><span id="sortLabel">Name</span><span class="material-symbols-rounded select-arrow">expand_more</span></button><div id="sortMenu" class="sort-menu" role="menu" hidden><button data-sort-field="name">Name</button><button data-sort-field="brand">Brand</button><button data-sort-field="value">Value</button><hr><button data-sort-direction="asc">Ascending</button><button data-sort-direction="desc">Descending</button></div></div></div></div><div id="catalogue" class="catalogue"></div><div id="empty" class="empty-state" hidden><span class="material-symbols-rounded">search_off</span><h2>No minifigs found</h2><p>Try a different search or clear the active filters.</p><button id="resetEmpty">Clear filters</button></div></section></section>
   </main>
+  <section id="wishlistInvitation" aria-labelledby="wishlistInvitationTitle">
+    <article>
+      <img id="wishlistOwnerPhoto" alt="" width="80" height="80" referrerpolicy="no-referrer" hidden>
+      <h1 id="wishlistInvitationTitle">Miguel Reizinho wants to share some info with you</h1>
+      <p id="wishlistAccessStatus" role="status">Checking your Google sign-in…</p>
+      <button id="wishlistGoogleSignIn" type="button" disabled>Sign in with Google</button>
+      <button id="wishlistOwnerSettings" type="button" hidden>Open Collector Settings</button>
+    </article>
+  </section>
   <section id="collectorWishlist" aria-label="Wishlist" hidden></section>
   <dialog id="detail"><button class="close" id="closeDetail" aria-label="Close"><span class="material-symbols-rounded">close</span></button><div id="detailContent"></div></dialog>
   <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle"><div class="confirm-copy"><h2 id="confirmTitle">Confirm change</h2><p id="confirmMessage"></p><div class="confirm-actions"><button type="button" id="cancelConfirm">Cancel</button><button type="button" id="acceptConfirm">Confirm</button></div></div></dialog>
@@ -120,5 +147,5 @@
   <script type="module" src="firebase-sync.js?v=20261212-02"></script>
   <script type="module" src="release-calendar.js?v=20261109-41"></script>
   <script type="module" src="date-time-picker.js?v=20260910-12"></script>
-  <script type="module" src="wishlist/panel.js?v=98"></script>
+  <script type="module" src="wishlist/panel.js?v=99"></script>
 </body></html>

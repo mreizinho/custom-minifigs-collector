@@ -77,6 +77,7 @@ let items = [];
 let syncState = { scope: '', pending: [] };
 let accountApi, accountUser, syncRequest, syncTimer;
 let editingEnabled = !panel;
+let wishlistRole;
 let legacyTransfer;
 const legacyOrigin = 'https://mreizinho.github.io';
 const legacyOpener = new URLSearchParams(location.search).get('legacy') === '1' ? window.opener : null;
@@ -157,6 +158,7 @@ function applyPending(remote, pending) {
 }
 
 function persist(next) {
+  if (!editingEnabled) return;
   const pending = [...syncState.pending];
   if (syncState.scope || syncRequest) {
     const before = new Map(items.map(item => [identity(item), item]));
@@ -176,7 +178,9 @@ function persist(next) {
 
 async function syncWishlist() {
   const user = accountUser;
-  if (!user || syncRequest || !ownsCachedWishlist(user)) return;
+  if (!user || syncRequest) return;
+  if (integration && !accountApi.isWishlistOwner(user)) return loadSharedWishlist(user);
+  if (!ownsCachedWishlist(user)) return;
   const pending = syncState.pending.slice(0, 1000);
   const legacy = syncState.scope ? [] : items.map(item => changeFor(item));
   const transfer = legacyTransfer;
@@ -196,6 +200,11 @@ async function syncWishlist() {
     syncStatus.textContent = '';
     collectorLink.hidden = true;
     setEditingEnabled(true);
+    if (integration) {
+      if (!wishlistRole && legacyOpener) legacyOpener.postMessage({ type: 'wishlist-legacy-ready' }, legacyOrigin);
+      wishlistRole = 'owner';
+      integration.setAccess({ role: wishlistRole });
+    }
     uploaded = true;
     render();
     if (transfer) {
@@ -208,6 +217,7 @@ async function syncWishlist() {
       ? 'Wishlist couldn’t sync. Your edits are saved on this device and will be retried.'
       : error.message || 'Wishlist couldn’t load. It will retry automatically.';
     collectorLink.hidden = !['google_reconnect_required', 'spreadsheet_required'].includes(error.code);
+    if (integration && !wishlistRole) integration.setAccess({ message: syncStatus.textContent, signIn: true, settings: true });
     if (transfer) legacyOpener.postMessage({ type: 'wishlist-legacy-error', error: syncStatus.textContent }, legacyOrigin);
   } finally {
     if (syncRequest === request) {
@@ -217,13 +227,56 @@ async function syncWishlist() {
   }
 }
 
+async function loadSharedWishlist(user) {
+  const request = {};
+  syncRequest = request;
+  try {
+    const shared = await accountApi.readSharedWishlist(user);
+    if (syncRequest !== request) return;
+    items = shared.map(normalizeItem);
+    wishlistRole = 'viewer';
+    integration.setAccess({ role: wishlistRole });
+    render();
+  } catch (error) {
+    if (syncRequest !== request) return;
+    items = [];
+    wishlistRole = undefined;
+    if (detail.open) detail.close();
+    integration.setAccess({ message: error.message, signIn: true });
+    render();
+  } finally {
+    if (syncRequest === request) syncRequest = null;
+  }
+}
+
 function ownsCachedWishlist(user) {
   return !syncState.scope || !!user && syncState.scope.split(':')[0] === user.uid;
 }
 
 function accountChanged(user) {
+  if (integration && accountUser === user && syncRequest) return;
   syncRequest = null;
   accountUser = user;
+  if (integration) {
+    wishlistRole = undefined;
+    const owner = accountApi.isWishlistOwner(user);
+    const cached = JSON.parse(localStorage.getItem(syncStorageKey) || 'null');
+    const legacy = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    items = owner && ownsCachedWishlist(user) ? (cached?.items || legacy).map(normalizeItem) : [];
+    setEditingEnabled(false);
+    if (editor.open) editor.close();
+    if (detail.open) detail.close();
+    collectorLink.hidden = true;
+    syncStatus.textContent = '';
+    integration.setAccess(user
+      ? { message: 'Checking your access…' }
+      : { message: 'Sign in with the Google account Miguel shared the wishlist with.', signIn: true });
+    render();
+    if (owner && !ownsCachedWishlist(user)) {
+      integration.setAccess({ message: 'The saved edits on this device are linked to a different Google account.', signIn: true });
+    } else if (user) syncWishlist();
+    return;
+  }
   collectorLink.hidden = !!user;
   const allowed = ownsCachedWishlist(user);
   if (syncState.scope) items = allowed ? JSON.parse(localStorage.getItem(syncStorageKey)).items.map(normalizeItem) : [];
@@ -242,13 +295,15 @@ function accountChanged(user) {
 function setEditingEnabled(enabled) {
   editingEnabled = enabled;
   for (const id of ['export', 'import']) $('#' + id).disabled = !enabled;
+  if (integration) $('#export').closest('.data-actions').hidden = !enabled;
   if (!integration || window.collectorCatalogue.source) $('#add').disabled = !enabled;
 }
 
 if (legacyOpener) window.addEventListener('message', event => {
   const data = event.data;
   if (event.origin !== legacyOrigin || event.source !== legacyOpener || data?.type !== 'wishlist-legacy-edits'
-    || !accountUser || typeof data.scope !== 'string' || !Array.isArray(data.pending) || !Array.isArray(data.items)) return;
+    || !accountUser || (integration && wishlistRole !== 'owner')
+    || typeof data.scope !== 'string' || !Array.isArray(data.pending) || !Array.isArray(data.items)) return;
   legacyTransfer = data;
   syncWishlist();
 });
@@ -376,6 +431,7 @@ function openDetail(item, minifigs = []) {
     if (isSet) edit();
     else transitionWishlistEdit(detail, '.detail-copy', editor, 'form', edit);
   };
+  $('#edit-detail').hidden = !editingEnabled;
   if (!detail.open) detail.showModal();
   detail.querySelector('.detail-copy').scrollTop = 0;
 }
@@ -448,7 +504,7 @@ function prepareDetailParts(item) {
   const previous = $('#previous-part');
   const next = $('#next-part');
   const close = $('#close-parts');
-  toggle.hidden = item.type !== 'minifigs';
+  toggle.hidden = item.type !== 'minifigs' || (integration && !editingEnabled);
   toggle.setAttribute('aria-expanded', 'false');
   section.hidden = partsTitle.hidden = close.hidden = true;
   details.hidden = figureTitle.hidden = false;
@@ -639,7 +695,7 @@ function card(item, minifigs) {
   actions.classList.add('card-actions');
   if (isMinifig) {
     result.dataset.minifigId = item.id;
-    actions.append(minifigAction(item, 'owned', 'check', 'Owned'), minifigAction(item, 'wishlist', 'favorite', 'Wishlist'));
+    if (editingEnabled) actions.append(minifigAction(item, 'owned', 'check', 'Owned'), minifigAction(item, 'wishlist', 'favorite', 'Wishlist'));
     result.append(link);
   } else {
     const edit = node('button', 'card-action');
@@ -648,7 +704,8 @@ function card(item, minifigs) {
     edit.append(icon('edit'));
     edit.setAttribute('aria-label', 'Edit ' + item.name);
     edit.addEventListener('click', () => openEditor(item));
-    actions.append(edit, link);
+    if (editingEnabled) actions.append(edit);
+    actions.append(link);
   }
   return result;
 }
@@ -702,7 +759,7 @@ function render() {
   const emptyTitle = all.length ? 'No items match these filters.' : 'Wishlist is empty';
   if (integration) {
     $('#empty h2').textContent = emptyTitle;
-    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : 'Add an item to your wishlist.';
+    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : editingEnabled ? 'Add an item to your wishlist.' : '';
     $('#resetEmpty').hidden = !all.length;
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
@@ -797,6 +854,7 @@ form.addEventListener('input', updateMinifigEditFooter);
 form.addEventListener('change', updateMinifigEditFooter);
 
 function openEditor(item = null, type = item?.type || 'minifigs', { code = '', fromOptions = false, returnToDetail } = {}) {
+  if (!editingEnabled) return;
   editorType = type;
   editing = item;
   draftImage = item?.image || '';
@@ -1508,6 +1566,7 @@ function showAddOptions(type = '') {
 }
 
 function addItem() {
+  if (!editingEnabled) return;
   form.reset();
   showAddOptions();
 }
@@ -1776,10 +1835,20 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=5').then(module => {
+    import('./wishlist-account.js?v=6').then(module => {
       accountApi = module;
-      return module.watchAccount(accountChanged, error => { syncStatus.textContent = error.message; });
-    }).catch(error => { syncStatus.textContent = error.message; });
+      if (integration) {
+        integration.connectSignIn(async () => {
+          const { user } = await module.signInToWishlist();
+          if (accountUser === user && !wishlistRole) accountChanged(user);
+        });
+        module.invitationPhoto().then(integration.setPhoto).catch(() => {});
+      }
+      return module.watchAccount(accountChanged);
+    }).catch(error => {
+      syncStatus.textContent = error.message;
+      integration?.setAccess({ message: 'Google sign-in is unavailable. Reload the page to try again.' });
+    });
   }
 } catch {
   items = [];

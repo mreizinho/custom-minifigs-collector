@@ -2,7 +2,7 @@ import { isMinifigureCode, lookup, lookupMinifigureParts } from './bricklink.js'
 import { bricksetResponse, findBricksetSet } from './brickset.js';
 import { bricksetPricesResponse } from './brickset-prices.js';
 import { googleAccessResponse } from './google-access.js';
-import { wishlistResponse } from '../apps/wishlist/sheets-api.mjs';
+import { wishlistResponse, wishlistShareResponse } from '../apps/wishlist/sheets-api.mjs';
 const APP_ID = 'd9dcde89-f32c-46c1-89f8-61d98a8267f1';
 const FIREBASE_PROJECT_ID = 'custom-figures-collector';
 const ALLOWED_ORIGINS = new Set([
@@ -74,7 +74,11 @@ async function authenticatedUser(request) {
   if (!valid || claims.aud !== FIREBASE_PROJECT_ID || claims.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` || !claims.sub || claims.exp <= now || claims.iat > now) {
     throw new Error('Invalid or expired sign-in.');
   }
-  return { localId: claims.sub, googleId: claims.firebase?.identities?.['google.com']?.[0] || '' };
+  return {
+    localId: claims.sub,
+    googleId: claims.firebase?.identities?.['google.com']?.[0] || '',
+    email: claims.email_verified === true && claims.firebase?.sign_in_provider === 'google.com' ? claims.email : ''
+  };
 }
 
 async function cancelNotification(messageId, env) {
@@ -145,13 +149,15 @@ export default {
     const imageMatch = request.method === 'GET' && url.pathname.match(/^\/image\/([a-zA-Z0-9_-]+)$/);
     if (imageMatch) return publicDriveImage(request, imageMatch[1]);
     const origin = request.headers.get('Origin') || '';
-    if (url.pathname === '/wishlist/sync') {
+    if (['/wishlist/sync', '/wishlist/share', '/wishlist/invitation'].includes(url.pathname)) {
       if (!ALLOWED_ORIGINS.has(origin)) return json('', { error: 'Not allowed.' }, 403);
       if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });
       if (request.method !== 'POST') return json(origin, { error: 'Not allowed.' }, 405);
+      if (url.pathname === '/wishlist/invitation') return wishlistShareResponse(env, null, origin, json, true);
       let user;
       try { user = await authenticatedUser(request); }
       catch { return json(origin, { error: 'Sign in with Google to open your wishlist.' }, 401); }
+      if (url.pathname === '/wishlist/share') return wishlistShareResponse(env, user, origin, json, false);
       return wishlistResponse(request, env, user, origin, json, FIREBASE_PROJECT_ID);
     }
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(origin) });

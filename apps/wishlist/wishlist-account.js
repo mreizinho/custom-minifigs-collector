@@ -1,5 +1,37 @@
-import { auth } from '/collector-auth.js?v=2';
-import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
+import { auth, administratorUid, completeGoogleSignInWithMfa } from '/collector-auth.js?v=2';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
+
+const wishlistApi = 'https://cmcollector-reminders.mreizinho.workers.dev/wishlist/';
+
+export function isWishlistOwner(user) {
+  return user?.uid === administratorUid;
+}
+
+export async function signInToWishlist() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try { return await signInWithPopup(auth, provider); }
+  catch (error) {
+    if (error.code === 'auth/multi-factor-auth-required') return completeGoogleSignInWithMfa(error);
+    throw error;
+  }
+}
+
+export async function invitationPhoto() {
+  const response = await fetch(wishlistApi + 'invitation', { method: 'POST', signal: AbortSignal.timeout(10000) });
+  return response.ok ? (await response.json()).photo : '';
+}
+
+export async function readSharedWishlist(user) {
+  const response = await fetch(wishlistApi + 'share', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + await user.getIdToken() },
+    signal: AbortSignal.timeout(30000)
+  });
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || 'Could not open the shared wishlist.');
+  return result.items;
+}
 
 export async function watchAccount(onChange, onError) {
   await auth.authStateReady();

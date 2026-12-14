@@ -29,14 +29,23 @@ async function exchange(parameters, env) {
   return data;
 }
 export async function refreshGoogleAccess(user, env, force = false) {
+  return refreshConnection(user.localId, env, force, user.googleId || '');
+}
+
+export async function refreshWishlistOwnerAccess(env) {
+  if (!env.WISHLIST_OWNER_UID) throw fail('Wishlist sharing is not configured.', 'wishlist_not_configured', 503);
+  return refreshConnection(env.WISHLIST_OWNER_UID, env, false);
+}
+
+async function refreshConnection(uid, env, force, googleId) {
   if (!env.GOOGLE_CONNECTIONS || !env.GOOGLE_OAUTH_CLIENT_SECRET || !env.GOOGLE_TOKEN_ENCRYPTION_KEY) {
     throw fail('Background Google access is not configured yet.', 'google_not_configured', 503);
   }
-  const key = `google:${user.localId}`;
+  const key = `google:${uid}`;
   const stored = await env.GOOGLE_CONNECTIONS.get(key);
   if (!stored) throw fail('Connect Google Drive in CMCollector Settings.', 'google_reconnect_required', 401);
-  const connection = await unseal(stored, user.localId, env);
-  if (connection.googleId !== user.googleId) throw fail('Reconnect Google Drive to continue.', 'google_reconnect_required', 401);
+  const connection = await unseal(stored, uid, env);
+  if (!connection.googleId || (googleId !== undefined && connection.googleId !== googleId)) throw fail('Reconnect Google Drive to continue.', 'google_reconnect_required', 401);
   if (!force && connection.expiresAt > Date.now() + 60000) return connection;
   let token;
   try { token = await exchange({ refresh_token: connection.refreshToken, grant_type: 'refresh_token' }, env); }
@@ -45,7 +54,7 @@ export async function refreshGoogleAccess(user, env, force = false) {
     throw error;
   }
   const refreshed = { ...connection, refreshToken: token.refresh_token || connection.refreshToken, accessToken: token.access_token, expiresAt: Date.now() + Number(token.expires_in || 3600) * 1000 };
-  await env.GOOGLE_CONNECTIONS.put(key, await seal(refreshed, user.localId, env));
+  await env.GOOGLE_CONNECTIONS.put(key, await seal(refreshed, uid, env));
   return refreshed;
 }
 export async function googleAccessResponse(request, env, user, origin, json) {

@@ -5,6 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 [vars]
+WISHLIST_OWNER_UID = "rh8WrITlLTXrsDj5mbJHzA1D4Bk2"
 BRICKLINK_ALLOWED_UID = "rh8WrITlLTXrsDj5mbJHzA1D4Bk2"
 BRICKSET_ALLOWED_UID = "rh8WrITlLTXrsDj5mbJHzA1D4Bk2"
 

@@ -175,6 +175,7 @@ test('a restored account loads Sheets and acknowledges its pending changes', asy
   const item = { id: 'sw001', type: 'minifigs' };
   const writes = [];
   const context = {
+    integration: null,
     accountUser: { uid: 'user' },
     syncState: { scope: 'user:sheet', pending: [pending] },
     syncRequest: null,

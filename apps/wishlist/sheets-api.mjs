@@ -1,8 +1,65 @@
-import { refreshGoogleAccess } from '../../worker/google-access.js';
+import { refreshGoogleAccess, refreshWishlistOwnerAccess } from '../../worker/google-access.js';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
 import { validChange } from './wishlist-sheets-data.mjs';
 
 const guest = '1rDpFScTbHWIG3TEUatUNFVX7E68CoOmcgoDRQmrlwZE';
+const sharedWorkbookKey = env => 'wishlist:workbook:' + env.WISHLIST_OWNER_UID;
+
+function googleRequest(base, token) {
+  return async (path, body) => {
+    const response = await fetch(base + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: 'Bearer ' + token, ...(body && { 'Content-Type': 'application/json' }) },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw Error('Google Drive or Sheets could not open the Wishlist workbook.');
+    return response.json();
+  };
+}
+
+export async function hasWishlistShare(drive, id, email) {
+  let pageToken;
+  do {
+    const query = new URLSearchParams({ fields: 'nextPageToken,permissions(type,role,emailAddress,deleted,expirationTime)' });
+    if (pageToken) query.set('pageToken', pageToken);
+    const page = await drive('/files/' + id + '/permissions?' + query);
+    if ((page.permissions || []).some(permission => permission.type === 'user'
+      && ['reader', 'commenter', 'writer', 'owner'].includes(permission.role)
+      && permission.emailAddress?.toLowerCase() === email.toLowerCase()
+      && !permission.deleted && (!permission.expirationTime || Date.parse(permission.expirationTime) > Date.now()))) return true;
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return false;
+}
+
+export async function wishlistShareResponse(env, user, origin, json, invitation) {
+  const reply = (data, status = 200) => {
+    const response = json(origin, data, status);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  };
+  if (!invitation && (!user?.googleId || !user.email)) return reply({ error: 'Sign in with a verified Google account.' }, 401);
+  try {
+    const { accessToken } = await refreshWishlistOwnerAccess(env);
+    const drive = googleRequest('https://www.googleapis.com/drive/v3', accessToken);
+    if (invitation) {
+      const { user: owner } = await drive('/about?fields=user(photoLink)');
+      const photo = owner?.photoLink && new URL(owner.photoLink);
+      return reply({ photo: photo?.protocol === 'https:' && photo.hostname.endsWith('.googleusercontent.com') ? photo.href : '' });
+    }
+    const id = await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env));
+    if (!id) return reply({ error: 'Miguel’s shared wishlist is temporarily unavailable.' }, 503);
+    const file = await drive('/files/' + id + '?fields=ownedByMe,trashed');
+    if (!file.ownedByMe || file.trashed || !await hasWishlistShare(drive, id, user.email)) {
+      return reply({ error: 'This Google account hasn’t been invited to view Miguel’s wishlist.' }, 403);
+    }
+    const items = await synchronizeWishlist(googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, accessToken), { readOnly: true });
+    return reply({ items });
+  } catch {
+    return invitation ? reply({ photo: '' }) : reply({ error: 'Miguel’s shared wishlist is temporarily unavailable.' }, 503);
+  }
+}
 
 export async function wishlistResponse(request, env, user, origin, json, projectId) {
   const reply = (data, status) => {
@@ -36,16 +93,13 @@ export async function wishlistResponse(request, env, user, origin, json, project
       return reply({ error: 'The edits on this device belong to a different Collector spreadsheet.' }, 409);
     }
     const connection = await refreshGoogleAccess(user, env);
-    const items = await synchronizeWishlist(async (path, body) => {
-      const response = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + id + path, {
-        method: body ? 'POST' : 'GET',
-        headers: { Authorization: 'Bearer ' + connection.accessToken, ...(body && { 'Content-Type': 'application/json' }) },
-        body: body && JSON.stringify(body),
-        signal: AbortSignal.timeout(15000)
-      });
-      if (!response.ok) throw Error('The Collector spreadsheet could not be updated. Check access in CMCollector Settings.');
-      return response.json();
-    }, message);
+    const drive = googleRequest('https://www.googleapis.com/drive/v3', connection.accessToken);
+    const file = await drive('/files/' + id + '?fields=ownedByMe,trashed');
+    if (!file.ownedByMe || file.trashed) return reply({ error: 'Only the spreadsheet owner can edit this wishlist.' }, 403);
+    const items = await synchronizeWishlist(googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, connection.accessToken), message);
+    if (user.localId === env.WISHLIST_OWNER_UID && await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env)) !== id) {
+      await env.GOOGLE_CONNECTIONS.put(sharedWorkbookKey(env), id);
+    }
     return reply({ scope, items }, 200);
   } catch (error) {
     return reply({ error: error.message || 'Wishlist could not sync.', code: error.code }, error.status || 503);

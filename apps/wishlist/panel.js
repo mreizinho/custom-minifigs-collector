@@ -21,6 +21,21 @@ const accent = topbar.querySelector('.brand-accent');
 const originalTitle = title.textContent;
 const originalAccent = accent.textContent;
 const panel = document.getElementById('collectorWishlist');
+const accessStatus = document.getElementById('wishlistAccessStatus');
+const googleSignIn = document.getElementById('wishlistGoogleSignIn');
+const ownerSettings = document.getElementById('wishlistOwnerSettings');
+let wishlistAccess = {};
+
+function updateAccess() {
+  const { role, message, signIn, settings } = wishlistAccess;
+  document.documentElement.classList.toggle('wishlist-locked', isWishlist() && !role);
+  document.body.classList.toggle('wishlist-viewer', isWishlist() && role === 'viewer');
+  accessStatus.textContent = message || 'Checking your Google sign-in…';
+  googleSignIn.disabled = !signIn;
+  ownerSettings.hidden = !settings;
+}
+
+ownerSettings.onclick = () => document.getElementById('settingsToggle').click();
 const search = document.getElementById('search');
 const results = document.getElementById('catalogue');
 const collectionFilters = document.querySelector('.filter-collection');
@@ -119,9 +134,24 @@ function mountPanel() {
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
     find: selector => surface.find(selector),
-    connect: source => { wishlistSource = source; }
+    connect: source => { wishlistSource = source; },
+    setAccess(access) { wishlistAccess = access; updateAccess(); },
+    setPhoto(url) {
+      if (!url) return;
+      const photo = document.getElementById('wishlistOwnerPhoto');
+      photo.onload = () => { photo.hidden = false; };
+      photo.src = url;
+    },
+    connectSignIn(signIn) {
+      googleSignIn.onclick = async () => {
+        googleSignIn.disabled = true;
+        try { await signIn(); }
+        catch { accessStatus.textContent = 'Google sign-in didn’t finish. Try again.'; }
+        finally { if (wishlistAccess.signIn) googleSignIn.disabled = false; }
+      };
+    }
   };
-  mounted = import('/wishlist/app.js?v=83');
+  mounted = import('/wishlist/app.js?v=84');
   return mounted;
 }
 
@@ -146,6 +176,7 @@ function renderRoute({ scroll = false } = {}) {
     applyAccent(savedAccent());
   }
   panel.hidden = !open;
+  updateAccess();
   if (!open) catalogueUrl = location.href;
   if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
   closeSortMenu();
@@ -160,7 +191,7 @@ function renderRoute({ scroll = false } = {}) {
       if (!collectionState) surface.enter(wishlistSource);
       window.dispatchEvent(new CustomEvent('collector-wishlist-route'));
     }).catch(() => {
-      if (isWishlist()) document.getElementById('resultCount').textContent = 'Wishlist could not load. Reload Collector to try again.';
+      if (isWishlist()) accessStatus.textContent = 'Wishlist could not load. Reload the page to try again.';
     });
   } else {
     if (collectionState) surface.leave();

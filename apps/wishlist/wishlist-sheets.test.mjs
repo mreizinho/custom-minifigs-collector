@@ -2,12 +2,45 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { headers, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow } from './wishlist-sheets-data.mjs';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
+import { hasWishlistShare } from './sheets-api.mjs';
 import worker from '../../worker/reminder-api.js';
 
 const item = (id, name, type = 'minifigs') => ({ id, name, type, notes: '=literal', quantity: 1 });
 const change = (item, operation) => ({ id: item.id, type: item.type, item, operation });
 const historyRow = ({ id, item, operation }, action = item ? 'Saved' : 'Removed') =>
   [id, ...Array(8).fill(''), action, operation, item ? JSON.stringify(item) : ''];
+
+test('only active, individually shared Google accounts qualify for Wishlist access', async () => {
+  const calls = [];
+  const drive = async path => {
+    calls.push(path);
+    if (calls.length === 2) return { permissions: [{ type: 'user', role: 'writer', emailAddress: 'VIEWER@example.com' }] };
+    return {
+      nextPageToken: 'next',
+      permissions: [
+        { type: 'anyone', role: 'reader' },
+        { type: 'group', role: 'reader', emailAddress: 'viewer@example.com' },
+        { type: 'user', role: 'reader', emailAddress: 'viewer@example.com', deleted: true },
+        { type: 'user', role: 'reader', emailAddress: 'viewer@example.com', expirationTime: '2020-01-01T00:00:00Z' }
+      ]
+    };
+  };
+  assert.equal(await hasWishlistShare(drive, 'workbook', 'viewer@example.com'), true);
+  assert.match(calls[1], /pageToken=next/);
+  assert.equal(await hasWishlistShare(async () => ({ permissions: [{ type: 'anyone', role: 'reader' }] }),
+    'workbook', 'stranger@example.com'), false);
+});
+
+test('read-only Wishlist loads legacy rows without migrating them or applying changes', async () => {
+  const record = change(item('sw1', 'Saved figure'), 'first');
+  const items = await synchronizeWishlist(async (path, body) => {
+    assert.equal(body, undefined);
+    if (path.startsWith('?')) return { sheets: [{ properties: { title: 'Wishlist Minifigs' } }] };
+    assert.ok(path.startsWith('/values:batchGet?'));
+    return { valueRanges: [{ values: [legacyHeaders, historyRow(record)] }] };
+  }, { readOnly: true, pending: [change(item('sw2', 'Injected change'), 'other')] });
+  assert.deepEqual(items.map(item => item.name), ['Saved figure']);
+});
 
 test('preserves independent edits and ignores retried operation IDs', () => {
   const first = change(item('sw1', 'Original'), 'first');
@@ -104,6 +137,11 @@ test('allows Wishlist only on its own route and requires sign-in for data', asyn
   const preflight = await worker.fetch(request('/wishlist/sync', 'OPTIONS'), {});
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST'), {})).status, 401);
+  assert.equal((await worker.fetch(request('/wishlist/share', 'POST'), {})).status, 401);
+  assert.equal((await worker.fetch(request('/wishlist/share', 'GET'), {})).status, 405);
+  const invitation = await worker.fetch(request('/wishlist/invitation', 'POST'), {});
+  assert.deepEqual(await invitation.json(), { photo: '' });
+  assert.equal(invitation.headers.get('Cache-Control'), 'private, no-store');
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://mreizinho.github.io'), {})).status, 403);
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://example.com'), {})).status, 403);
 });

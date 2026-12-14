@@ -74,7 +74,7 @@ function syncMetadata(existing, metadata, current, items) {
 const metadataFields = 'metadataId,metadataKey,metadataValue';
 const workbookFields = '?fields=sheets.properties(sheetId,title,gridProperties(columnCount,rowCount)),developerMetadata(' + metadataFields + ')';
 
-export async function synchronizeWishlist(request, { pending, legacy }) {
+export async function synchronizeWishlist(request, { pending, legacy, readOnly = false }) {
   for (let attempt = 0; ; attempt++) {
     const workbook = await request(workbookFields);
     const tabs = new Map((workbook.sheets || []).map(({ properties }) => [properties.title, properties]));
@@ -90,6 +90,7 @@ export async function synchronizeWishlist(request, { pending, legacy }) {
     }
 
     const current = currentWishlist(rows, existing ? JSON.parse(existing.metadataValue) : {});
+    if (readOnly) return [...current.items.values()];
     const changes = pendingChanges(current, pending, legacy);
     const items = new Map(current.items);
     const changesByType = { minifigs: new Map(), sets: new Map() };
