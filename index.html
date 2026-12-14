@@ -31,6 +31,7 @@
             appId: 'd9dcde89-f32c-46c1-89f8-61d98a8267f1',
             serviceWorkerPath: '/OneSignalSDKWorker.js',
             serviceWorkerParam: { scope: '/' },
+            promptOptions: { slidedown: { prompts: [{ type: 'push', autoPrompt: false }] } },
             notifyButton: { enable: false }
           });
           resolve(OneSignal);
