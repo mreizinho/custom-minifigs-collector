@@ -403,14 +403,18 @@ function openDetail(item, minifigs = []) {
     zoom.type = 'button';
     zoom.setAttribute('aria-label', 'Zoom minifig photo');
     zoom.setAttribute('aria-pressed', 'false');
-    zoom.onclick = () => setDetailPhotoZoom(!detail.classList.contains('photo-zoomed'));
+    zoom.onclick = () => {
+      if (zoom.getAttribute('aria-disabled') === 'true' || performance.now() < Number(zoom.dataset.suppressZoomUntil)) return;
+      setDetailPhotoZoom(!detail.classList.contains('photo-zoomed'));
+    };
     photo.addEventListener('error', () => {
       if (pane.contains(zoom) && detail.classList.contains('photo-zoomed')) setDetailPhotoZoom(false);
-      zoom.disabled = true;
+      zoom.setAttribute('aria-disabled', 'true');
     }, { once: true });
     photo.replaceWith(zoom);
     zoom.append(photo);
     addDetailNavigation(item, minifigs);
+    addDetailSwipe(zoom, photo, item, minifigs);
   }
   const fields = isSet ? [
     ['Status', statuses[item.status] || ''],
@@ -499,6 +503,85 @@ function addDetailNavigation(item, minifigs) {
     };
     pane.append(button);
   }
+}
+
+function addDetailSwipe(zoom, photo, item, minifigs) {
+  const index = minifigs.indexOf(item);
+  if (index < 0) return;
+  const mobile = matchMedia('(max-width: 600px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pointers = new Set();
+  let start, tracking = false, navigating = false;
+
+  function showPosition(x, opacity) {
+    photo.style.transform = `translate3d(${x}px, 0, 0)`;
+    photo.style.opacity = String(opacity);
+  }
+
+  async function settleSwipe(target, direction) {
+    navigating = true;
+    if (!reducedMotion.matches) {
+      const width = zoom.clientWidth;
+      const animation = photo.animate([
+        { transform: photo.style.transform || 'none', opacity: photo.style.opacity || 1 },
+        { transform: `translate3d(${target ? direction * width * .72 : 0}px, 0, 0)`, opacity: target ? 0 : 1 }
+      ], { duration: 190, easing: 'ease-out', fill: 'forwards' });
+      await animation.finished;
+      animation.cancel();
+    }
+    photo.style.removeProperty('transform');
+    photo.style.removeProperty('opacity');
+    navigating = false;
+    if (!target || !detail.open || !detail.contains(zoom) || detail.classList.contains('photo-zoomed')) return;
+    openDetail(target, minifigs);
+    if (!reducedMotion.matches) {
+      $('#detail-photo img').animate(
+        [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }],
+        { duration: 230, easing: 'ease' }
+      );
+    }
+  }
+
+  zoom.addEventListener('pointerdown', event => {
+    if (!mobile.matches || event.pointerType === 'mouse' || navigating || detail.classList.contains('photo-zoomed')) return;
+    pointers.add(event.pointerId);
+    if (pointers.size > 1) {
+      start = undefined;
+      zoom.dataset.suppressZoomUntil = String(performance.now() + 600);
+      if (tracking) settleSwipe();
+      tracking = false;
+      return;
+    }
+    delete zoom.dataset.suppressZoomUntil;
+    start = { x: event.clientX, y: event.clientY, time: performance.now() };
+    tracking = false;
+  });
+  zoom.addEventListener('pointermove', event => {
+    if (!start || !pointers.has(event.pointerId) || navigating) return;
+    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+    if (!tracking && Math.abs(dx) > 8) tracking = Math.abs(dx) > Math.abs(dy) * 1.15;
+    if (!tracking || reducedMotion.matches) return;
+    const x = minifigs[index + (dx < 0 ? 1 : -1)] ? dx : dx * .18;
+    showPosition(x, 1 - Math.min(.68, Math.abs(x) / Math.max(1, zoom.clientWidth) * .78));
+  });
+  zoom.addEventListener('pointerup', event => {
+    if (!pointers.delete(event.pointerId) || !start || navigating) return;
+    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+    const direction = dx < 0 ? -1 : 1;
+    const qualifies = performance.now() - start.time <= 700
+      && Math.abs(dx) >= Math.max(56, zoom.clientWidth * .12) && Math.abs(dx) > Math.abs(dy) * 1.35;
+    start = undefined;
+    if (!tracking && !qualifies) return;
+    tracking = false;
+    zoom.dataset.suppressZoomUntil = String(performance.now() + 600);
+    settleSwipe(qualifies ? minifigs[index - direction] : undefined, direction);
+  });
+  zoom.addEventListener('pointercancel', event => {
+    if (!pointers.delete(event.pointerId)) return;
+    start = undefined;
+    if (tracking && !navigating) settleSwipe();
+    tracking = false;
+  });
 }
 
 function prepareDetailParts(item) {

@@ -168,6 +168,35 @@ test('reads the upload date of an existing Firestore catalogue', async () => {
   assert.equal(await vm.runInNewContext(read + '\nreadCatalogue("tester")', context), null);
 });
 
+test('Wishlist mobile swipes animate both directions and keep taps available for zoom', async () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const swipe = source.slice(source.indexOf('function addDetailSwipe('), source.indexOf('function prepareDetailParts('));
+  const minifigs = [{ name: 'Previous' }, { name: 'Current' }, { name: 'Next' }];
+  for (const [endX, expected] of [[100, 'Next'], [300, 'Previous'], [200, undefined]]) {
+    const listeners = {};
+    const calls = [];
+    const zoom = { clientWidth: 360, dataset: {}, addEventListener: (type, listener) => { listeners[type] = listener; } };
+    const photo = {
+      style: { removeProperty() {} },
+      animate: () => { calls.push('animate'); return { finished: Promise.resolve(), cancel() {} }; }
+    };
+    vm.runInNewContext(swipe + '\naddDetailSwipe(zoom, photo, minifigs[1], minifigs)', {
+      zoom, photo, minifigs,
+      matchMedia: query => ({ matches: query.includes('max-width') }),
+      performance: { now: () => 100 },
+      detail: { open: true, contains: () => true, classList: { contains: () => false } },
+      openDetail: item => calls.push(item.name), $: () => photo
+    });
+    const pointer = clientX => ({ pointerType: 'touch', pointerId: 1, clientX, clientY: 100 });
+    listeners.pointerdown(pointer(200));
+    listeners.pointermove(pointer(endX));
+    listeners.pointerup(pointer(endX));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, expected ? ['animate', expected, 'animate'] : []);
+    assert.equal(Boolean(zoom.dataset.suppressZoomUntil), Boolean(expected));
+  }
+});
+
 test('the spreadsheet owner opens Wishlist before the background sync completes', () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const accountChanged = source.slice(source.indexOf('function accountChanged('), source.indexOf('function setEditingEnabled('));

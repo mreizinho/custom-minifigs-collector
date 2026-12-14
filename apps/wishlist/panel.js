@@ -145,7 +145,7 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=107';
+  stylesheet.href = '/wishlist/style.css?v=108';
   const shared = stylesheet.cloneNode();
   shared.href = '/catalogue-ui.css?v=8';
   root.prepend(shared, stylesheet);
@@ -174,7 +174,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=88');
+  mounted = import('/wishlist/app.js?v=89');
   return mounted;
 }
 
