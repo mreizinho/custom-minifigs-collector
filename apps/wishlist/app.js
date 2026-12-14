@@ -554,7 +554,8 @@ function renderThemes(itemsInSection) {
 function switchSection() {
   if (integration && !window.collectorCatalogue.source) return;
   if (!integration) closeSortMenu();
-  for (const input of typeFilters) input.checked = '#' + input.value === location.hash;
+  const type = location.hash === '#sets' ? 'sets' : 'minifigs';
+  for (const input of typeFilters) input.checked = input.value === type;
   $('#search').value = '';
   selectedThemes.clear();
   $('#priority-filter').checked = false;
