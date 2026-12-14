@@ -315,8 +315,14 @@ dialog::backdrop { background: #1617129c; }
   grid-template-rows: minmax(0, 1fr);
 }
 .detail-photo {
-  position: relative; display: grid; place-items: center; background: #fff;
+  position: relative; display: grid; place-items: center; overflow: hidden; background: #fff;
 }
+.detail-photo .detail-minifig-arrow { position: absolute; top: 50%; transform: translateY(-50%); color: #777; opacity: .5; }
+.detail-minifig-arrow.previous { inset-inline-start: 5px; }
+.detail-minifig-arrow.next { inset-inline-end: 5px; }
+.detail-minifig-arrow svg { width: 36px; fill: none; stroke: currentColor; stroke-width: .8; stroke-linecap: round; stroke-linejoin: round; }
+.detail-photo .detail-minifig-arrow:is(:hover, :focus-visible) { color: #555; opacity: 1; }
+.detail-minifig-arrow:is(:hover, :focus-visible) svg { stroke-width: 2.4; }
 .detail-photo img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; }
 .detail-photo img.fallback { inset: 25%; width: 50%; height: 50%; opacity: .5; }
 .detail-id { position: absolute; right: 18px; bottom: 18px; color: #70716d; font-size: 13px; }

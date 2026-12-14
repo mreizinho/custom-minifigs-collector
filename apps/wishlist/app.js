@@ -308,12 +308,13 @@ function itemPhoto(item, expanded = false, img = node('img')) {
   return img;
 }
 
-function openDetail(item) {
+function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
   const title = $('#detail-title .detail-figure-title');
   title.textContent = item.name;
   title.title = item.name;
   $('#detail-photo').replaceChildren(itemPhoto(item, true), node('span', 'detail-id', item.id));
+  if (!isSet) addDetailNavigation(item, minifigs);
   const fields = [
     ['Status', isSet ? statuses[item.status] : ''],
     ['Theme', item.group],
@@ -335,8 +336,43 @@ function openDetail(item) {
     detail.close();
     openEditor(item);
   };
-  detail.showModal();
+  if (!detail.open) detail.showModal();
   detail.querySelector('.detail-copy').scrollTop = 0;
+}
+
+function addDetailNavigation(item, minifigs) {
+  const index = minifigs.indexOf(item);
+  const pane = $('#detail-photo');
+  const photo = pane.querySelector('img');
+  let navigating = false;
+  for (const direction of [-1, 1]) {
+    const target = minifigs[index + direction];
+    if (!target) continue;
+    const previous = direction < 0;
+    const button = node('button', `part-arrow detail-minifig-arrow ${previous ? 'previous' : 'next'}`);
+    button.type = 'button';
+    button.setAttribute('aria-label', `${previous ? 'Previous' : 'Next'} minifig: ${target.name}`);
+    const points = previous ? '15 4 7 12 15 20' : '9 4 17 12 9 20';
+    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="${points}"/></svg>`;
+    button.onclick = async () => {
+      if (navigating) return;
+      navigating = true;
+      const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (animate) {
+        await photo.animate([{ opacity: 1 }, { opacity: 0, transform: `translateX(${-72 * direction}%)` }], {
+          duration: 190, easing: 'ease-out', fill: 'forwards'
+        }).finished;
+      }
+      if (!detail.open || !pane.contains(photo)) return;
+      const hadFocus = button.matches(':focus');
+      openDetail(target, minifigs);
+      if (hadFocus) (pane.querySelector(`.${previous ? 'previous' : 'next'}`) || pane.querySelector('button'))?.focus();
+      if (animate) pane.querySelector('img').animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }], {
+        duration: 230, easing: 'ease'
+      });
+    };
+    pane.append(button);
+  }
 }
 
 function prepareDetailParts(item) {
@@ -506,12 +542,12 @@ function minifigAction(item, state, symbol, label) {
   return button;
 }
 
-function card(item) {
+function card(item, minifigs) {
   const isMinifig = item.type === 'minifigs';
   const { card: result, title, description, image, actions } = window.collectorCatalogue.createCard({
     name: item.name, metadata: item.group ? item.id + ' · ' + item.group : item.id,
     badge: isMinifig ? (item.priority ? 'Priority' : '') : statuses[item.status] || '',
-    open: () => openDetail(item)
+    open: () => openDetail(item, minifigs)
   });
   result.dataset.itemType = item.type;
   title.title = item.name;
@@ -591,7 +627,8 @@ function render() {
   });
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
-  $('#items').replaceChildren(...visible.map(card));
+  const minifigs = visible.filter(item => item.type === 'minifigs');
+  $('#items').replaceChildren(...visible.map(item => card(item, minifigs)));
   $('#empty').hidden = visible.length !== 0;
   const emptyTitle = all.length ? 'No items match these filters.' : 'Wishlist is empty';
   if (integration) {
