@@ -426,6 +426,7 @@ dialog::backdrop { background: #1617129c; }
 #part-photo, #parts-status { grid-area: 1 / 2; }
 #part-photo { position: relative; place-self: stretch; overflow: hidden; border-radius: 10px; }
 .parts-gallery button:disabled { visibility: hidden; }
+.parts-gallery button .material-symbols-rounded { font-size: 31.5px; }
 .part-photo-frame { position: absolute; inset: 0; }
 #part-photo img {
   position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box;
