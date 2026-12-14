@@ -321,8 +321,6 @@ body .actions .wish.selected .material-symbols-rounded { color:inherit; }
 .detail-actions #detailWish { background: var(--accent); }
 .detail-actions #detailWish[aria-pressed="false"] { border:1px solid var(--line); background:#fff; color:var(--ink); }
 .detail-actions #detailOwn[aria-pressed="false"] { border:1px solid var(--line); background:#fff; color:var(--ink); }
-.detail-actions .detail-secondary-action { border: 1px solid var(--line); background: var(--control-secondary-background) !important; color: var(--ink); }
-.detail-actions .detail-secondary-action[aria-expanded="true"] { border-color: var(--ink); background: var(--ink) !important; color: var(--paper); }
 .detail-info-overlay {
   position: absolute;
   right: 0;
@@ -811,7 +809,7 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
 .add-figure-dialog h2 { margin:0; font-size:30px; }
 .add-figure-collection { margin:-8px 0 4px; color:var(--muted); }
 .add-figure-dialog label { display:grid; gap:7px; color:var(--muted); font-size:13px; font-weight:600; }
-.add-figure-dialog input,.add-figure-dialog select { width:100%; height:44px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:0 12px; }
+.add-figure-dialog input,.add-figure-dialog select { width:100%; padding:0 12px; }
 .brand-picker-field { position:relative; display:block; }
 .add-figure-dialog .brand-picker-field input { padding-right:44px; }
 .brand-picker-field > button { position:absolute; top:0; right:0; display:grid; width:44px; height:44px; place-items:center; border:0; background:transparent; color:var(--ink); padding:0; }
@@ -885,11 +883,6 @@ body.dark { color-scheme: dark; }
 .dark .detail-actions #detailWish[aria-pressed="true"] { color:#fff; }
 .dark .detail-actions #detailWish[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
 .dark .detail-actions #detailOwn[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
-.dark .detail-actions .detail-secondary-action[aria-expanded="true"] {
-  border-color: var(--ink);
-  background: var(--ink) !important;
-  color: var(--paper);
-}
 .dark .close { background: var(--bg); color: var(--ink); }
 .dark .detail-tags > span::before,
 .dark .detail-custom-tag-label::before,
@@ -1239,9 +1232,7 @@ body:not(.dark) .batch-selection-toggle:not(.is-selected) .batch-selection-toggl
 .batch-tag-editor { margin-top:2px; }
 .batch-tag-editor .detail-tag-suggestions > [data-batch-suggestion-buttons] { display:contents; }
 
-.detail-edit-button { position:absolute; right:18px; bottom:18px; display:grid; place-items:center; width:38px; height:38px; border:1px solid var(--line); border-radius:50%; background:var(--paper); color:var(--ink); padding:0; transition:background-color .15s ease,color .15s ease,border-color .15s ease; }
-body:not(.dark) .detail-edit-button { border-color:var(--line); background:#fff; color:var(--ink); }
-.detail-edit-button:hover,.detail-edit-button:focus-visible,.dark .detail-edit-button:hover,.dark .detail-edit-button:focus-visible { border-color:var(--ink); background:var(--ink); color:var(--paper); }
+.detail-edit-button { position:absolute; right:18px; bottom:18px; }
 .detail-edit-button .material-symbols-rounded { display:block; font-size:21px; line-height:1; }
 .detail-copy.detail-editing { overflow:visible; padding:38px; }
 #detail:has(.detail-copy.detail-editing) { overflow:visible; }
@@ -1271,8 +1262,7 @@ body:not(.dark) .detail-edit-button { border-color:var(--line); background:#fff;
 .detail-picker-menu button:hover,.detail-picker-menu button:focus-visible { background:color-mix(in srgb,var(--accent) 9%,var(--paper)); color:var(--accent); }
 .detail-picker-menu [data-picker-add] { border-top:1px solid var(--line); }
 .detail-edit-fields label { display:grid; gap:5px; color:var(--muted); font-size:12px; font-weight:600; }
-.detail-edit-fields input,.detail-edit-fields select { width:100%; min-width:0; height:40px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:0 11px; }
-:is(.add-figure-dialog, .detail-edit-fields) :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):focus,
+.detail-edit-fields input,.detail-edit-fields select { width:100%; min-width:0; padding:0 12px; }
 .add-figure-dialog .custom-currency-toggle:focus-visible {
   border-color: var(--accent);
   outline: none;
@@ -1294,45 +1284,18 @@ body:not(.dark) .detail-edit-button { border-color:var(--line); background:#fff;
 .detail-edit-icon-actions :is(.detail-delete-figure,.detail-hide-figure):hover,
 .detail-edit-icon-actions :is(.detail-delete-figure,.detail-hide-figure):focus-visible,
 .detail-edit-actions [data-detail-edit-cancel]:hover,
-.detail-edit-actions [data-detail-edit-cancel]:focus-visible,
-#closeDetail:hover,
-#closeDetail:focus-visible { background:color-mix(in srgb,var(--ink) 8%,var(--paper)); }
-body.dark #closeDetail:hover,
-body.dark #closeDetail:focus-visible {
-  border-color:var(--ink);
-  background:var(--ink);
-  color:var(--bg);
-}
+.detail-edit-actions [data-detail-edit-cancel]:focus-visible { background:color-mix(in srgb,var(--ink) 8%,var(--paper)); }
 @media(prefers-reduced-motion:reduce){.detail-edit-status-actions button,.detail-edit-actions button[type="submit"]{transition:none}.detail-edit-status-actions button:hover{transform:none}}
-.dark .detail-edit-button { background:var(--bg); }
-body:not(.dark) #closeDetail:hover,
-body:not(.dark) #closeDetail:focus-visible {
-  border-color:var(--ink);
-  background:var(--ink);
-  color:var(--paper);
-}
-body:not(.dark) .detail-edit-button:hover,
-body:not(.dark) .detail-edit-button:focus-visible {
-  border-color:var(--line);
-  background:color-mix(in srgb,var(--paper) 92%,var(--ink));
-  color:var(--ink);
-}
-body.dark .detail-edit-button:hover,
-body.dark .detail-edit-button:focus-visible {
-  border-color:var(--line);
-  background:color-mix(in srgb,var(--bg) 88%,var(--ink));
-  color:var(--ink);
-}
-body.dark .detail-actions button:not([aria-pressed="true"]):not([aria-expanded="true"]):hover,
-body.dark .detail-actions button:not([aria-pressed="true"]):not([aria-expanded="true"]):focus-visible,
+body.dark .detail-actions button:not(.detail-secondary-action, [aria-pressed="true"]):hover,
+body.dark .detail-actions button:not(.detail-secondary-action, [aria-pressed="true"]):focus-visible,
 body.dark .detail-edit-actions [data-detail-edit-cancel]:hover,
 body.dark .detail-edit-actions [data-detail-edit-cancel]:focus-visible {
   border-color:var(--line);
   background:color-mix(in srgb,var(--bg) 88%,var(--ink)) !important;
   color:var(--ink);
 }
-body:not(.dark) .detail-actions button:not([aria-pressed="true"]):not([aria-expanded="true"]):hover,
-body:not(.dark) .detail-actions button:not([aria-pressed="true"]):not([aria-expanded="true"]):focus-visible {
+body:not(.dark) .detail-actions button:not(.detail-secondary-action, [aria-pressed="true"]):hover,
+body:not(.dark) .detail-actions button:not(.detail-secondary-action, [aria-pressed="true"]):focus-visible {
   border-color:var(--line);
   background:color-mix(in srgb,var(--paper) 92%,var(--ink)) !important;
   color:var(--ink);
@@ -1344,9 +1307,7 @@ body:not(.dark) .detail-actions button:not([aria-pressed="true"]):not([aria-expa
   .detail-edit-form{min-height:auto}.detail-edit-name-row,.detail-edit-brand-origin{grid-template-columns:1fr}.detail-edit-value{grid-template-columns:68px 89px minmax(100px,1fr)}.detail-edit-actions{grid-template-columns:auto 1fr auto auto}
 }
 @media(max-width:600px){
-  #detail .detail-edit-button{position:fixed;top:auto;right:max(8px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:3;width:49px;height:49px;border:0;border-radius:4px;background:var(--accent);color:#fff;box-shadow:0 3px 8px #0004}
-  #detail .detail-edit-button .material-symbols-rounded{font-size:27px}
-  #detail .detail-edit-button:hover,#detail .detail-edit-button:focus-visible{border:0;background:var(--accent);color:#fff}
+  #detail .detail-edit-button{position:fixed;top:auto;right:max(8px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:3;box-shadow:0 3px 8px #0004}
   #detail.image-zoomed .detail-edit-button{display:none}
 }
 
