@@ -314,7 +314,6 @@ function setDetailPhotoZoom(zoomed) {
   detail.classList.toggle('photo-zoomed', zoomed);
   control.setAttribute('aria-pressed', String(zoomed));
   $('#close-detail').setAttribute('aria-label', zoomed ? 'Close photo zoom' : 'Close details');
-  control.focus({ preventScroll: true });
 }
 
 detail.addEventListener('cancel', event => {

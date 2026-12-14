@@ -401,14 +401,19 @@ dialog::backdrop { background: #1617129c; }
 }
 #detail .detail-photo-zoom:disabled { opacity: 1; cursor: default; }
 #detail .detail-photo-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
-#detail.photo-zoomed { width: min(840px, 100%); }
+#detail.photo-zoomed {
+  --zoom-size: min(calc(100vw - 32px), calc(100dvh - 32px));
+  width: var(--zoom-size);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
 #detail.photo-zoomed .detail-grid {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  height: min(840px, calc(100dvh - 32px));
+  height: var(--zoom-size);
 }
 #detail.photo-zoomed :is(.detail-copy, #close-parts, .detail-minifig-arrow, .detail-id) { display: none; }
 #detail.photo-zoomed .detail-photo-zoom { cursor: zoom-out; }
-#detail.photo-zoomed .detail-photo-zoom img { inset: 3%; width: 94%; height: 94%; }
+#detail.photo-zoomed .detail-photo-zoom img { inset: 5%; width: 90%; height: 90%; }
 .detail-id { position: absolute; right: 18px; bottom: 18px; color: #70716d; font-size: 13px; }
 .detail-copy {
   display: flex; flex-direction: column; min-width: 0; min-height: 0;
@@ -526,6 +531,7 @@ dialog::backdrop { background: #1617129c; }
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--detail-photo-height) minmax(0, 1fr);
   }
+  #detail.photo-zoomed { width: 100%; max-height: 100dvh; }
   #detail.photo-zoomed .detail-grid { height: 100%; }
   .detail-copy {
     padding: 22px max(var(--detail-copy-padding), env(safe-area-inset-right))
