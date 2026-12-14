@@ -555,7 +555,7 @@ dialog::backdrop { background: #1617129c; }
   display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px;
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
 }
-#add-options-actions { flex-shrink: 0; }
+#add-options-actions { flex-shrink: 0; justify-content: flex-end; }
 .wishlist-add-options section { min-width: 0; padding: 12px; border: 1px solid var(--line); }
 .wishlist-add-options h3 { margin: 0 0 8px; }
 .wishlist-add-options section > button { margin-top: 8px; }
