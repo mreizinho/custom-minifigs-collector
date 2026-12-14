@@ -429,8 +429,8 @@ dialog::backdrop { background: #1617129c; }
 #detail-fields dt { color: var(--muted); font-size: 13px; }
 #detail-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 #detail-notes { margin-bottom: 16px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
-.wishlist-minifig-detail #detail-fields { display: block; margin: 8px 0 22px; color: var(--muted); font: 700 16px/1.35 Outfit, Arial, sans-serif; }
-.wishlist-minifig-detail #detail-fields:empty { display: none; }
+.wishlist-minifig-detail .detail-figure-title:not([hidden]) { min-block-size: 2lh; }
+.wishlist-minifig-detail #detail-fields { display: block; min-block-size: 1lh; margin: 8px 0 22px; color: var(--muted); font: 700 16px/1.35 Outfit, Arial, sans-serif; }
 .wishlist-minifig-detail #detail-fields dt { display: none; }
 .wishlist-minifig-detail #detail-fields dd { font-weight: inherit; }
 .wishlist-minifig-detail :is(#toggle-parts, #detail-catalogue) { grid-column: 1 / -1; }
