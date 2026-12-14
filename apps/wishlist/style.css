@@ -308,6 +308,7 @@ dialog::backdrop { background: #1617129c; }
   position: absolute; top: 12px; inset-inline-end: var(--detail-control-inset); z-index: 1;
   display: flex; gap: 8px;
 }
+#close-detail { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .detail-grid {
   display: grid;
   height: min(clamp(360px, calc((100vw - 32px) / 2), 420px), calc(100dvh - 32px));
