@@ -529,7 +529,7 @@ function installSettingsUi() {
       'minifig-spreadsheet-id': spreadsheetId,
       'minifig-spreadsheet-url': spreadsheetValue || pendingCloudSettings['minifig-spreadsheet-url'] || '',
       'minifig-collections': JSON.stringify(collections),
-      'minifig-max-columns': document.querySelector('#desktopMaxColumns')?.value || pendingCloudSettings['minifig-max-columns'] || '5'
+      'minifig-max-columns': document.querySelector('#desktopMaxColumns')?.value || pendingCloudSettings['minifig-max-columns'] || '4'
     };
     stageRestoredSpreadsheet(mergedSettings);
     applySettings(mergedSettings);

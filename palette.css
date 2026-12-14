@@ -760,7 +760,7 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
 .catalogue.list .card .actions { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; }
 .catalogue.list .card .condition { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; }
 @media (min-width: 851px) {
-  .catalogue:not(.list) { grid-template-columns:repeat(var(--catalogue-columns,5),minmax(0,1fr)); }
+  .catalogue:not(.list) { grid-template-columns:repeat(var(--catalogue-columns,4),minmax(0,1fr)); }
 }
 .catalogue.list .image-button, .catalogue.list .image-wrap { height: auto; }
 .catalogue.list .image-button { display: block; line-height: 0; }
