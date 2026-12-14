@@ -1,10 +1,14 @@
 import { auth, administratorUid, completeGoogleSignInWithMfa } from '/collector-auth.js?v=2';
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 
 const wishlistApi = 'https://cmcollector-reminders.mreizinho.workers.dev/wishlist/';
 
 export function isWishlistOwner(user) {
   return user?.uid === administratorUid;
+}
+
+export function exitWishlist() {
+  return signOut(auth);
 }
 
 export async function signInToWishlist() {

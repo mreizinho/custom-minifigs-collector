@@ -1835,13 +1835,13 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=6').then(module => {
+    import('./wishlist-account.js?v=7').then(module => {
       accountApi = module;
       if (integration) {
         integration.connectSignIn(async () => {
           const { user } = await module.signInToWishlist();
           if (accountUser === user && !wishlistRole) accountChanged(user);
-        });
+        }, module.exitWishlist);
         module.invitationPhoto().then(integration.setPhoto).catch(() => {});
       }
       return module.watchAccount(accountChanged);

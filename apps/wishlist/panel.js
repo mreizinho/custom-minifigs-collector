@@ -25,11 +25,17 @@ const accessStatus = document.getElementById('wishlistAccessStatus');
 const googleSignIn = document.getElementById('wishlistGoogleSignIn');
 const ownerSettings = document.getElementById('wishlistOwnerSettings');
 let wishlistAccess = {};
+let signOutViewer;
 
 function updateAccess() {
   const { role, message, signIn, settings } = wishlistAccess;
   document.documentElement.classList.toggle('wishlist-locked', isWishlist() && !role);
-  document.body.classList.toggle('wishlist-viewer', isWishlist() && role === 'viewer');
+  const viewer = isWishlist() && role === 'viewer';
+  document.body.classList.toggle('wishlist-viewer', viewer);
+  const exitLabel = viewer ? 'Exit Wishlist' : 'Back to collections';
+  exit.setAttribute('aria-label', exitLabel);
+  exit.title = exit.dataset.menuLabel = exitLabel;
+  exit.firstElementChild.textContent = viewer ? 'logout' : 'undo';
   accessStatus.textContent = message || 'Checking your Google sign-in…';
   googleSignIn.disabled = !signIn;
   ownerSettings.hidden = !settings;
@@ -139,10 +145,14 @@ function mountPanel() {
     setPhoto(url) {
       if (!url) return;
       const photo = document.getElementById('wishlistOwnerPhoto');
+      const larger = new URL(url);
+      larger.pathname = larger.pathname.replace(/=[^/]+$/, '') + '=s256-c';
       photo.onload = () => { photo.hidden = false; };
-      photo.src = url;
+      photo.onerror = () => { photo.onerror = null; photo.src = url; };
+      photo.src = larger.href;
     },
-    connectSignIn(signIn) {
+    connectSignIn(signIn, signOut) {
+      signOutViewer = signOut;
       googleSignIn.onclick = async () => {
         googleSignIn.disabled = true;
         try { await signIn(); }
@@ -151,7 +161,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=84');
+  mounted = import('/wishlist/app.js?v=85');
   return mounted;
 }
 
@@ -211,8 +221,15 @@ link.addEventListener('click', event => {
   event.preventDefault();
   setWishlistOpen(true);
 });
-exit.addEventListener('click', () => {
+exit.addEventListener('click', async () => {
   closeHeaderMenu();
+  if (wishlistAccess.role === 'viewer') {
+    exit.disabled = true;
+    try { await signOutViewer(); }
+    catch { exit.title = 'Could not exit Wishlist. Try again.'; }
+    finally { exit.disabled = false; }
+    return;
+  }
   setWishlistOpen(false);
   const control = link.getClientRects().length ? link : document.getElementById('mobileMenuToggle');
   control?.focus({ preventScroll: true });
