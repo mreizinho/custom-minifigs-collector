@@ -426,6 +426,7 @@ dialog::backdrop { background: #1617129c; }
 #part-photo, #parts-status { grid-area: 1 / 2; }
 #part-photo { position: relative; place-self: stretch; overflow: hidden; border-radius: 10px; }
 .parts-gallery button:disabled { visibility: hidden; }
+.parts-gallery button, #close-parts { background: #fff; color: #242522; }
 .parts-gallery button .material-symbols-rounded {
   font-size: 31.5px; font-variation-settings: 'FILL' 0, 'wght' 280, 'GRAD' 0, 'opsz' 24;
 }
@@ -484,6 +485,7 @@ dialog::backdrop { background: #1617129c; }
 @media (max-width: 600px) {
   #detail {
     --detail-copy-padding: 18px;
+    --detail-photo-height: min(42dvh, 360px);
     position: fixed;
     inset: 0;
     width: 100%;
@@ -493,13 +495,20 @@ dialog::backdrop { background: #1617129c; }
     overflow: hidden;
   }
   .detail-controls {
-    top: max(12px, env(safe-area-inset-top));
+    inset-block: 0;
     inset-inline-end: max(var(--detail-control-inset), env(safe-area-inset-right));
+    pointer-events: none;
+  }
+  .detail-controls > button { position: absolute; inset-inline-end: 0; pointer-events: auto; }
+  #close-detail { top: max(12px, env(safe-area-inset-top)); }
+  #close-parts {
+    top: calc(var(--detail-photo-height) + 14px);
+    inset-inline-end: max(0px, calc(var(--detail-copy-padding) - max(var(--detail-control-inset), env(safe-area-inset-right))));
   }
   .detail-grid {
     height: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: min(42dvh, 360px) minmax(0, 1fr);
+    grid-template-rows: var(--detail-photo-height) minmax(0, 1fr);
   }
   .detail-copy {
     padding: 22px max(var(--detail-copy-padding), env(safe-area-inset-right))
@@ -507,6 +516,9 @@ dialog::backdrop { background: #1617129c; }
   }
   .detail-copy h2 { margin-right: 0; }
   .detail-copy:has(#parts-title:not([hidden])) { padding-top: 14px; }
+  .detail-copy h2:has(#parts-title:not([hidden])) {
+    display: flex; align-items: center; min-height: 48px; padding-inline-end: 46px;
+  }
 }
 .dialog-header, .dialog-actions, .lookup { display: flex; align-items: center; gap: 8px; }
 .dialog-header { justify-content: space-between; margin-bottom: 13px; }

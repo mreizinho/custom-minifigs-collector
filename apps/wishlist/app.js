@@ -499,6 +499,11 @@ function prepareDetailParts(item) {
   }
   previous.onclick = () => movePart(-1);
   next.onclick = () => movePart(1);
+  for (const button of [previous, next]) {
+    button.onpointerup = event => {
+      if (event.pointerType === 'touch') button.blur();
+    };
+  }
   detail.onkeydown = event => {
     if (section.hidden) return;
     if (event.key === 'Escape') {
