@@ -41,20 +41,31 @@ export async function wishlistShareResponse(env, user, origin, json, invitation)
   };
   if (!invitation && (!user?.googleId || !user.email)) return reply({ error: 'Sign in with a verified Google account.' }, 401);
   try {
-    const { accessToken } = await refreshWishlistOwnerAccess(env);
-    const drive = googleRequest('https://www.googleapis.com/drive/v3', accessToken);
-    const id = await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env));
-    if (invitation) return reply(id ? await wishlistOwnerProfile(drive, id) : { name: '', photo: '' });
-    if (!id) return reply({ error: 'The shared wishlist is temporarily unavailable.' }, 503);
-    const file = await drive('/files/' + id + '?fields=ownedByMe,trashed');
-    if (!file.ownedByMe || file.trashed || !await hasWishlistShare(drive, id, user.email)) {
+    if (invitation) {
+      const { accessToken } = await refreshWishlistOwnerAccess(env);
+      const drive = googleRequest('https://www.googleapis.com/drive/v3', accessToken);
+      const id = await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env));
+      return reply(id ? await wishlistOwnerProfile(drive, id) : { name: '', photo: '' });
+    }
+    const items = await readAuthorizedSharedWishlist(env, user);
+    if (!items) {
       return reply({ error: 'This Google account hasn’t been invited to view the wishlist.' }, 403);
     }
-    const items = await synchronizeWishlist(googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, accessToken), { readOnly: true });
     return reply({ items });
   } catch {
     return invitation ? reply({ name: '', photo: '' }) : reply({ error: 'The shared wishlist is temporarily unavailable.' }, 503);
   }
+}
+
+export async function readAuthorizedSharedWishlist(env, user) {
+  if (!user.googleId || !user.email) return null;
+  const { accessToken } = await refreshWishlistOwnerAccess(env);
+  const drive = googleRequest('https://www.googleapis.com/drive/v3', accessToken);
+  const id = await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env));
+  if (!id) throw Error('The shared wishlist is temporarily unavailable.');
+  const file = await drive('/files/' + id + '?fields=ownedByMe,trashed');
+  if (!file.ownedByMe || file.trashed || !await hasWishlistShare(drive, id, user.email)) return null;
+  return synchronizeWishlist(googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, accessToken), { readOnly: true });
 }
 
 export async function wishlistOwnerProfile(drive, id) {

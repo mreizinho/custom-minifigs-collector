@@ -504,7 +504,7 @@ function prepareDetailParts(item) {
   const previous = $('#previous-part');
   const next = $('#next-part');
   const close = $('#close-parts');
-  toggle.hidden = item.type !== 'minifigs' || (integration && !editingEnabled);
+  toggle.hidden = item.type !== 'minifigs';
   toggle.setAttribute('aria-expanded', 'false');
   section.hidden = partsTitle.hidden = close.hidden = true;
   details.hidden = figureTitle.hidden = false;

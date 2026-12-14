@@ -88,7 +88,8 @@
     #wishlistGoogleSignIn { display:inline-flex; align-items:center; gap:9px; }
     #wishlistGoogleSignIn svg { width:18px; height:18px; fill:currentColor; }
     #wishlistInvitation [hidden] { display:none; }
-    .wishlist-viewer #addFigure { display:none; }
+    .wishlist-viewer :is(#addFigure, #demoBadge) { display:none; }
+    .wishlist-viewer #wishlistExit .material-symbols-rounded { transform:scale(.85); }
   </style>
 </head>
 <body>
@@ -153,5 +154,5 @@
   <script type="module" src="firebase-sync.js?v=20261214-02"></script>
   <script type="module" src="release-calendar.js?v=20261109-41"></script>
   <script type="module" src="date-time-picker.js?v=20260910-12"></script>
-  <script type="module" src="wishlist/panel.js?v=101"></script>
+  <script type="module" src="wishlist/panel.js?v=102"></script>
 </body></html>

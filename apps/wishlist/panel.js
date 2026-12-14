@@ -24,6 +24,12 @@ const panel = document.getElementById('collectorWishlist');
 const accessStatus = document.getElementById('wishlistAccessStatus');
 const googleSignIn = document.getElementById('wishlistGoogleSignIn');
 const ownerSettings = document.getElementById('wishlistOwnerSettings');
+const demoBadge = document.getElementById('demoBadge');
+const viewerBadge = document.createElement('span');
+viewerBadge.className = 'demo-badge';
+viewerBadge.textContent = 'VIEWER';
+viewerBadge.hidden = true;
+demoBadge.after(viewerBadge);
 let wishlistAccess = {};
 let signOutViewer;
 
@@ -32,6 +38,7 @@ function updateAccess() {
   document.documentElement.classList.toggle('wishlist-locked', isWishlist() && !role);
   const viewer = isWishlist() && role === 'viewer';
   document.body.classList.toggle('wishlist-viewer', viewer);
+  viewerBadge.hidden = !viewer;
   const exitLabel = viewer ? 'Exit Wishlist' : 'Back to collections';
   exit.setAttribute('aria-label', exitLabel);
   exit.title = exit.dataset.menuLabel = exitLabel;
@@ -162,7 +169,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=86');
+  mounted = import('/wishlist/app.js?v=87');
   return mounted;
 }
 

@@ -2,7 +2,7 @@ import { isMinifigureCode, lookup, lookupMinifigureParts } from './bricklink.js'
 import { bricksetResponse, findBricksetSet } from './brickset.js';
 import { bricksetPricesResponse } from './brickset-prices.js';
 import { googleAccessResponse } from './google-access.js';
-import { wishlistResponse, wishlistShareResponse } from '../apps/wishlist/sheets-api.mjs';
+import { readAuthorizedSharedWishlist, wishlistResponse, wishlistShareResponse } from '../apps/wishlist/sheets-api.mjs';
 const APP_ID = 'd9dcde89-f32c-46c1-89f8-61d98a8267f1';
 const FIREBASE_PROJECT_ID = 'custom-figures-collector';
 const ALLOWED_ORIGINS = new Set([
@@ -190,11 +190,18 @@ export default {
         return response;
       }
       if (url.pathname === '/bricklink' || url.pathname === '/bricklink/parts') {
-        if (!env.BRICKLINK_ALLOWED_UID || user.localId !== env.BRICKLINK_ALLOWED_UID) return json(origin, { error: 'BrickLink lookup is not enabled for this account.' }, 403);
+        const parts = url.pathname.endsWith('/parts');
+        const owner = env.BRICKLINK_ALLOWED_UID && user.localId === env.BRICKLINK_ALLOWED_UID;
+        if (!owner && !parts) return json(origin, { error: 'BrickLink lookup is not enabled for this account.' }, 403);
         const body = await request.json();
         const code = typeof body?.code === 'string' ? body.code.trim().toLowerCase() : '';
         if (!isMinifigureCode(code)) return json(origin, { error: 'Enter a valid BrickLink minifigure code.' }, 400);
-        const parts = url.pathname.endsWith('/parts');
+        if (!owner) {
+          const items = await readAuthorizedSharedWishlist(env, user);
+          if (!items?.some(item => item.type === 'minifigs' && item.id.toLowerCase() === code)) {
+            return json(origin, { error: 'Individual parts are available for minifigs in your shared wishlist.' }, 403);
+          }
+        }
         const cachePath = parts ? 'bricklink-parts-cache/v3' : 'bricklink-cache/v2';
         const cacheKey = new Request(`${url.origin}/${cachePath}/${code}`);
         const cached = await caches.default.match(cacheKey);
