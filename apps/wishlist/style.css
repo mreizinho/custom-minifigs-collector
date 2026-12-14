@@ -434,9 +434,11 @@ dialog::backdrop { background: #1617129c; }
 #part-photo:has(.part-color-badge) img { padding-bottom: 25px; }
 .part-color-badge {
   position: absolute; inset-inline-end: 8px; bottom: 8px; max-width: calc(100% - 16px);
+  display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 6px; border-radius: 999px; background: #eeefec; color: #242522;
   font-size: 11px; line-height: 1.2; overflow-wrap: anywhere;
 }
+.part-color-badge .material-symbols-rounded { flex: 0 0 auto; font-size: 13px; }
 #parts-status { color: var(--muted); text-align: center; }
 .part-arrow { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .part-arrow .material-symbols-rounded { font-size: 32px; font-variation-settings: 'wght' 300; }

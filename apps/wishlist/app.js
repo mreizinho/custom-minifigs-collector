@@ -470,7 +470,11 @@ function prepareDetailParts(item) {
     });
     image.src = fullSize;
     frame.append(image);
-    if (part.colorName) frame.append(node('span', 'part-color-badge', part.colorName));
+    if (part.colorName) {
+      const badge = node('span', 'part-color-badge');
+      badge.append(icon('palette'), node('span', '', part.colorName));
+      frame.append(badge);
+    }
     photo.append(frame);
   }
   async function movePart(direction) {
