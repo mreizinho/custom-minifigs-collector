@@ -412,7 +412,7 @@ dialog::backdrop { background: #1617129c; }
 .wishlist-minifig-detail #detail-fields:empty { display: none; }
 .wishlist-minifig-detail #detail-fields dt { display: none; }
 .wishlist-minifig-detail #detail-fields dd { font-weight: inherit; }
-.wishlist-minifig-detail :is(#toggle-parts, #detail-catalogue) { grid-column: 1; }
+.wishlist-minifig-detail :is(#toggle-parts, #detail-catalogue) { grid-column: 1 / -1; }
 #minifig-details { display: contents; }
 #minifig-details > * { flex-shrink: 0; }
 .detail-copy:has(#parts-title:not([hidden])) { padding-top: 24px; }
