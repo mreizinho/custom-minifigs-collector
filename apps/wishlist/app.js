@@ -333,11 +333,35 @@ function openDetail(item, minifigs = []) {
   $('#detail-catalogue').replaceChildren(link);
   prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
-    detail.close();
-    openEditor(item, item.type, { returnToDetail: saved => openDetail(saved, minifigs.map(entry => entry === item ? saved : entry)) });
+    const edit = () => {
+      detail.close();
+      openEditor(item, item.type, { returnToDetail: saved => openDetail(saved, minifigs.map(entry => entry === item ? saved : entry)) });
+    };
+    if (isSet) edit();
+    else transitionWishlistEdit(detail, '.detail-copy', editor, 'form', edit);
   };
   if (!detail.open) detail.showModal();
   detail.querySelector('.detail-copy').scrollTop = 0;
+}
+
+async function transitionWishlistEdit(from, fromPanel, to, toPanel, renderNext, reverse = false) {
+  const current = from.querySelector(fromPanel);
+  if (!current?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    renderNext();
+    return;
+  }
+  if (current.getAnimations().some(animation => animation.id === 'wishlist-edit-exit')) return;
+  const exit = current.animate([{ opacity: 1, transform: 'translateX(0)' }, {
+    opacity: 0, transform: `translateX(${reverse ? 8 : -6}px)`
+  }], { duration: 90, easing: 'ease-in', fill: 'forwards' });
+  exit.id = 'wishlist-edit-exit';
+  try { await exit.finished; } catch { return; }
+  exit.cancel();
+  if (!from.open) return;
+  renderNext();
+  to.querySelector(toPanel).animate([{ opacity: 0, transform: `translateX(${reverse ? -8 : 8}px)` }, {
+    opacity: 1, transform: 'translateX(0)'
+  }], { duration: 150, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 function addDetailNavigation(item, minifigs) {
@@ -711,14 +735,19 @@ function minifigEditState() {
 function updateMinifigEditFooter() {
   if (!editor.classList.contains('minifig-edit-dialog')) return;
   const dirty = minifigEditState() !== initialMinifigEdit;
-  editorSubmit.hidden = editorSubmit.disabled = !dirty;
+  form.classList.toggle('is-dirty', dirty);
+  editorSubmit.disabled = !dirty;
   editFooterCancel.textContent = dirty ? 'Cancel' : 'Close';
 }
 
-editFooterCancel.addEventListener('click', () => {
-  editor.close();
-  returnFromMinifigEdit?.(editing);
-});
+function finishMinifigEdit(item) {
+  editorSubmit.disabled = true;
+  transitionWishlistEdit(editor, 'form', detail, '.detail-copy', () => {
+    editor.close();
+    returnFromMinifigEdit?.(item);
+  }, true);
+}
+editFooterCancel.addEventListener('click', () => finishMinifigEdit(editing));
 form.addEventListener('input', updateMinifigEditFooter);
 form.addEventListener('change', updateMinifigEditFooter);
 
@@ -1383,10 +1412,12 @@ form.addEventListener('submit', event => {
   });
   try {
     persist(editing ? items.map(old => old === editing ? item : old) : [item, ...items]);
-    editor.close();
+    if (returnFromMinifigEdit) {
+      editorSubmit.disabled = true;
+      finishMinifigEdit(item);
+    } else editor.close();
     render();
     $('#notice').textContent = item.name + ' saved.';
-    returnFromMinifigEdit?.(item);
   } catch {
     feedback.textContent = 'Your browser could not save the wishlist.';
   }
