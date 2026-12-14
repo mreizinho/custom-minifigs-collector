@@ -43,22 +43,29 @@ export async function wishlistShareResponse(env, user, origin, json, invitation)
   try {
     const { accessToken } = await refreshWishlistOwnerAccess(env);
     const drive = googleRequest('https://www.googleapis.com/drive/v3', accessToken);
-    if (invitation) {
-      const { user: owner } = await drive('/about?fields=user(photoLink)');
-      const photo = owner?.photoLink && new URL(owner.photoLink);
-      return reply({ photo: photo?.protocol === 'https:' && photo.hostname.endsWith('.googleusercontent.com') ? photo.href : '' });
-    }
     const id = await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env));
-    if (!id) return reply({ error: 'Miguel’s shared wishlist is temporarily unavailable.' }, 503);
+    if (invitation) return reply(id ? await wishlistOwnerProfile(drive, id) : { name: '', photo: '' });
+    if (!id) return reply({ error: 'The shared wishlist is temporarily unavailable.' }, 503);
     const file = await drive('/files/' + id + '?fields=ownedByMe,trashed');
     if (!file.ownedByMe || file.trashed || !await hasWishlistShare(drive, id, user.email)) {
-      return reply({ error: 'This Google account hasn’t been invited to view Miguel’s wishlist.' }, 403);
+      return reply({ error: 'This Google account hasn’t been invited to view the wishlist.' }, 403);
     }
     const items = await synchronizeWishlist(googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, accessToken), { readOnly: true });
     return reply({ items });
   } catch {
-    return invitation ? reply({ photo: '' }) : reply({ error: 'Miguel’s shared wishlist is temporarily unavailable.' }, 503);
+    return invitation ? reply({ name: '', photo: '' }) : reply({ error: 'The shared wishlist is temporarily unavailable.' }, 503);
   }
+}
+
+export async function wishlistOwnerProfile(drive, id) {
+  const file = await drive('/files/' + id + '?fields=ownedByMe,trashed,owners(me,displayName,photoLink)');
+  const owner = file.ownedByMe && !file.trashed && file.owners?.find(owner => owner.me);
+  if (!owner) return { name: '', photo: '' };
+  const photo = URL.canParse(owner.photoLink) ? new URL(owner.photoLink) : null;
+  return {
+    name: owner.displayName || '',
+    photo: photo?.protocol === 'https:' && photo.hostname.endsWith('.googleusercontent.com') ? photo.href : ''
+  };
 }
 
 export async function wishlistResponse(request, env, user, origin, json, projectId) {

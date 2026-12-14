@@ -270,7 +270,7 @@ function accountChanged(user) {
     syncStatus.textContent = '';
     integration.setAccess(user
       ? { message: 'Checking your access…' }
-      : { message: 'Sign in with the Google account Miguel shared the wishlist with.', signIn: true });
+      : { message: 'Sign in by clicking in the button bellow', signIn: true });
     render();
     if (owner && !ownsCachedWishlist(user)) {
       integration.setAccess({ message: 'The saved edits on this device are linked to a different Google account.', signIn: true });
@@ -1835,14 +1835,14 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=7').then(module => {
+    import('./wishlist-account.js?v=8').then(module => {
       accountApi = module;
       if (integration) {
         integration.connectSignIn(async () => {
           const { user } = await module.signInToWishlist();
           if (accountUser === user && !wishlistRole) accountChanged(user);
         }, module.exitWishlist);
-        module.invitationPhoto().then(integration.setPhoto).catch(() => {});
+        module.invitationOwner().then(integration.setOwner).catch(() => {});
       }
       return module.watchAccount(accountChanged);
     }).catch(error => {

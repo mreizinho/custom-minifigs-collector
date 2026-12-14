@@ -142,7 +142,8 @@ function mountPanel() {
     find: selector => surface.find(selector),
     connect: source => { wishlistSource = source; },
     setAccess(access) { wishlistAccess = access; updateAccess(); },
-    setPhoto(url) {
+    setOwner({ name, photo: url }) {
+      if (name) document.getElementById('wishlistInvitationTitle').textContent = name + ' wants to share something with you';
       if (!url) return;
       const photo = document.getElementById('wishlistOwnerPhoto');
       const larger = new URL(url);
@@ -161,7 +162,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=85');
+  mounted = import('/wishlist/app.js?v=86');
   return mounted;
 }
 

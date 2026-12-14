@@ -21,9 +21,9 @@ export async function signInToWishlist() {
   }
 }
 
-export async function invitationPhoto() {
+export async function invitationOwner() {
   const response = await fetch(wishlistApi + 'invitation', { method: 'POST', signal: AbortSignal.timeout(10000) });
-  return response.ok ? (await response.json()).photo : '';
+  return response.ok ? response.json() : {};
 }
 
 export async function readSharedWishlist(user) {

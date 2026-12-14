@@ -2,13 +2,24 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { headers, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow } from './wishlist-sheets-data.mjs';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
-import { hasWishlistShare } from './sheets-api.mjs';
+import { hasWishlistShare, wishlistOwnerProfile } from './sheets-api.mjs';
 import worker from '../../worker/reminder-api.js';
 
 const item = (id, name, type = 'minifigs') => ({ id, name, type, notes: '=literal', quantity: 1 });
 const change = (item, operation) => ({ id: item.id, type: item.type, item, operation });
 const historyRow = ({ id, item, operation }, action = item ? 'Saved' : 'Removed') =>
   [id, ...Array(8).fill(''), action, operation, item ? JSON.stringify(item) : ''];
+
+test('invitation identifies the owner of the linked spreadsheet', async () => {
+  const photoLink = 'https://lh3.googleusercontent.com/owner-photo';
+  const owners = [{ me: false, displayName: 'Other user' }, { me: true, displayName: 'Workbook Owner', photoLink }];
+  const result = await wishlistOwnerProfile(async path => {
+    assert.match(path, /^\/files\/workbook\?fields=/);
+    return { ownedByMe: true, owners };
+  }, 'workbook');
+  assert.deepEqual(result, { name: 'Workbook Owner', photo: photoLink });
+  assert.deepEqual(await wishlistOwnerProfile(async () => ({ ownedByMe: false, owners }), 'workbook'), { name: '', photo: '' });
+});
 
 test('only active, individually shared Google accounts qualify for Wishlist access', async () => {
   const calls = [];
@@ -140,7 +151,7 @@ test('allows Wishlist only on its own route and requires sign-in for data', asyn
   assert.equal((await worker.fetch(request('/wishlist/share', 'POST'), {})).status, 401);
   assert.equal((await worker.fetch(request('/wishlist/share', 'GET'), {})).status, 405);
   const invitation = await worker.fetch(request('/wishlist/invitation', 'POST'), {});
-  assert.deepEqual(await invitation.json(), { photo: '' });
+  assert.deepEqual(await invitation.json(), { name: '', photo: '' });
   assert.equal(invitation.headers.get('Cache-Control'), 'private, no-store');
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://mreizinho.github.io'), {})).status, 403);
   assert.equal((await worker.fetch(request('/wishlist/sync', 'POST', 'https://example.com'), {})).status, 403);
