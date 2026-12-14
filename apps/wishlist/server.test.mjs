@@ -43,27 +43,27 @@ const { server } = await import('./server.mjs');
 if (!server.listening) await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-test('BrickLink parts lookup keeps the part IDs, colors and alternate entries from the inventory', async () => {
+test('BrickLink parts lookup shows LEGO colour names with BrickLink names as a fallback', async () => {
   const { lookupMinifigureParts } = await import('../../worker/bricklink.js');
   const credentials = { consumerKey: 'key', consumerSecret: 'secret', token: 'token', tokenSecret: 'secret' };
   const parts = await lookupMinifigureParts('sw1477', credentials, async (url, options) => {
     assert.match(options.headers.Authorization, /^OAuth /);
     if (url === 'https://api.bricklink.com/api/store/v1/colors') {
       return Response.json({ meta: { code: 200 }, data: [
-        { color_id: 89, color_name: 'Dark Purple' }, { color_id: 90, color_name: 'Light Nougat' }
+        { color_id: 89, color_name: 'Dark Purple' }, { color_id: 999, color_name: 'Unmapped Colour' }
       ] });
     }
     assert.equal(url, 'https://api.bricklink.com/api/store/v1/items/MINIFIG/sw1477/subsets');
     return Response.json({ meta: { code: 200 }, data: [{ match_no: 0, entries: [
       { item: { type: 'PART', no: '7251', name: 'Headgear' }, color_id: 89, quantity: 1 },
-      { item: { type: 'PART', no: '36036', name: 'Lower Body' }, color_id: 89, quantity: 1, is_alternate: true },
+      { item: { type: 'PART', no: '36036', name: 'Lower Body' }, color_id: 999, quantity: 1, is_alternate: true },
       { item: { type: 'PART', no: '3626pb3999', name: 'Head' }, color_id: 90, quantity: 1 },
       { item: { type: 'PART', no: 'extra', name: 'Extra' }, color_id: 0, quantity: 0, extra_quantity: 1 }
     ] }] });
   });
   assert.deepEqual(parts, [
-    { id: '7251', name: 'Headgear', quantity: 1, alternate: false, colorName: 'Dark Purple', image: 'https://img.bricklink.com/ItemImage/PT/89/7251.t1.png' },
-    { id: '36036', name: 'Lower Body', quantity: 1, alternate: true, colorName: 'Dark Purple', image: 'https://img.bricklink.com/ItemImage/PT/89/36036.t1.png' },
+    { id: '7251', name: 'Headgear', quantity: 1, alternate: false, colorName: 'Medium Lilac', image: 'https://img.bricklink.com/ItemImage/PT/89/7251.t1.png' },
+    { id: '36036', name: 'Lower Body', quantity: 1, alternate: true, colorName: 'Unmapped Colour', image: 'https://img.bricklink.com/ItemImage/PT/999/36036.t1.png' },
     { id: '3626pb3999', name: 'Head', quantity: 1, alternate: false, colorName: 'Light Nougat', image: 'https://img.bricklink.com/ItemImage/PT/90/3626pb3999.t1.png' }
   ]);
 });

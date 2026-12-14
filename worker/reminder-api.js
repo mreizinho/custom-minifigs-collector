@@ -189,7 +189,7 @@ export default {
         const code = typeof body?.code === 'string' ? body.code.trim().toLowerCase() : '';
         if (!isMinifigureCode(code)) return json(origin, { error: 'Enter a valid BrickLink minifigure code.' }, 400);
         const parts = url.pathname.endsWith('/parts');
-        const cachePath = parts ? 'bricklink-parts-cache/v2' : 'bricklink-cache/v2';
+        const cachePath = parts ? 'bricklink-parts-cache/v3' : 'bricklink-cache/v2';
         const cacheKey = new Request(`${url.origin}/${cachePath}/${code}`);
         const cached = await caches.default.match(cacheKey);
         if (cached) return json(origin, await cached.json());
