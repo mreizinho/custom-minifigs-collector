@@ -377,7 +377,7 @@ dialog::backdrop { background: #1617129c; }
 #detail-catalogue .detail-link { height: 100%; }
 #edit-detail {
   align-self: flex-end; margin-top: auto;
-  margin-inline-end: calc(var(--detail-control-inset) - var(--detail-copy-padding));
+  margin-inline-end: calc(18px - var(--detail-copy-padding));
   background: light-dark(#fff, var(--bg));
 }
 .detail-link {
