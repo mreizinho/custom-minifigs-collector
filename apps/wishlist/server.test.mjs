@@ -168,6 +168,24 @@ test('reads the upload date of an existing Firestore catalogue', async () => {
   assert.equal(await vm.runInNewContext(read + '\nreadCatalogue("tester")', context), null);
 });
 
+test('the spreadsheet owner opens Wishlist before the background sync completes', () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const accountChanged = source.slice(source.indexOf('function accountChanged('), source.indexOf('function setEditingEnabled('));
+  const events = [];
+  const context = {
+    accountApi: { isWishlistOwner: () => true },
+    integration: { setAccess: access => events.push(access.role) },
+    syncRequest: null, accountUser: null, wishlistRole: null, items: [],
+    ownsCachedWishlist: () => true,
+    localStorage: { getItem: () => null }, storageKey: 'legacy', syncStorageKey: 'synced',
+    setEditingEnabled() {}, editor: {}, detail: {}, collectorLink: {}, syncStatus: {},
+    render: () => events.push('render'),
+    syncWishlist: () => events.push('sync')
+  };
+  vm.runInNewContext(accountChanged + '\naccountChanged({ uid: "owner" })', context);
+  assert.deepEqual(events, ['owner', 'render', 'sync']);
+});
+
 test('a restored account loads Sheets and acknowledges its pending changes', async () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const sync = source.slice(source.indexOf('async function syncWishlist()'), source.indexOf('function ownsCachedWishlist'));

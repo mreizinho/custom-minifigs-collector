@@ -78,6 +78,7 @@ let syncState = { scope: '', pending: [] };
 let accountApi, accountUser, syncRequest, syncTimer;
 let editingEnabled = !panel;
 let wishlistRole;
+let invitationRequested = false;
 let legacyTransfer;
 const legacyOrigin = 'https://mreizinho.github.io';
 const legacyOpener = new URLSearchParams(location.search).get('legacy') === '1' ? window.opener : null;
@@ -199,12 +200,10 @@ async function syncWishlist() {
     saveWishlist(applyPending(data.items.map(normalizeItem), remaining), { scope: data.scope, pending: remaining });
     syncStatus.textContent = '';
     collectorLink.hidden = true;
-    setEditingEnabled(true);
-    if (integration) {
-      if (!wishlistRole && legacyOpener) legacyOpener.postMessage({ type: 'wishlist-legacy-ready' }, legacyOrigin);
-      wishlistRole = 'owner';
-      integration.setAccess({ role: wishlistRole });
+    if (integration && !editingEnabled && legacyOpener) {
+      legacyOpener.postMessage({ type: 'wishlist-legacy-ready' }, legacyOrigin);
     }
+    setEditingEnabled(true);
     uploaded = true;
     render();
     if (transfer) {
@@ -217,7 +216,6 @@ async function syncWishlist() {
       ? 'Wishlist couldn’t sync. Your edits are saved on this device and will be retried.'
       : error.message || 'Wishlist couldn’t load. It will retry automatically.';
     collectorLink.hidden = !['google_reconnect_required', 'spreadsheet_required'].includes(error.code);
-    if (integration && !wishlistRole) integration.setAccess({ message: syncStatus.textContent, signIn: true, settings: true });
     if (transfer) legacyOpener.postMessage({ type: 'wishlist-legacy-error', error: syncStatus.textContent }, legacyOrigin);
   } finally {
     if (syncRequest === request) {
@@ -258,23 +256,35 @@ function accountChanged(user) {
   syncRequest = null;
   accountUser = user;
   if (integration) {
-    wishlistRole = undefined;
     const owner = accountApi.isWishlistOwner(user);
-    const cached = JSON.parse(localStorage.getItem(syncStorageKey) || 'null');
-    const legacy = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    items = owner && ownsCachedWishlist(user) ? (cached?.items || legacy).map(normalizeItem) : [];
+    const canUseCache = owner && ownsCachedWishlist(user);
+    wishlistRole = owner ? 'owner' : undefined;
+    items = [];
+    if (canUseCache) {
+      const cached = JSON.parse(localStorage.getItem(syncStorageKey) || 'null');
+      items = (cached?.items || JSON.parse(localStorage.getItem(storageKey) || '[]')).map(normalizeItem);
+    }
     setEditingEnabled(false);
     if (editor.open) editor.close();
     if (detail.open) detail.close();
     collectorLink.hidden = true;
-    syncStatus.textContent = '';
-    integration.setAccess(user
-      ? { message: 'Checking your access…' }
-      : { message: 'Sign in by clicking in the button bellow', signIn: true });
+    if (owner) {
+      syncStatus.textContent = canUseCache
+        ? 'Syncing your wishlist…'
+        : 'The saved edits on this device are linked to a different Google account.';
+      integration.setAccess({ role: wishlistRole });
+    } else {
+      syncStatus.textContent = '';
+      integration.setAccess(user
+        ? { message: 'Checking your access…' }
+        : { message: 'Sign in by clicking in the button bellow', signIn: true });
+      if (!invitationRequested) {
+        invitationRequested = true;
+        accountApi.invitationOwner().then(integration.setOwner).catch(() => { invitationRequested = false; });
+      }
+    }
     render();
-    if (owner && !ownsCachedWishlist(user)) {
-      integration.setAccess({ message: 'The saved edits on this device are linked to a different Google account.', signIn: true });
-    } else if (user) syncWishlist();
+    if (user && (!owner || canUseCache)) syncWishlist();
     return;
   }
   collectorLink.hidden = !!user;
@@ -1842,7 +1852,6 @@ try {
           const { user } = await module.signInToWishlist();
           if (accountUser === user && !wishlistRole) accountChanged(user);
         }, module.exitWishlist);
-        module.invitationOwner().then(integration.setOwner).catch(() => {});
       }
       return module.watchAccount(accountChanged);
     }).catch(error => {
