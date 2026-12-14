@@ -321,7 +321,7 @@ body .actions .wish.selected .material-symbols-rounded { color:inherit; }
 .detail-actions #detailWish { background: var(--accent); }
 .detail-actions #detailWish[aria-pressed="false"] { border:1px solid var(--line); background:#fff; color:var(--ink); }
 .detail-actions #detailOwn[aria-pressed="false"] { border:1px solid var(--line); background:#fff; color:var(--ink); }
-.detail-actions .detail-secondary-action { border: 1px solid var(--line); background: #fff !important; color: var(--ink); }
+.detail-actions .detail-secondary-action { border: 1px solid var(--line); background: var(--control-secondary-background) !important; color: var(--ink); }
 .detail-actions .detail-secondary-action[aria-expanded="true"] { border-color: var(--ink); background: var(--ink) !important; color: var(--paper); }
 .detail-info-overlay {
   position: absolute;
@@ -682,7 +682,6 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
   text-decoration: none;
 }
 .wishlist-source .actions a.card-action .material-symbols-rounded { font-size: 17px; }
-.view-buttons .active { color: var(--paper); }
 .pointer-focus button:focus-visible,
 .pointer-focus input:focus-visible,
 .pointer-focus select:focus-visible { outline: none; }
@@ -886,7 +885,6 @@ body.dark { color-scheme: dark; }
 .dark .detail-actions #detailWish[aria-pressed="true"] { color:#fff; }
 .dark .detail-actions #detailWish[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
 .dark .detail-actions #detailOwn[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
-.dark .detail-actions .detail-secondary-action { background: var(--bg) !important; color: var(--ink); }
 .dark .detail-actions .detail-secondary-action[aria-expanded="true"] {
   border-color: var(--ink);
   background: var(--ink) !important;
