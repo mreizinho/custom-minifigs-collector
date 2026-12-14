@@ -257,12 +257,13 @@ const googleSection=document.createElement('section');googleSection.className='g
 const APP_GOOGLE_CLIENT_ID='725550496124-u8ofih3mkl5mcq1r7vp270r6ulk7algb.apps.googleusercontent.com',GOOGLE_SHEETS_SCOPE='https://www.googleapis.com/auth/spreadsheets',SETTINGS_SHEET='_CollectorSettings';let sheetsAccessToken='';localStorage.setItem('minifig-google-client-id',APP_GOOGLE_CLIENT_ID);function requestSheetsAccess(){return new Promise((resolve,reject)=>{if(location.protocol==='file:')return reject(Error('Google sign-in requires the HTTPS website or localhost.'));if(!window.google?.accounts?.oauth2)return reject(Error('Google sign-in is still loading. Please try again.'));const client=google.accounts.oauth2.initTokenClient({client_id:APP_GOOGLE_CLIENT_ID,scope:GOOGLE_SHEETS_SCOPE,callback:response=>{if(response.error)return reject(Error(response.error_description||response.error));sheetsAccessToken=response.access_token;resolve(sheetsAccessToken)},error_callback:error=>reject(Error(error.message||error.type||'Google sign-in failed'))});client.requestAccessToken({prompt:sheetsAccessToken?'':'consent'})})}async function sheetsRequest(url,options={}){const token=sheetsAccessToken||await requestSheetsAccess(),response=await fetch(url,{...options,headers:{Authorization:`Bearer ${token}`,...options.headers}});if(response.status===401){sheetsAccessToken='';throw Error('Google session expired. Sign in again.')}if(!response.ok){let message=`Google Sheets request failed (${response.status})`;try{message=(await response.json()).error?.message||message}catch{}throw Error(message)}return response}googleSection.innerHTML='<h3>Google account</h3><input id="googleClientId" type="hidden"><button id="saveGoogleClient" type="button" hidden></button><p>Sign in to sync settings with your Google account.</p><div class="google-settings-actions"><button type="button" id="connectGoogle"><span class="material-symbols-rounded">account_circle</span>Sign in with Google</button><button type="button" id="saveOnline" hidden><span class="material-symbols-rounded">cloud_upload</span>Save online</button><button type="button" id="loadOnline" hidden><span class="material-symbols-rounded">cloud_download</span>Load online</button><button type="button" id="disconnectGoogle">Sign out</button></div><p id="googleStatus" class="settings-status" role="status" aria-live="polite"></p>';const simpleGoogleStatus=$('#googleStatus');$('#connectGoogle').onclick=async()=>{try{await requestSheetsAccess();simpleGoogleStatus.textContent='Signed in to Google.'}catch(error){simpleGoogleStatus.textContent=error.message}};$('#disconnectGoogle').onclick=()=>{if(sheetsAccessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(sheetsAccessToken,()=>{});sheetsAccessToken='';simpleGoogleStatus.textContent='Signed out of Google.'};settingsToggle.addEventListener('click',()=>{simpleGoogleStatus.textContent=sheetsAccessToken?'Signed in to Google.':''});
 let workbookSyncTimer=0,workbookSyncPromise=null,workbookSyncQueued=false;
 function pendingAccentKey(uid,spreadsheetId){return 'collector-pending-accents-'+uid+'-'+spreadsheetId}
+const wishlistAccentScope='\u0000wishlist';
 function markAccentPreferenceChanged(){
-  if(usesWishlistAccent())return;
   const uid=window.collectorFirebaseUser;
   if(!uid||SHEET_ID===DEFAULT_SHEET_ID)return;
   const key=pendingAccentKey(uid,SHEET_ID),pending=storedColorMap(key);
-  pending[activeCollection]={accent:savedAccent(),customAccent:savedCustomAccent(),updatedAt:Date.now()};
+  const scope=usesWishlistAccent()?wishlistAccentScope:activeCollection;
+  pending[scope]={accent:savedAccent(),customAccent:savedCustomAccent(),updatedAt:Date.now()};
   localStorage.setItem(key,JSON.stringify(pending));
   queueWorkbookPreferencesSync();
 }
@@ -270,11 +271,16 @@ async function synchronizeWorkbookPreferences(){
   const context=workbookPreferencesContext();
   const initial=await context.update();
   const sheets=await context.sheets();
-  const tabs=workbookAccentTabs(sheets);
+  const tabs={...workbookAccentTabs(sheets),[wishlistAccentScope]:'wishlist'};
   const ids=new Set(sheets.map(sheet=>String(sheet.properties.sheetId)));
   const stale=Object.fromEntries(Object.entries(initial.photoFolders).filter(([id])=>!ids.has(id)));
   const key=pendingAccentKey(context.uid,context.spreadsheetId),pending=storedColorMap(key);
   const accents=Object.fromEntries(Object.entries(pending).filter(([name])=>Object.hasOwn(tabs,name)).map(([name,value])=>[tabs[name],value]));
+  if(!initial.accents?.wishlist&&!accents.wishlist){
+    const accent=localStorage.getItem('wishlist-minifig-collection-accents');
+    const customAccent=localStorage.getItem('wishlist-minifig-collection-custom-accents');
+    if(accent||customAccent)accents.wishlist={accent:accent||'',customAccent:customAccent||'',updatedAt:0};
+  }
   const preferences=Object.keys(stale).length||Object.keys(accents).length
     ?await context.update({stale,accents})
     :initial;
@@ -284,8 +290,13 @@ async function synchronizeWorkbookPreferences(){
   for(const [name,id] of Object.entries(tabs)){
     if(currentPending[name]?.updatedAt!==pending[name]?.updatedAt)continue;
     const value=preferences.accents[id];
-    if(/^#[a-f0-9]{6}$/i.test(value?.accent))accentMap[name]=value.accent;
-    if(/^#[a-f0-9]{6}$/i.test(value?.customAccent))customMap[name]=value.customAccent;
+    if(name===wishlistAccentScope){
+      if(/^#[a-f0-9]{6}$/i.test(value?.accent))localStorage.setItem('wishlist-minifig-collection-accents',value.accent);
+      if(/^#[a-f0-9]{6}$/i.test(value?.customAccent))localStorage.setItem('wishlist-minifig-collection-custom-accents',value.customAccent);
+    }else{
+      if(/^#[a-f0-9]{6}$/i.test(value?.accent))accentMap[name]=value.accent;
+      if(/^#[a-f0-9]{6}$/i.test(value?.customAccent))customMap[name]=value.customAccent;
+    }
     delete currentPending[name];
   }
   localStorage.setItem(key,JSON.stringify(currentPending));
