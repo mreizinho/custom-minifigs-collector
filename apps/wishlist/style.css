@@ -466,13 +466,20 @@ dialog::backdrop { background: #1617129c; }
   background: light-dark(#fff, var(--bg)); border: 1px solid var(--line); font-weight: 600; text-decoration: none;
 }
 .detail-link .material-symbols-rounded { flex: 0 0 auto; font-size: 18px; }
-.dialog-close:is(:hover, :focus-visible):not(#edit-detail) {
+.dialog-close:focus-visible:not(#edit-detail) {
   border-color: var(--ink); background: var(--ink); color: var(--paper);
 }
-.detail-link:is(:hover, :focus-visible),
-#edit-detail:is(:hover, :focus-visible),
+.detail-link:focus-visible,
+#edit-detail:focus-visible,
 #editor button:not(.dialog-close, .primary, .add-figure-actions > button):not(:disabled):is(:hover, :focus-visible) {
   border-color: var(--line); background: var(--dialog-hover); color: var(--ink);
+}
+@media (hover: hover) {
+  .dialog-close:hover:not(#edit-detail) { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .detail-link:hover, #edit-detail:hover { border-color: var(--line); background: var(--dialog-hover); color: var(--ink); }
+}
+@media (hover: none) {
+  #detail :is(button, .detail-link) { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 600px) {
   #detail {
