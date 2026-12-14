@@ -125,8 +125,9 @@ body.dark {
   100% { opacity: 0; background-position: 0% 50%; }
 }
 @media (hover: hover) {
-  .brand-accent::after {
-    content: 'COLLECTOR';
+  .brand-accent::after,
+  .wishlist-source .brand-name::after {
+    content: attr(data-accent-label);
     position: absolute;
     inset: 0;
     color: transparent;
@@ -137,7 +138,9 @@ body.dark {
     opacity: 0;
     pointer-events: none;
   }
+  .wishlist-source .brand-name::after { content: 'WISHLIST'; }
   .brand-accent:hover::after,
+  .wishlist-source .brand-name:hover::after,
   .brand-accent:focus-visible::after {
     animation: collector-rainbow-glimmer .62s ease-out both;
   }

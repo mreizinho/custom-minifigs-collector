@@ -138,7 +138,13 @@ function renderRoute({ scroll = false } = {}) {
   }
   title.textContent = open ? 'WISHLIST' : originalTitle;
   accent.textContent = open ? 'MANAGER' : originalAccent;
+  accent.dataset.accentLabel = accent.textContent;
   document.body.classList.toggle('wishlist-source', open);
+  if (open !== wasOpen) {
+    closeAccentPicker();
+    setRecentCustom(savedCustomAccent());
+    applyAccent(savedAccent());
+  }
   panel.hidden = !open;
   if (!open) catalogueUrl = location.href;
   if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });

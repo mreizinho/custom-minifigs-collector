@@ -188,7 +188,18 @@ document.addEventListener('webkitfullscreenchange',handleMobileFullscreenExit);
 $('#detail').addEventListener('close',closeMobileImageZoom);
 function clearFilters(){const source=window.collectorCatalogue.source;if(source)source.clearFilters();else document.querySelectorAll('.filters input').forEach(i=>i.checked=false);$('#search').value='';render()}
 function setView(view){const list=view==='list';$('#catalogue').classList.toggle('list',list);$('#listView').classList.toggle('active',list);$('#gridView').classList.toggle('active',!list);$('#listView').setAttribute('aria-pressed',list);$('#gridView').setAttribute('aria-pressed',!list);localStorage.setItem('minifig-view',view)}
-function storedColorMap(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}}function saveCollectionColor(key,color){const colors=storedColorMap(key);colors[activeCollection]=color;localStorage.setItem(key,JSON.stringify(colors))}const savedAccent=()=>storedColorMap('minifig-collection-accents')[activeCollection]||localStorage.getItem(`minifig-accent-${activeCollection}`)||localStorage.getItem('minifig-accent')||'#ff5a35';const savedCustomAccent=()=>storedColorMap('minifig-collection-custom-accents')[activeCollection]||localStorage.getItem(`minifig-custom-accent-${activeCollection}`)||localStorage.getItem('minifig-custom-accent')||'#d29b00';
+function storedColorMap(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}}
+function usesWishlistAccent(){return document.body.classList.contains('wishlist-source')}
+function saveCollectionColor(key,color){
+  if(usesWishlistAccent()){localStorage.setItem('wishlist-'+key,color);return}
+  const colors=storedColorMap(key);colors[activeCollection]=color;localStorage.setItem(key,JSON.stringify(colors))
+}
+const savedAccent=()=>usesWishlistAccent()
+  ? localStorage.getItem('wishlist-minifig-collection-accents')||'#ff5a35'
+  : storedColorMap('minifig-collection-accents')[activeCollection]||localStorage.getItem(`minifig-accent-${activeCollection}`)||localStorage.getItem('minifig-accent')||'#ff5a35';
+const savedCustomAccent=()=>usesWishlistAccent()
+  ? localStorage.getItem('wishlist-minifig-collection-custom-accents')||'#d29b00'
+  : storedColorMap('minifig-collection-custom-accents')[activeCollection]||localStorage.getItem(`minifig-custom-accent-${activeCollection}`)||localStorage.getItem('minifig-custom-accent')||'#d29b00';
 function applyAccent(color){document.documentElement.style.setProperty('--accent',color);saveCollectionColor('minifig-collection-accents',color);document.querySelectorAll('[data-accent]').forEach(button=>{const active=button.dataset.accent.toLowerCase()===color.toLowerCase();button.classList.toggle('active',active);button.setAttribute('aria-pressed',active)})}
 function hsvToHex(h,s,v){s/=100;v/=100;const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;let rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+rgb.map(channel=>Math.round((channel+m)*255).toString(16).padStart(2,'0')).join('')}
 function hexToHsv(hex){const [r,g,b]=hex.slice(1).match(/../g).map(value=>parseInt(value,16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min;let h=delta===0?0:max===r?60*(((g-b)/delta)%6):max===g?60*((b-r)/delta+2):60*((r-g)/delta+4);if(h<0)h+=360;return {h,s:max?delta/max*100:0,v:max*100}}
@@ -247,6 +258,7 @@ const APP_GOOGLE_CLIENT_ID='725550496124-u8ofih3mkl5mcq1r7vp270r6ulk7algb.apps.g
 let workbookSyncTimer=0,workbookSyncPromise=null,workbookSyncQueued=false;
 function pendingAccentKey(uid,spreadsheetId){return 'collector-pending-accents-'+uid+'-'+spreadsheetId}
 function markAccentPreferenceChanged(){
+  if(usesWishlistAccent())return;
   const uid=window.collectorFirebaseUser;
   if(!uid||SHEET_ID===DEFAULT_SHEET_ID)return;
   const key=pendingAccentKey(uid,SHEET_ID),pending=storedColorMap(key);
