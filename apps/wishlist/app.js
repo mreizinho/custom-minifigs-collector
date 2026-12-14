@@ -434,10 +434,11 @@ function prepareDetailParts(item) {
   }
   function showPart(animate = false) {
     const focused = section.getRootNode().activeElement;
+    const showKeyboardFocus = focused?.matches(':focus-visible');
     previous.disabled = index === 0;
     next.disabled = index >= parts.length - 1;
-    if (focused === previous && previous.disabled) next.focus({ preventScroll: true });
-    if (focused === next && next.disabled) previous.focus({ preventScroll: true });
+    if (showKeyboardFocus && focused === previous && previous.disabled) next.focus({ preventScroll: true });
+    if (showKeyboardFocus && focused === next && next.disabled) previous.focus({ preventScroll: true });
     photo.replaceChildren();
     if (!parts.length) {
       showStatus('BrickLink has no parts listed for this minifig.');
@@ -497,13 +498,12 @@ function prepareDetailParts(item) {
     index = target;
     showPart(true);
   }
-  previous.onclick = () => movePart(-1);
-  next.onclick = () => movePart(1);
-  for (const button of [previous, next]) {
-    button.onpointerup = event => {
-      if (event.pointerType === 'touch') button.blur();
-    };
+  function activatePartArrow(event, direction) {
+    if (event && (event.pointerType || event.detail > 0)) event.currentTarget.blur();
+    return movePart(direction);
   }
+  previous.onclick = event => activatePartArrow(event, -1);
+  next.onclick = event => activatePartArrow(event, 1);
   detail.onkeydown = event => {
     if (section.hidden) return;
     if (event.key === 'Escape') {
