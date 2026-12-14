@@ -21,6 +21,7 @@ const accent = topbar.querySelector('.brand-accent');
 const originalTitle = title.textContent;
 const originalAccent = accent.textContent;
 const panel = document.getElementById('collectorWishlist');
+const farewell = document.getElementById('wishlistFarewellTitle');
 const accessStatus = document.getElementById('wishlistAccessStatus');
 const googleSignIn = document.getElementById('wishlistGoogleSignIn');
 const ownerSettings = document.getElementById('wishlistOwnerSettings');
@@ -32,11 +33,15 @@ viewerBadge.hidden = true;
 demoBadge.after(viewerBadge);
 let wishlistAccess = {};
 let signOutViewer;
+let viewerExitPending = false;
 
 function updateAccess() {
+  if (viewerExitPending && isWishlist()) return;
   const { role, message, signIn, settings } = wishlistAccess;
-  document.documentElement.classList.toggle('wishlist-locked', isWishlist() && !role);
-  const viewer = isWishlist() && role === 'viewer';
+  const exited = isWishlist() && history.state?.wishlistFarewell === true;
+  document.documentElement.classList.toggle('wishlist-farewell', exited);
+  document.documentElement.classList.toggle('wishlist-locked', isWishlist() && (!role || exited));
+  const viewer = isWishlist() && !exited && role === 'viewer';
   document.body.classList.toggle('wishlist-viewer', viewer);
   viewerBadge.hidden = !viewer;
   const exitLabel = viewer ? 'Exit Wishlist' : 'Back to collections';
@@ -220,7 +225,7 @@ function renderRoute({ scroll = false } = {}) {
 
 function setWishlistOpen(open) {
   const url = !open && isWishlistPath() ? catalogueUrl : null;
-  history.pushState({ ...history.state, catalogueUrl, wishlistOpen: open }, '', url);
+  history.pushState({ ...history.state, catalogueUrl, wishlistOpen: open, wishlistFarewell: false }, '', url);
   renderRoute({ scroll: true });
 }
 
@@ -233,9 +238,20 @@ exit.addEventListener('click', async () => {
   closeHeaderMenu();
   if (wishlistAccess.role === 'viewer') {
     exit.disabled = true;
-    try { await signOutViewer(); }
-    catch { exit.title = 'Could not exit Wishlist. Try again.'; }
-    finally { exit.disabled = false; }
+    viewerExitPending = true;
+    try {
+      await signOutViewer();
+      if (isWishlist()) history.replaceState({ ...history.state, wishlistFarewell: true }, '');
+    } catch {
+      exit.title = 'Could not exit Wishlist. Try again.';
+    } finally {
+      viewerExitPending = false;
+      exit.disabled = false;
+    }
+    if (isWishlist() && history.state?.wishlistFarewell) {
+      updateAccess();
+      farewell.focus({ preventScroll: true });
+    }
     return;
   }
   setWishlistOpen(false);
