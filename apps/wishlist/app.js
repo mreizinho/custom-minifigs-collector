@@ -308,14 +308,46 @@ function itemPhoto(item, expanded = false, img = node('img')) {
   return img;
 }
 
+function setDetailPhotoZoom(zoomed) {
+  const control = detail.querySelector('.detail-photo-zoom');
+  if (!control) return;
+  detail.classList.toggle('photo-zoomed', zoomed);
+  control.setAttribute('aria-pressed', String(zoomed));
+  $('#close-detail').setAttribute('aria-label', zoomed ? 'Close photo zoom' : 'Close details');
+  control.focus({ preventScroll: true });
+}
+
+detail.addEventListener('cancel', event => {
+  if (!detail.classList.contains('photo-zoomed')) return;
+  event.preventDefault();
+  setDetailPhotoZoom(false);
+});
+
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
+  detail.classList.remove('photo-zoomed');
+  $('#close-detail').setAttribute('aria-label', 'Close details');
   detail.classList.toggle('wishlist-minifig-detail', !isSet);
   const title = $('#detail-title .detail-figure-title');
   title.textContent = item.name;
   title.title = item.name;
-  $('#detail-photo').replaceChildren(itemPhoto(item, true), node('span', 'detail-id', item.id));
-  if (!isSet) addDetailNavigation(item, minifigs);
+  const photo = itemPhoto(item, true);
+  const pane = $('#detail-photo');
+  pane.replaceChildren(photo, node('span', 'detail-id', item.id));
+  if (!isSet) {
+    const zoom = node('button', 'detail-photo-zoom');
+    zoom.type = 'button';
+    zoom.setAttribute('aria-label', 'Zoom minifig photo');
+    zoom.setAttribute('aria-pressed', 'false');
+    zoom.onclick = () => setDetailPhotoZoom(!detail.classList.contains('photo-zoomed'));
+    photo.addEventListener('error', () => {
+      if (pane.contains(zoom) && detail.classList.contains('photo-zoomed')) setDetailPhotoZoom(false);
+      zoom.disabled = true;
+    }, { once: true });
+    photo.replaceWith(zoom);
+    zoom.append(photo);
+    addDetailNavigation(item, minifigs);
+  }
   const fields = isSet ? [
     ['Status', statuses[item.status] || ''],
     ['Theme', item.group],
@@ -1363,7 +1395,10 @@ idInput.addEventListener('keydown', event => {
 lookupButton.addEventListener('click', () => lookup());
 $('#cancel').addEventListener('click', () => editor.close());
 $('#cancel-add-options').addEventListener('click', () => editor.close());
-$('#close-detail').addEventListener('click', () => detail.close());
+$('#close-detail').addEventListener('click', () => {
+  if (detail.classList.contains('photo-zoomed')) setDetailPhotoZoom(false);
+  else detail.close();
+});
 detail.addEventListener('close', () => { if (!detail.open) partsRequest?.abort(); });
 backToAdd.addEventListener('click', () => {
   if (!editor.classList.contains('bricklink-review-dialog') || catalogueSession.returnToOptions) {
