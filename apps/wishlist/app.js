@@ -711,6 +711,12 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
   const addingSet = isSet && !item;
+  const editingMinifig = Boolean(item) && !isSet;
+  editor.classList.toggle('minifig-edit-dialog', editingMinifig);
+  const editorPhoto = $('#editor-photo');
+  editorPhoto.hidden = !editingMinifig;
+  editorPhoto.replaceChildren();
+  if (editingMinifig) editorPhoto.append(itemPhoto(item, true), node('span', 'detail-id', item.id));
   editor.classList.toggle('add-set-dialog', addingSet);
   const setPreview = addingSet && Boolean(code);
   const showImport = !item && !isSet;
@@ -734,7 +740,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   field('price').readOnly = !isSet;
   field('price').placeholder = !isSet && !hasLocalCatalogue && item ? 'Import a price from the local wishlist' : '';
   $('#refresh-price').hidden = isSet || !hasLocalCatalogue;
-  $('#editor-title').textContent = (item ? 'Edit ' : 'Add ') + (isSet ? 'set' : 'minifig');
+  $('#editor-title').textContent = editingMinifig ? 'Edit Info' : (item ? 'Edit ' : 'Add ') + (isSet ? 'set' : 'minifig');
   const idLabel = $('#id-label');
   idLabel.textContent = isSet ? 'LEGO set ID' : 'BrickLink ID';
   idLabel.hidden = setPreview;
@@ -755,7 +761,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
     if (!directMinifigLookup) openCatalogueTab('recent');
   }
   const initialControl = showImport && !directMinifigLookup ? importButton : backToAdd;
-  (item ? field('name') : initialControl).focus({ preventScroll: true });
+  (editingMinifig ? $('#cancel') : item ? field('name') : initialControl).focus({ preventScroll: true });
   if (directMinifigLookup) {
     lookup({ fromImport: true, direct: true });
   } else if (code && isSet) {
@@ -1370,7 +1376,7 @@ function showAddOptions(type = '') {
   priceRequest?.abort();
   catalogueRequest++;
   catalogueSession = undefined;
-  editor.classList.remove('add-set-dialog');
+  editor.classList.remove('add-set-dialog', 'minifig-edit-dialog');
   showImportReview(false);
   editorFields.hidden = true;
   recentMinifigs.hidden = true;
