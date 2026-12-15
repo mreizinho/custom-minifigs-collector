@@ -678,6 +678,8 @@ body.wishlist-source #bricksetDefaultTagButton,
 .wishlist-source .filter-tags[hidden],
 #sortMenu button[hidden],
 .wishlist-source :is(#spreadsheet-status, #notice):empty { display: none; }
+.wishlist-source .results-summary > #spreadsheet-status:not(:empty) { display: inline; margin: 0; }
+.wishlist-source .results-summary > #spreadsheet-status:not(:empty)::before { content: ' · '; }
 body.wishlist-source .brickset-tag-static-title { display: inline; }
 .wishlist-source .actions a.card-action {
   display: grid;
