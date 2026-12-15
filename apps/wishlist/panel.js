@@ -107,6 +107,7 @@ function showWishlistSurface(root) {
       sortDirection = source.sort.direction;
       window.collectorCatalogue.source = source;
       results.after(source.pager);
+      document.body.append(source.selectionBar);
       updateSortMenu();
     },
     leave() {
@@ -127,6 +128,8 @@ function showWishlistSurface(root) {
       addButton.title = collectionState.addTitle;
       addButton.setAttribute('aria-label', collectionState.addLabel);
       wishlistSource.pager.remove();
+      wishlistSource.clearSelection();
+      wishlistSource.selectionBar.remove();
       window.collectorCatalogue.source = undefined;
       collectionState = undefined;
       updateSortMenu();
@@ -167,7 +170,7 @@ function mountPanel() {
   stylesheet.rel = 'stylesheet';
   stylesheet.href = '/wishlist/style.css?v=119';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=12';
+  shared.href = '/catalogue-ui.css?v=15';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
@@ -194,7 +197,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=102');
+  mounted = import('/wishlist/app.js?v=103');
   return mounted;
 }
 

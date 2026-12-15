@@ -97,6 +97,34 @@ const legacyOpener = new URLSearchParams(location.search).get('legacy') === '1' 
 const syncStatus = $('#spreadsheet-status');
 const collectorLink = $('#collector-settings');
 const identity = item => item.type + ':' + (item.type === 'sets' ? item.id.replace(/-1$/, '') : item.id);
+const selectedWishlistCards = new Set();
+const wishlistSelectionBar = node('div', 'batch-tag-bar wishlist-selection-bar');
+wishlistSelectionBar.hidden = true;
+wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Clear</button>';
+const [wishlistSelectionCount, clearWishlistSelectionButton] = wishlistSelectionBar.children;
+if (!integration) document.body.append(wishlistSelectionBar);
+
+function updateWishlistSelectionCount() {
+  const count = selectedWishlistCards.size;
+  wishlistSelectionBar.hidden = !count;
+  wishlistSelectionCount.textContent = count ? `${count} item${count === 1 ? '' : 's'} selected` : '';
+}
+
+function clearWishlistSelection() {
+  selectedWishlistCards.clear();
+  updateWishlistSelectionCount();
+}
+
+clearWishlistSelectionButton.onclick = () => {
+  clearWishlistSelection();
+  render();
+  $('#items').querySelector('.batch-selection-toggle')?.focus({ preventScroll: true });
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && selectedWishlistCards.size && !detail.open && !editor.open
+      && !document.querySelector('dialog[open]')) clearWishlistSelectionButton.click();
+});
 let editing = null;
 let draftImage = '';
 let lookupRequest;
@@ -864,6 +892,14 @@ function card(item, minifigs) {
     open: () => openDetail(item, minifigs)
   });
   result.dataset.itemType = item.type;
+  const key = identity(item);
+  const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, () => {
+    if (selectedWishlistCards.has(key)) selectedWishlistCards.delete(key);
+    else selectedWishlistCards.add(key);
+    updateSelection(selectedWishlistCards.has(key));
+    updateWishlistSelectionCount();
+  });
+  updateSelection(selectedWishlistCards.has(key));
   title.title = item.name;
   if (!integration) description.className = 'card-meta';
   description.title = description.textContent;
@@ -1974,6 +2010,8 @@ try {
 if (integration) integration.connect({
   render,
   pager,
+  selectionBar: wishlistSelectionBar,
+  clearSelection: clearWishlistSelection,
   setStorage(active) {
     if (active === Boolean(storageMode)) return;
     const inputs = [...typeFilters, $('#priority-filter')];

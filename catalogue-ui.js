@@ -96,5 +96,23 @@
     new ResizeObserver(updatePaging).observe(scroll);
     setPinned(false);
   }
-  window.collectorCatalogue = { createCard, statusButton, setupFilterPin };
+  function selectionButton(card, name, onSelect) {
+    const button = statusButton('batch-selection-toggle', 'check');
+    button.firstElementChild.classList.add('batch-selection-toggle-icon');
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      onSelect();
+    });
+    card.append(button);
+    return selected => {
+      const label = `${selected ? 'Unselect' : 'Select'} ${name}`;
+      card.classList.toggle('batch-selected', selected);
+      button.classList.toggle('is-selected', selected);
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', String(selected));
+    };
+  }
+
+  window.collectorCatalogue = { createCard, statusButton, setupFilterPin, selectionButton };
 })();
