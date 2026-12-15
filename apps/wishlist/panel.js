@@ -203,8 +203,10 @@ function renderRoute({ scroll = false } = {}) {
   const wasOpen = document.body.classList.contains('wishlist-source');
   if (open !== wasOpen) {
     closeCollectionMenu();
-    if (open) theme.after(storage, exit);
-    else {
+    if (open) {
+      theme.before(storage);
+      theme.after(exit);
+    } else {
       storage.remove();
       exit.remove();
     }
