@@ -79,6 +79,31 @@ test('rejects unknown tab schemas and stores values without evaluating formulas'
   assert.deepEqual(row.values[7].userEnteredValue, { stringValue: '=literal' });
 });
 
+test('reads existing Wishlist rows and adds a Tags column on the first tagged edit', async () => {
+  const original = item('sw1', 'One');
+  const tagged = { ...original, tags: ['Gift', 'Star Wars'] };
+  const oldHeaders = headers.slice(0, -1);
+  const oldRows = [oldHeaders, sheetRow(original).slice(0, -1)];
+  const tabs = [
+    { sheetId: 10, title: 'Wishlist Minifigs', gridProperties: { columnCount: oldHeaders.length, rowCount: 20 } },
+    { sheetId: 11, title: 'Wishlist Sets', gridProperties: { columnCount: headers.length, rowCount: 20 } }
+  ];
+  let edits;
+  const request = async (path, body) => {
+    if (path.startsWith('?fields=')) return { sheets: tabs.map(properties => ({ properties })) };
+    if (path.startsWith('/values:batchGet?')) return { valueRanges: [{ values: oldRows }, { values: [headers] }] };
+    edits = body.requests;
+  };
+  assert.equal((await synchronizeWishlist(request, { readOnly: true }))[0].id, 'sw1');
+  assert.equal(edits, undefined);
+  await synchronizeWishlist(request, { pending: [change(tagged, 'tagged')], legacy: [] });
+  assert.ok(edits.some(edit => edit.appendDimension?.dimension === 'COLUMNS'));
+  const rows = edits.filter(edit => edit.updateCells?.start.sheetId === 10)
+    .map(edit => edit.updateCells.rows[0].values.map(cell => Object.values(cell.userEnteredValue)[0]));
+  assert.deepEqual(rows[0], headers);
+  assert.deepEqual(currentWishlist({ minifigs: rows }).items.get('minifigs:sw1').tags, tagged.tags);
+});
+
 test('migrates the latest live items, then applies edits and deletes to the item rows', async () => {
   const original = change(item('sw1', 'Original'), 'original');
   const edited = change({

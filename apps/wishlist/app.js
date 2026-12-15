@@ -100,17 +100,33 @@ const identity = item => item.type + ':' + (item.type === 'sets' ? item.id.repla
 const selectedWishlistCards = new Set();
 const wishlistSelectionBar = node('div', 'batch-tag-bar wishlist-selection-bar');
 wishlistSelectionBar.hidden = true;
-wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Clear</button>';
-const [wishlistSelectionCount, clearWishlistSelectionButton] = wishlistSelectionBar.children;
+wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Mark as owned</button><button type="button">Add tag</button><button type="button">Clear</button>';
+const [wishlistSelectionCount, markWishlistSelectionButton, tagWishlistSelectionButton, clearWishlistSelectionButton] = wishlistSelectionBar.children;
+const wishlistBatchDialog = node('dialog', 'wishlist-batch-dialog');
+wishlistBatchDialog.setAttribute('aria-labelledby', 'wishlist-batch-title');
+wishlistBatchDialog.innerHTML = '<form method="dialog"><h2 id="wishlist-batch-title"></h2><div class="wishlist-batch-fields"></div><div class="wishlist-batch-buttons"><button type="button">Cancel</button><button type="submit" value="confirm">Confirm</button></div></form>';
+const batchFields = wishlistBatchDialog.querySelector('.wishlist-batch-fields');
+const [cancelBatch, submitBatch] = wishlistBatchDialog.querySelector('.wishlist-batch-buttons').children;
+cancelBatch.onclick = () => wishlistBatchDialog.close('cancel');
+(integration ? root : document.body).append(wishlistBatchDialog);
+let batchOwnershipBusy = false;
 if (!integration) document.body.append(wishlistSelectionBar);
+
+function selectedWishlistMinifigs() {
+  return items.filter(item => item.type === 'minifigs' && selectedWishlistCards.has(identity(item)));
+}
 
 function updateWishlistSelectionCount() {
   const count = selectedWishlistCards.size;
   wishlistSelectionBar.hidden = !count;
   wishlistSelectionCount.textContent = count ? `${count} item${count === 1 ? '' : 's'} selected` : '';
+  const canEdit = editingEnabled && selectedWishlistMinifigs().length > 0;
+  markWishlistSelectionButton.hidden = tagWishlistSelectionButton.hidden = !canEdit;
+  markWishlistSelectionButton.disabled = tagWishlistSelectionButton.disabled = batchOwnershipBusy;
 }
 
 function clearWishlistSelection() {
+  if (wishlistBatchDialog.open) wishlistBatchDialog.close('cancel');
   selectedWishlistCards.clear();
   updateWishlistSelectionCount();
 }
@@ -123,8 +139,124 @@ clearWishlistSelectionButton.onclick = () => {
 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && selectedWishlistCards.size && !detail.open && !editor.open
-      && !document.querySelector('dialog[open]')) clearWishlistSelectionButton.click();
+      && !wishlistBatchDialog.open && !document.querySelector('dialog[open]')) clearWishlistSelectionButton.click();
 });
+
+function confirmWishlistBatch(title, action, fields) {
+  wishlistBatchDialog.querySelector('h2').textContent = title;
+  submitBatch.textContent = action;
+  batchFields.replaceChildren(...fields);
+  wishlistBatchDialog.returnValue = '';
+  wishlistBatchDialog.showModal();
+  return new Promise(resolve => wishlistBatchDialog.addEventListener('close', () => {
+    resolve(wishlistBatchDialog.returnValue === 'confirm');
+  }, { once: true }));
+}
+
+tagWishlistSelectionButton.onclick = async () => {
+  const selected = new Set(selectedWishlistMinifigs().map(identity));
+  if (!editingEnabled || !selected.size || batchOwnershipBusy) return;
+  const owner = accountUser;
+  const input = node('input');
+  input.required = true;
+  input.maxLength = 40;
+  input.autofocus = true;
+  input.pattern = '.*\\S.*';
+  const label = node('label', '', 'Tag name');
+  label.append(input);
+  if (!await confirmWishlistBatch('Add tag', 'Add tag', [label])
+      || !editingEnabled || accountUser !== owner) return;
+  const tag = input.value.trim();
+  if (!tag) return;
+  let count = 0;
+  try {
+    persist(items.map(item => {
+      if (!selected.has(identity(item))) return item;
+      const tags = item.tags || [];
+      if (tags.some(existing => themeKey(existing) === themeKey(tag))) return item;
+      count++;
+      return { ...item, tags: [...tags, tag] };
+    }));
+    render();
+    $('#notice').textContent = count ? `Added “${tag}” to ${count} minifig${count === 1 ? '' : 's'}.` : 'The selected minifigs already have this tag.';
+  } catch {
+    $('#notice').textContent = 'Your browser could not save the tags.';
+  }
+};
+
+markWishlistSelectionButton.onclick = async () => {
+  const targets = selectedWishlistMinifigs();
+  if (!editingEnabled || !targets.length || batchOwnershipBusy || targets.some(item => pendingBricksetOwnership.has(item.id))) return;
+  const owner = accountUser;
+  const syncBrickset = integration && wishlistRole === 'owner' && owner;
+  const sameAccount = () => editingEnabled && accountUser === owner;
+  const stillActive = () => sameAccount() && (!integration || window.collectorCatalogue.source)
+    && targets.every(item => selectedWishlistCards.has(identity(item)));
+  batchOwnershipBusy = true;
+  targets.forEach(item => pendingBricksetOwnership.add(item.id));
+  updateWishlistSelectionCount();
+  try {
+    const newCopies = [], duplicates = [];
+    if (syncBrickset) {
+      $('#notice').textContent = 'Checking Brickset quantities…';
+      for (const item of targets) {
+        if (!stillActive()) return;
+        const quantity = await accountApi.readBricksetMinifigOwnership(owner, item.id);
+        const entry = { item, ...quantity };
+        (quantity.ownedTotal ? duplicates : newCopies).push(entry);
+      }
+    }
+    if (!stillActive()) return;
+    const description = node('p', '', syncBrickset
+      ? `${targets.length} minifig${targets.length === 1 ? '' : 's'} will be marked owned in Wishlist. Brickset will receive one loose copy for each new minifig (${newCopies.length}).`
+      : `Mark ${targets.length} selected minifig${targets.length === 1 ? '' : 's'} as owned in Wishlist?`);
+    const fields = [description];
+    if (duplicates.length) {
+      const group = node('fieldset');
+      group.append(node('legend', '', 'Already owned in Brickset. Select any that should get another loose copy.'));
+      for (const entry of duplicates) {
+        entry.addCopy = node('input');
+        entry.addCopy.type = 'checkbox';
+        entry.addCopy.disabled = entry.ownedLoose >= 999;
+        const label = node('label');
+        label.append(entry.addCopy, node('span', '', `${entry.item.name} (${entry.item.id}) · ${entry.ownedTotal} owned, ${entry.ownedLoose} loose`));
+        group.append(label);
+      }
+      fields.push(group);
+    }
+    $('#notice').textContent = '';
+    if (!await confirmWishlistBatch('Mark selected minifigs as owned', 'Mark as owned', fields) || !stillActive()) return;
+    const completed = new Set(), failed = [];
+    const additions = [...newCopies, ...duplicates.filter(entry => entry.addCopy.checked)];
+    for (const item of targets) completed.add(identity(item));
+    if (additions.length) $('#notice').textContent = 'Updating Brickset…';
+    for (const entry of additions) {
+      if (!sameAccount()) return;
+      try {
+        await accountApi.markMinifigOwnedInBrickset(owner, entry.item.id, entry.ownedLoose);
+        window.collectorInvalidateBricksetSnapshot?.();
+      } catch {
+        completed.delete(identity(entry.item));
+        failed.push(entry.item.id);
+      }
+    }
+    if (!sameAccount()) return;
+    if (completed.size) {
+      persist(items.map(item => completed.has(identity(item)) ? { ...item, collectionState: 'owned' } : item));
+      completed.forEach(key => selectedWishlistCards.delete(key));
+    }
+    render();
+    $('#notice').textContent = failed.length
+      ? `Could not confirm Brickset ownership for ${failed.join(', ')}. These minifigs remain selected.`
+      : `Marked ${completed.size} minifig${completed.size === 1 ? '' : 's'} as owned.`;
+  } catch (error) {
+    $('#notice').textContent = error.message || 'Could not update the selected minifigs.';
+  } finally {
+    targets.forEach(item => pendingBricksetOwnership.delete(item.id));
+    batchOwnershipBusy = false;
+    updateWishlistSelectionCount();
+  }
+};
 let editing = null;
 let draftImage = '';
 let lookupRequest;
@@ -345,6 +477,7 @@ function accountChanged(user) {
 function setEditingEnabled(enabled) {
   editingEnabled = enabled;
   if (!integration || window.collectorCatalogue.source) $('#add').disabled = !enabled;
+  updateWishlistSelectionCount();
 }
 
 if (legacyOpener) window.addEventListener('message', event => {
@@ -485,6 +618,9 @@ function openDetail(item, minifigs = []) {
   else actions.after(notes);
   notes.hidden = !item.notes;
   notes.textContent = item.notes;
+  const tags = $('#detail-wishlist-tags');
+  tags.replaceChildren(...(item.tags || []).map(tag => node('li', '', tag)));
+  tags.hidden = !item.tags?.length;
   const link = catalogueLink(item, 'detail-link');
   link.append(isSet ? 'Open on Brickset' : 'Open in BrickLink');
   $('#detail-catalogue').replaceChildren(link);
@@ -988,7 +1124,7 @@ function render() {
   const priorityOnly = $('#priority-filter').checked;
   const visible = all.filter(item => (!selectedThemes.size || selectedThemes.has(themeKey(item.group)))
     && (!priorityOnly || isPriority(item))
-    && [item.id, item.name, item.group, item.notes].some(value => (value || '').toLowerCase().includes(query)));
+    && [item.id, item.name, item.group, item.notes, ...(item.tags || [])].some(value => (value || '').toLowerCase().includes(query)));
   const sorters = {
     id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
     name: (a, b) => a.name.localeCompare(b.name),
@@ -1771,6 +1907,7 @@ form.addEventListener('submit', event => {
     status: editorType === 'sets' ? field('status').value : undefined,
     priority: editorType === 'minifigs' ? field('priority').checked : undefined,
     collectionState: editorType === 'minifigs' ? editing?.collectionState ?? 'wishlist' : undefined,
+    tags: editing?.tags,
     price: field('price').value === '' ? null : field('price').valueAsNumber,
     priceInfo: editorType === 'minifigs' ? draftPriceInfo : undefined,
     themeInfo: editorType === 'minifigs' ? draftThemeInfo : undefined,

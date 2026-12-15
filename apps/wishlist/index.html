@@ -10,11 +10,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/catalogue-ui.css?v=15">
+  <link rel="stylesheet" href="/catalogue-ui.css?v=16">
   <script type="module" src="/grid-photo-cutout.mjs?v=20261215-02"></script>
-  <link rel="stylesheet" href="./style.css?v=119">
+  <link rel="stylesheet" href="./style.css?v=120">
   <script src="/catalogue-ui.js?v=3"></script>
-  <script type="module" src="./app.js?v=103"></script>
+  <script type="module" src="./app.js?v=104"></script>
 </head>
 <body>
   <header class="masthead">
@@ -90,6 +90,7 @@
         </div>
         <div id="minifig-details">
           <p id="detail-notes" hidden></p>
+          <ul id="detail-wishlist-tags" aria-label="Tags" hidden></ul>
           <div class="detail-actions">
             <button id="toggle-parts" class="detail-link" type="button" aria-expanded="false" aria-controls="minifig-parts" hidden><span class="material-symbols-rounded" aria-hidden="true">inventory</span>Show Individual Parts</button>
             <div id="detail-catalogue"></div>

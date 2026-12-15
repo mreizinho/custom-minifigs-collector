@@ -28,6 +28,12 @@ function sheetEdits(tab, rows, type, current, items, changes) {
   }
 
   const updates = [], removals = [], added = [];
+  if (changes.size && current.untaggedTabs.has(type)) {
+    if (gridProperties.columnCount < headers.length) updates.push({
+      appendDimension: { sheetId, dimension: 'COLUMNS', length: headers.length - gridProperties.columnCount }
+    });
+    updates.push(updateRows(sheetId, 0, [headers]));
+  }
   for (const [key, item] of changes) {
     const rowIndex = current.rowIndices.get(key);
     if (item && rowIndex === undefined) added.push(rowData(sheetRow(item)));
@@ -99,9 +105,12 @@ export async function synchronizeWishlist(request, { pending, legacy, readOnly =
       current.operations.add(change.operation);
       current.known.add(key);
       current.seeded.delete(key);
-      if (change.item) items.set(key, change.item);
+      const savedTags = items.get(key)?.tags;
+      const item = change.item && savedTags && !Object.hasOwn(change.item, 'tags')
+        ? { ...change.item, tags: savedTags } : change.item;
+      if (item) items.set(key, item);
       else items.delete(key);
-      changesByType[change.type].set(key, change.item);
+      changesByType[change.type].set(key, item);
     }
     const requests = [];
     const sheetIds = new Set([...tabs.values()].map(tab => tab.sheetId));

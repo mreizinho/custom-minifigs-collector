@@ -439,6 +439,8 @@ dialog::backdrop { background: #1617129c; }
 #detail-fields dt { color: var(--muted); font-size: 13px; }
 #detail-fields dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 #detail-notes { margin-bottom: 16px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+#detail-wishlist-tags:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
+#detail-wishlist-tags li { padding: 4px 8px; border: 1px solid var(--line); color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
 .wishlist-minifig-detail .detail-heading:not(:has(#parts-title:not([hidden]))) {
   min-block-size: calc(2lh + var(--detail-title-padding) + 1px + var(--detail-theme-gap) + var(--detail-theme-line) + var(--detail-actions-gap));
 }
