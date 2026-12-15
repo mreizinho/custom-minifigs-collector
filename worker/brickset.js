@@ -88,9 +88,12 @@ export async function markBricksetMinifigOwned(request, env, user, origin, json,
       || user.localId !== env.WISHLIST_OWNER_UID) {
     return json(origin, { error: 'Brickset ownership updates are unavailable for this account.' }, 403);
   }
-  const { code } = await request.json();
+  const { code, lookup, expectedLoose } = await request.json();
   if (typeof code !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(code)) {
     return json(origin, { error: 'Enter a valid BrickLink minifigure code.' }, 400);
+  }
+  if (expectedLoose !== undefined && (!Number.isInteger(expectedLoose) || expectedLoose < 0 || expectedLoose > 999)) {
+    return json(origin, { error: 'Invalid Brickset quantity.' }, 400);
   }
   if (!env.BRICKSET_API_KEY || !env.BRICKSET_USER_HASH) throw Error('Brickset connection is not configured.');
 
@@ -107,11 +110,19 @@ export async function markBricksetMinifigOwned(request, env, user, origin, json,
 
   const collection = await call('getMinifigCollection', { params: JSON.stringify({ owned: 1, query: code }) });
   if (!Array.isArray(collection.minifigs)) throw Error('Brickset returned an invalid minifigure list.');
-  const alreadyOwned = collection.minifigs.some(item => item.minifigNumber?.toLowerCase() === code && Number(item.ownedLoose) > 0);
-  if (!alreadyOwned) {
+  const existing = collection.minifigs.find(item => item.minifigNumber?.toLowerCase() === code);
+  const ownedLoose = Math.max(0, Math.floor(Number(existing?.ownedLoose) || 0));
+  const ownedTotal = Math.max(ownedLoose, Math.floor(Number(existing?.ownedTotal) || 0));
+  if (lookup === true) return json(origin, { ownedLoose, ownedTotal }, 200);
+  if (expectedLoose !== undefined && expectedLoose !== ownedLoose) {
+    return json(origin, { error: 'Your Brickset quantity changed. Try again to confirm the new quantity.' }, 409);
+  }
+  if (expectedLoose === 999) return json(origin, { error: 'Brickset already has the maximum of 999 loose copies.' }, 400);
+  // Older clients request ownership without authorizing an extra copy.
+  if (expectedLoose !== undefined || ownedLoose === 0) {
     await call('setMinifigCollection', {
       minifigNumber: code,
-      params: JSON.stringify({ own: 1, qtyOwned: 1 })
+      params: JSON.stringify({ own: 1, qtyOwned: ownedLoose + 1 })
     });
   }
   const key = new Request(`${new URL(request.url).origin}/brickset-cache/v1/${encodeURIComponent(user.localId)}`);

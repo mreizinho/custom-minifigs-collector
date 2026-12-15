@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeBricksetCollection, readBricksetCollection, bricksetResponse, markBricksetMinifigOwned } from '../worker/brickset.js';
 
-test('only the configured owner can mark ownership, and retries preserve existing loose quantities', async () => {
+test('only the owner can check ownership or add a copy with a confirmed quantity', async () => {
   const env = { BRICKSET_ALLOWED_UID: 'owner', WISHLIST_OWNER_UID: 'owner', BRICKSET_API_KEY: 'key', BRICKSET_USER_HASH: 'hash' };
   const calls = [];
   let ownedLoose = 0;
@@ -12,25 +12,29 @@ test('only the configured owner can mark ownership, and retries preserve existin
     calls.push(method);
     if (method === 'getMinifigCollection') {
       assert.deepEqual(JSON.parse(body.get('params')), { owned: 1, query: 'sw0971' });
-      return Response.json({ status: 'success', minifigs: [{ minifigNumber: 'SW0971', ownedLoose, ownedInSets: 2 }] });
+      return Response.json({ status: 'success', minifigs: [{ minifigNumber: 'SW0971', ownedLoose, ownedTotal: ownedLoose + 2 }] });
     }
     assert.equal(method, 'setMinifigCollection');
     assert.equal(body.get('minifigNumber'), 'sw0971');
-    assert.deepEqual(JSON.parse(body.get('params')), { own: 1, qtyOwned: 1 });
-    ownedLoose = 1;
+    assert.deepEqual(JSON.parse(body.get('params')), { own: 1, qtyOwned: ownedLoose + 1 });
+    ownedLoose++;
     return Response.json({ status: 'success' });
   };
-  const mark = uid => markBricksetMinifigOwned(
-    new Request('https://worker.example/brickset/minifig/owned', { method: 'POST', body: JSON.stringify({ code: 'sw0971' }) }),
+  const mark = (uid, options) => markBricksetMinifigOwned(
+    new Request('https://worker.example/brickset/minifig/owned', { method: 'POST', body: JSON.stringify({ code: 'sw0971', ...options }) }),
     env, { localId: uid }, '', (_, body, status) => Response.json(body, { status }), { cache, fetcher }
   );
   assert.equal((await mark('viewer')).status, 403);
   assert.deepEqual(calls, []);
-  assert.deepEqual(await (await mark('owner')).json(), { owned: true });
-  ownedLoose = 3;
+  assert.deepEqual(await (await mark('owner', { lookup: true })).json(), { ownedLoose: 0, ownedTotal: 2 });
+  assert.deepEqual(calls, ['getMinifigCollection']);
+  assert.deepEqual(await (await mark('owner', { expectedLoose: 0 })).json(), { owned: true });
+  assert.deepEqual(await (await mark('owner', { lookup: true })).json(), { ownedLoose: 1, ownedTotal: 3 });
+  assert.equal((await mark('owner', { expectedLoose: 1 })).ok, true);
+  assert.equal((await mark('owner', { expectedLoose: 1 })).status, 409);
   assert.equal((await mark('owner')).ok, true);
-  assert.equal(ownedLoose, 3);
-  assert.deepEqual(calls, ['getMinifigCollection', 'setMinifigCollection', 'getMinifigCollection']);
+  assert.equal(ownedLoose, 2);
+  assert.equal(calls.filter(method => method === 'setMinifigCollection').length, 2);
 });
 const rows = [
   { minifigNumber: 'SW0971', name: 'Luke', category: 'Star Wars / Star Wars Episode 4/5/6', ownedTotal: 3, ownedInSets: 1, ownedLoose: 2 },

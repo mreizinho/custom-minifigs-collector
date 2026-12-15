@@ -810,12 +810,18 @@ function cardStatusAction(item, state, symbol, label) {
       pendingBricksetOwnership.add(item.id);
       button.disabled = true;
       try {
+        const { ownedLoose, ownedTotal } = await accountApi.readBricksetMinifigOwnership(owner, item.id);
+        if (accountUser?.uid !== owner.uid || !editingEnabled || !window.collectorCatalogue.source) return;
+        const name = `${item.name} (${item.id})`;
+        const message = ownedTotal
+          ? `Brickset already shows ${ownedTotal} owned (${ownedLoose} loose) for ${name}. Add one more loose copy and mark it as owned in Wishlist?`
+          : `Mark ${name} as owned in Wishlist and add it to Brickset as an owned loose minifig?`;
         const confirmed = await askConfirmation(
-          `Mark ${item.name} (${item.id}) as owned in Wishlist and add it to Brickset as an owned loose minifig?`,
-          'Mark owned'
+          message,
+          ownedTotal ? 'Add another copy' : 'Mark owned'
         );
         if (!confirmed || accountUser?.uid !== owner.uid || !editingEnabled) return;
-        await accountApi.markMinifigOwnedInBrickset(owner, item.id);
+        await accountApi.markMinifigOwnedInBrickset(owner, item.id, ownedLoose);
         window.collectorInvalidateBricksetSnapshot?.();
         if (accountUser?.uid !== owner.uid || !editingEnabled) return;
         current = items.find(entry => entry.type === item.type && entry.id === item.id);
@@ -1947,7 +1953,7 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=9').then(module => {
+    import('./wishlist-account.js?v=10').then(module => {
       accountApi = module;
       if (integration) {
         integration.connectSignIn(async () => {
