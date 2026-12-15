@@ -116,7 +116,7 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
   });
   vm.runInContext(render, context);
   context.render();
-  assert.deepEqual(names, ['Yoda', 'X-wing', 'Leia', 'Han']);
+  assert.deepEqual(names, ['Yoda', 'Leia', 'Han', 'X-wing']);
   minifigsFilter.checked = true;
   context.render();
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda']);

@@ -919,7 +919,7 @@ function render() {
     price: (a, b) => a.price - b.price
   };
   const direction = sortDirection === 'asc' ? 1 : -1;
-  const grouped = typeFilters.every(input => input.checked);
+  const grouped = types.length > 1;
   const priorityFirst = !grouped && $('#minifigs-filter').checked;
   visible.sort((a, b) => {
     if (grouped && a.type !== b.type) return a.type === 'minifigs' ? -1 : 1;
@@ -937,7 +937,7 @@ function render() {
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
   if (storageMode?.status && types.includes('minifigs')) $('#summary').textContent += ' · ' + storageMode.status;
   const minifigs = visible.filter(item => item.type === 'minifigs');
-  const key = JSON.stringify([Boolean(storageMode), types, grouped, query, priorityOnly, [...selectedThemes].sort(), sortField, sortDirection]);
+  const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, [...selectedThemes].sort(), sortField, sortDirection]);
   $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, minifigs)));
   $('#empty').hidden = visible.length !== 0;
   const emptyTitle = all.length ? 'No items match these filters.' : 'Wishlist is empty';
