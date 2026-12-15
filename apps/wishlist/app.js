@@ -1135,14 +1135,11 @@ function render() {
   };
   const direction = sortDirection === 'asc' ? 1 : -1;
   const grouped = types.length > 1;
-  const priorityFirst = !grouped && $('#minifigs-filter').checked;
   visible.sort((a, b) => {
     if (grouped && a.type !== b.type) return a.type === 'minifigs' ? -1 : 1;
-    if (priorityFirst) {
-      const priorityDifference = Number(b.type === 'minifigs' && isPriority(b))
-        - Number(a.type === 'minifigs' && isPriority(a));
-      if (priorityDifference) return priorityDifference;
-    }
+    const priorityDifference = Number(b.type === 'minifigs' && isPriority(b))
+      - Number(a.type === 'minifigs' && isPriority(a));
+    if (priorityDifference) return priorityDifference;
     if (sortField === 'price' && (a.price === null || b.price === null)) {
       return Number(a.price === null) - Number(b.price === null);
     }

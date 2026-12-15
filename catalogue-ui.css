@@ -324,6 +324,9 @@ body, :host {
   font-size: 14px;
 }
 .wishlist-pagination[hidden] { display: none; }
+@media (max-width: 850px) {
+  #catalogue + .wishlist-pagination { order: 4; }
+}
 .wishlist-pagination button {
   border: 1px solid var(--line);
   background: var(--paper);
