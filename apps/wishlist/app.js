@@ -794,13 +794,14 @@ function cardStatusAction(item, state, symbol, label) {
   const button = window.collectorCatalogue.statusButton(integration ? (state === 'owned' ? 'own' : 'wish') : 'card-action collection-action', symbol);
   const isSet = item.type === 'sets';
   const active = isSet ? item.status === 'acquired' : item.collectionState === state;
+  button.disabled = !editingEnabled;
   button.dataset.state = state;
   button.title = label;
   button.setAttribute('aria-label', label + ' for ' + item.name);
   button.setAttribute('aria-pressed', String(active));
   button.classList.toggle('selected', active);
   button.addEventListener('click', async () => {
-    if (pendingBricksetOwnership.has(item.id)) return;
+    if (!editingEnabled || pendingBricksetOwnership.has(item.id)) return;
     let current = item;
     const addToBrickset = integration && wishlistRole === 'owner' && accountUser
       && !isSet && state === 'owned' && !active;
@@ -876,7 +877,9 @@ function card(item, minifigs) {
   actions.classList.add('card-actions');
   if (isMinifig) {
     result.dataset.minifigId = item.id;
-    if (editingEnabled && !item.fromBrickset) actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'), cardStatusAction(item, 'wishlist', 'favorite', 'Wishlist'));
+    if ((editingEnabled || wishlistRole === 'owner') && !item.fromBrickset) {
+      actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'), cardStatusAction(item, 'wishlist', 'favorite', 'Wishlist'));
+    }
     result.append(link);
   } else {
     result.dataset.setId = item.id;

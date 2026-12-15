@@ -16,7 +16,7 @@
   .brickset-collection-active .quick-search.is-visible { top: 143px; }
 }
 .brickset-collection-active .own:disabled,.brickset-collection-active #detailOwn:disabled{opacity:1;cursor:default}
-.brickset-collection-active .wish{display:none}
+.brickset-collection-active:not(.wishlist-source) .wish{display:none}
 .brickset-collection-active [data-stat-filter="owned"]{cursor:default;opacity:1}
 .brickset-collection-active .filters label[hidden]{display:none}
 .brickset-pagination{display:flex;align-items:center;justify-content:center;gap:16px;grid-column:1/-1;margin:0 0 16px;color:var(--muted);font-size:14px}
