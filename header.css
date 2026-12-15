@@ -220,7 +220,7 @@ body:not(.dark) .detail-image img.fallback-image { opacity: 1; }
   transition: none !important;
   animation: none !important;
 }
-.dark .image-wrap.fallback-placeholder .placeholder {
+.dark:not(.dark-white-photos) .image-wrap.fallback-placeholder .placeholder {
   background-image: url('lego-figure-dark.svg?v=7');
   opacity: 1;
 }
