@@ -2,8 +2,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 const root=fileURLToPath(new URL('..',import.meta.url));
+
+test('Wishlist entry defers the notification SDK until Collections opens',async()=>{
+  const html=await fs.readFile(path.join(root,'dist/wishlist/index.html'),'utf8');
+  const script=html.match(/<script>\s*(window\.OneSignalDeferred[\s\S]*?)<\/script>/)[1];
+  assert.doesNotMatch(html,/<script[^>]+src="https:\/\/cdn\.onesignal\.com/);
+  assert.doesNotMatch(html,/id="wishlistFarewellReopen"/);
+  assert.match(html,/id="wishlistFarewellSignOut"/);
+
+  for(const [pathname,state] of [['/wishlist',null],['/wishlist/',null],['/wishlist/index.html',null],['/',{wishlistOpen:true}],['/',null]]){
+    const scripts=[];
+    const listeners=new Map();
+    const context={
+      location:{pathname},
+      history:{state},
+      document:{
+        createElement:()=>({}),
+        head:{append:element=>scripts.push(element.src)}
+      },
+      addEventListener:(event,listener)=>listeners.set(event,listener),
+      removeEventListener:event=>listeners.delete(event)
+    };
+    context.window=context;
+    runInNewContext(script,context);
+    const routeEvent='collector-wishlist-route';
+    listeners.get(routeEvent)?.();
+    assert.equal(scripts.length,pathname==='/'&&!state?1:0,pathname);
+
+    context.location.pathname='/';
+    context.history.state={wishlistOpen:false};
+    listeners.get(routeEvent)?.();
+    listeners.get(routeEvent)?.();
+    assert.equal(scripts.length,1,pathname);
+    assert.match(scripts[0],/OneSignalSDK\.page\.js$/);
+  }
+});
 test('production build contains an installable standalone manifest and correctly sized home-screen icons',async()=>{
   const dist=path.join(root,'dist'),html=await fs.readFile(path.join(dist,'index.html'),'utf8');
   assert.match(html,/rel="manifest" href="\/manifest-desktop.webmanifest"/);

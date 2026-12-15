@@ -248,10 +248,6 @@ exit.addEventListener('click', () => {
   const control = link.getClientRects().length ? link : document.getElementById('mobileMenuToggle');
   control?.focus({ preventScroll: true });
 });
-document.getElementById('wishlistFarewellReopen').onclick = () => {
-  history.replaceState({ ...history.state, wishlistFarewell: false }, '');
-  location.reload();
-};
 farewellSignOut.onclick = async () => {
   farewellSignOut.disabled = true;
   try {

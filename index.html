@@ -21,7 +21,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.collectorOneSignalReady = new Promise((resolve, reject) => {
@@ -40,6 +39,15 @@
         }
       });
     });
+    function loadCollectorNotifications() {
+      if (/^\/wishlist(?:\/|\/index\.html)?$/.test(location.pathname) || history.state?.wishlistOpen === true) return;
+      window.removeEventListener('collector-wishlist-route', loadCollectorNotifications);
+      const sdk = document.createElement('script');
+      sdk.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+      document.head.append(sdk);
+    }
+    window.addEventListener('collector-wishlist-route', loadCollectorNotifications);
+    loadCollectorNotifications();
   </script>
   <link rel="stylesheet" href="styles.css?v=20261213-01" />
   <link rel="stylesheet" href="header.css?v=20261214-03" />
@@ -78,6 +86,8 @@
   </script>
   <style>
     .wishlist-locked body > :is(.topbar, main, #collectorWishlist, .brickset-pagination, #quickSearch) { display:none }
+    .wishlist-locked #onesignal-slidedown-container,
+    .wishlist-source #onesignal-slidedown-container { display:none !important; }
     :is(#wishlistInvitation, #wishlistFarewell) { display:none }
     .wishlist-locked:not(.wishlist-farewell) #wishlistInvitation, .wishlist-farewell #wishlistFarewell {
       display:grid; min-height:100dvh; place-items:center; padding:24px;
@@ -123,7 +133,6 @@
     <article>
       <h1 id="wishlistFarewellTitle" tabindex="-1">Thanks for visiting!</h1>
       <p id="wishlistFarewellStatus" role="status"></p>
-      <button id="wishlistFarewellReopen" type="button">Open Wishlist</button>
       <button id="wishlistFarewellSignOut" type="button" hidden>Sign out</button>
     </article>
   </section>
@@ -165,7 +174,7 @@
   <script src="mobile-keyboard-dismiss.js?v=20261103-03"></script>
   <script src="date-time-format.js?v=20260908-15"></script>
   <script type="module" src="firebase-sync.js?v=20261214-03"></script>
-  <script type="module" src="release-calendar.js?v=20261109-41"></script>
+  <script type="module" src="release-calendar.js?v=20261215-01"></script>
   <script type="module" src="date-time-picker.js?v=20260910-12"></script>
-  <script type="module" src="wishlist/panel.js?v=116"></script>
+  <script type="module" src="wishlist/panel.js?v=117"></script>
 </body></html>
