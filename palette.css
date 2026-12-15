@@ -730,7 +730,8 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
 #detailAddPhoto:active { transform:scale(.94); filter:brightness(.94); }
 .photo-animations-disabled .detail-photo-stage > .detail-alternate-image,.photo-animations-disabled .detail-animation-toggle { display:none; }
 .dark .card .condition { border-color: var(--line); background: var(--paper); color: var(--ink); }
-.dark .catalogue:not(.list) .card .condition-overlay { border-color:var(--line); background:color-mix(in srgb,var(--paper) 80%,transparent); color:var(--ink); }
+.dark:not(.dark-white-photos) .catalogue:not(.list) .card .condition-overlay { border-color:var(--line); background:color-mix(in srgb,var(--paper) 80%,transparent); color:var(--ink); }
+.dark-white-photos .catalogue:not(.list) .card .condition-overlay { border-color:#d1d2cf; }
 .dark .add-photo-overlay { border-color:var(--line); background:var(--paper); color:var(--ink); }
 .image-wrap img { transition: transform .35s ease; }
 .image-wrap::after { content:''; position:absolute; inset:-18% -42%; z-index:4; pointer-events:none; background:linear-gradient(108deg,transparent 40%,rgba(255,255,255,.06) 46%,rgba(255,255,255,.32) 50%,rgba(255,255,255,.08) 54%,transparent 60%); opacity:0; transform:translateX(-72%) skewX(-9deg); }
