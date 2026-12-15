@@ -207,12 +207,12 @@ body, :host {
   transform: none;
 }
 
-body.dark:not(.dark-white-photos) #catalogue:not(.list) .image-wrap:has(> img[style*="--grid-photo-cutout:"]),
-:root[data-theme="dark"] #items:not([data-view="list"]) .image-wrap:has(> img[style*="--grid-photo-cutout:"]) {
+.grid-photo-cutouts-enabled body.dark:not(.dark-white-photos) #catalogue:not(.list) .image-wrap:has(> img[style*="--grid-photo-cutout:"]),
+.grid-photo-cutouts-enabled[data-theme="dark"] #items:not([data-view="list"]) .image-wrap:has(> img[style*="--grid-photo-cutout:"]) {
   background-color: var(--photo-background, var(--photo));
 }
-body.dark:not(.dark-white-photos) #catalogue:not(.list) .image-wrap > img[style*="--grid-photo-cutout:"],
-:root[data-theme="dark"] #items:not([data-view="list"]) .image-wrap > img[style*="--grid-photo-cutout:"] {
+.grid-photo-cutouts-enabled body.dark:not(.dark-white-photos) #catalogue:not(.list) .image-wrap > img[style*="--grid-photo-cutout:"],
+.grid-photo-cutouts-enabled[data-theme="dark"] #items:not([data-view="list"]) .image-wrap > img[style*="--grid-photo-cutout:"] {
   content: var(--grid-photo-cutout);
   background-color: transparent;
 }

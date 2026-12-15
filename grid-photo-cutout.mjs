@@ -41,11 +41,20 @@ export function removeEdgeBackground({ data, width, height }) {
 
 if (typeof document !== 'undefined') {
   const catalogue = document.querySelector('#catalogue, #items');
+  const root = document.documentElement;
   const photoSelector = '.image-wrap > img';
   const attempted = new WeakMap();
-  const enabled = () => catalogue.id === 'catalogue'
+  function syncCutoutPreference() {
+    try { root.classList.toggle('grid-photo-cutouts-enabled', localStorage.getItem('minifig-photo-cutout') === 'true'); }
+    catch { /* Leave the beta disabled when device storage is unavailable. */ }
+  }
+  syncCutoutPreference();
+  window.addEventListener('storage', event => {
+    if (event.key === 'minifig-photo-cutout' || event.key === null) syncCutoutPreference();
+  });
+  const enabled = () => root.classList.contains('grid-photo-cutouts-enabled') && (catalogue.id === 'catalogue'
     ? document.body.matches('.dark:not(.dark-white-photos)') && !catalogue.classList.contains('list')
-    : document.documentElement.dataset.theme === 'dark' && catalogue.dataset.view !== 'list';
+    : root.dataset.theme === 'dark' && catalogue.dataset.view !== 'list');
 
   async function preparePhoto(image) {
     const src = image.currentSrc || image.src;
@@ -95,6 +104,6 @@ if (typeof document !== 'undefined') {
   const observer = new MutationObserver(update);
   observer.observe(catalogue, { childList: true, attributes: true, attributeFilter: ['class', 'data-view'] });
   observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   update();
 }
