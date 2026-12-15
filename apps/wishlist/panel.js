@@ -82,8 +82,7 @@ function showWishlistSurface(root) {
   const sortBrand = document.querySelector('#sortMenu [data-sort-field="brand"]');
   const sortValue = document.querySelector('#sortMenu [data-sort-field="value"]');
   const messages = ['#spreadsheet-status', '#collector-settings', '#notice'].map(id => standalone.querySelector(id));
-  const footer = standalone.querySelector('.data-actions');
-  standalone.replaceChildren(footer);
+  standalone.replaceChildren();
   return {
     find(selector) { return [...messages, ...filters.map(label => label.firstElementChild)].find(element => element.matches(selector)); },
     enter(source) {
@@ -107,6 +106,7 @@ function showWishlistSurface(root) {
       sortField = source.sort.field;
       sortDirection = source.sort.direction;
       window.collectorCatalogue.source = source;
+      results.after(source.pager);
       updateSortMenu();
     },
     leave() {
@@ -126,6 +126,7 @@ function showWishlistSurface(root) {
       addButton.disabled = collectionState.disabled;
       addButton.title = collectionState.addTitle;
       addButton.setAttribute('aria-label', collectionState.addLabel);
+      wishlistSource.pager.remove();
       window.collectorCatalogue.source = undefined;
       collectionState = undefined;
       updateSortMenu();
@@ -164,9 +165,9 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=118';
+  stylesheet.href = '/wishlist/style.css?v=119';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=11';
+  shared.href = '/catalogue-ui.css?v=12';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
@@ -193,7 +194,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=94');
+  mounted = import('/wishlist/app.js?v=95');
   return mounted;
 }
 

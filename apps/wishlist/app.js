@@ -70,6 +70,17 @@ const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
 let storageMode;
+const pageSize = 48;
+let resultsPage = 0;
+let resultsKey = '';
+const pager = node('nav', 'wishlist-pagination');
+pager.hidden = true;
+pager.setAttribute('aria-label', 'Wishlist result pages');
+pager.innerHTML = '<button type="button">Previous</button><span aria-live="polite"></span><button type="button">Next</button>';
+const [previousPage, pageStatus, nextPage] = pager.children;
+previousPage.onclick = () => changeResultsPage(-1);
+nextPage.onclick = () => changeResultsPage(1);
+if (!integration) $('#items').after(pager);
 const addOptions = $('#wishlist-add-options');
 const backToAdd = $('#back-to-add');
 const addOptionSections = [...addOptions.querySelectorAll('[data-add-option]')];
@@ -305,8 +316,6 @@ function accountChanged(user) {
 }
 function setEditingEnabled(enabled) {
   editingEnabled = enabled;
-  for (const id of ['export', 'import']) $('#' + id).disabled = !enabled;
-  if (integration) $('#export').closest('.data-actions').hidden = !enabled;
   if (!integration || window.collectorCatalogue.source) $('#add').disabled = !enabled;
 }
 
@@ -865,6 +874,29 @@ function isPriority(item) {
   return item.type === 'minifigs' ? Boolean(item.priority) : item.status === 'priority';
 }
 
+function changeResultsPage(direction) {
+  resultsPage += direction;
+  render();
+  const first = $('#items').querySelector('.image-button');
+  first?.focus({ preventScroll: true });
+  $('#items').scrollIntoView({ block: 'start' });
+}
+
+function pageResults(visible, key) {
+  if (key !== resultsKey) {
+    resultsKey = key;
+    resultsPage = 0;
+  }
+  const pages = Math.ceil(visible.length / pageSize);
+  resultsPage = Math.max(0, Math.min(resultsPage, pages - 1));
+  const start = resultsPage * pageSize;
+  pager.hidden = pages <= 1;
+  previousPage.disabled = resultsPage === 0;
+  nextPage.disabled = resultsPage + 1 >= pages;
+  pageStatus.textContent = visible.length ? `${start + 1}–${Math.min(start + pageSize, visible.length)} of ${visible.length}` : '';
+  return visible.slice(start, start + pageSize);
+}
+
 function render() {
   if (integration && !window.collectorCatalogue.source) return;
   const types = selectedTypes();
@@ -902,7 +934,8 @@ function render() {
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
   if (storageMode?.status && types.includes('minifigs')) $('#summary').textContent += ' · ' + storageMode.status;
   const minifigs = visible.filter(item => item.type === 'minifigs');
-  $('#items').replaceChildren(...visible.map(item => card(item, minifigs)));
+  const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, [...selectedThemes].sort(), sortField, sortDirection]);
+  $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, minifigs)));
   $('#empty').hidden = visible.length !== 0;
   const emptyTitle = all.length ? 'No items match these filters.' : 'Wishlist is empty';
   if (integration) {
@@ -952,6 +985,7 @@ function renderThemes(itemsInSection) {
 function switchSection() {
   if (integration && !window.collectorCatalogue.source) return;
   if (!integration) closeSortMenu();
+  resultsPage = 0;
   const type = location.hash === '#sets' ? 'sets' : 'minifigs';
   for (const input of typeFilters) input.checked = input.value === type;
   $('#search').value = '';
@@ -1842,118 +1876,6 @@ $('#theme')?.addEventListener('click', () => {
 });
 options($('#edit-status'), Object.entries(statuses));
 
-$('#export').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'lego-wishlist.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-const importFile = $('#import-file');
-$('#import').addEventListener('click', () => importFile.click());
-
-function importBrickLinkPrices(prices) {
-  if (!Array.isArray(prices) || !prices.every(row => row && typeof row.id === 'string'
-    && patterns.minifigs.test(row.id) && Number.isFinite(row.price) && row.price >= 0
-    && ['new', 'used'].includes(row.condition) && Number.isFinite(Date.parse(row.retrievedAt)))) {
-    throw Error('Choose a valid BrickLink price export.');
-  }
-  const byId = new Map(prices.map(row => [row.id, row]));
-  let updated = 0;
-  const next = items.map(item => {
-    const row = item.type === 'minifigs' && byId.get(item.id);
-    if (!row || Date.parse(row.retrievedAt) <= (Date.parse(item.priceInfo?.retrievedAt) || 0)) return item;
-    updated++;
-    return { ...item, price: row.price, priceInfo: { condition: row.condition, retrievedAt: row.retrievedAt } };
-  });
-  if (updated) persist(next);
-  return updated;
-}
-
-function importBrickLinkThemes(themes) {
-  if (!Array.isArray(themes) || !themes.every(row => row && typeof row.id === 'string'
-    && patterns.minifigs.test(row.id) && typeof row.theme === 'string' && row.theme.trim()
-    && row.theme.length <= 100 && Number.isFinite(Date.parse(row.retrievedAt)))) {
-    throw Error('Choose a valid BrickLink theme export.');
-  }
-  const byId = new Map(themes.map(row => [row.id, row]));
-  let updated = 0;
-  const next = items.map(item => {
-    const row = item.type === 'minifigs' && byId.get(item.id);
-    if (!row || Date.parse(row.retrievedAt) <= (Date.parse(item.themeInfo?.retrievedAt) || 0)) return item;
-    updated++;
-    return { ...item, group: row.theme.trim(), themeInfo: { source: 'bricklink', retrievedAt: row.retrievedAt } };
-  });
-  if (updated) persist(next);
-  return updated;
-}
-
-importFile.addEventListener('change', async () => {
-  const file = importFile.files[0];
-  if (!file) return;
-  importFile.value = '';
-  const message = $('#data-feedback');
-  try {
-    if (file.size > 5_000_000) throw Error('Choose a wishlist export under 5 MB.');
-    const data = JSON.parse(await file.text());
-    if (data?.type === 'bricklink-prices') {
-      const updated = importBrickLinkPrices(data.prices);
-      render();
-      message.textContent = updated + ' BrickLink prices updated.';
-      return;
-    }
-    if (data?.type === 'bricklink-themes') {
-      const updated = importBrickLinkThemes(data.themes);
-      render();
-      message.textContent = updated + ' BrickLink themes updated.';
-      return;
-    }
-    if (!Array.isArray(data) || !data.every(item => item && Object.hasOwn(patterns, item.type)
-      && typeof item.id === 'string' && patterns[item.type].test(item.id)
-      && typeof item.name === 'string' && item.name.trim()
-      && typeof item.group === 'string' && typeof item.notes === 'string'
-      && (item.image == null || typeof item.image === 'string')
-      && (item.type === 'sets' ? Object.hasOwn(statuses, item.status)
-        : typeof item.priority === 'boolean' || Object.hasOwn(statuses, item.status))
-      && Number.isInteger(item.quantity) && item.quantity > 0
-      && (item.price === null || (Number.isFinite(item.price) && item.price >= 0)))) {
-      throw Error('Choose a valid LEGO Wishlist export.');
-    }
-    const key = item => item.type + ':' + (item.type === 'sets' ? item.id.replace(/-1$/, '') : item.id);
-    const merged = new Map(items.map(item => [key(item), item]));
-    const before = merged.size;
-    let updatedPrices = 0;
-    let updatedThemes = 0;
-    for (const item of data.map(normalizeItem)) {
-      const current = merged.get(key(item));
-      if (!current) {
-        merged.set(key(item), item);
-      } else if (item.type === 'minifigs') {
-        const next = { ...current };
-        if (item.price !== null && ['new', 'used'].includes(item.priceInfo?.condition)
-          && Date.parse(item.priceInfo.retrievedAt) > (Date.parse(current.priceInfo?.retrievedAt) || 0)) {
-          Object.assign(next, { price: item.price, priceInfo: item.priceInfo });
-          updatedPrices++;
-        }
-        if (item.group && item.themeInfo?.source === 'bricklink'
-          && Date.parse(item.themeInfo.retrievedAt) > (Date.parse(current.themeInfo?.retrievedAt) || 0)) {
-          Object.assign(next, { group: item.group, themeInfo: item.themeInfo });
-          updatedThemes++;
-        }
-        merged.set(key(item), next);
-      }
-    }
-    persist([...merged.values()]);
-    render();
-    const count = merged.size - before;
-    message.textContent = count + ' items imported. ' + updatedPrices + ' prices and ' + updatedThemes + ' themes updated.';
-  } catch (error) {
-    message.textContent = 'Import failed. ' + error.message;
-  }
-});
-
 if (!integration) $('#add').disabled = true;
 try {
   const [field, direction] = JSON.parse(localStorage.getItem('lego-wishlist-sort') || '[]');
@@ -2003,6 +1925,7 @@ try {
 }
 if (integration) integration.connect({
   render,
+  pager,
   setStorage(active) {
     if (active === Boolean(storageMode)) return;
     const inputs = [...typeFilters, $('#priority-filter')];

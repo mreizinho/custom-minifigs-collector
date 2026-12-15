@@ -107,6 +107,8 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
   };
   const context = vm.createContext({
     $: selector => elements[selector], items, typeFilters: [minifigsFilter, setsFilter],
+    pageSize: 48, resultsPage: 0, resultsKey: '', pager: {},
+    previousPage: {}, nextPage: {}, pageStatus: {},
     storageMode: undefined,
     window: { collectorBricksetStorageFigures: async () => [{ code: 'sw001', name: 'Luke' }] },
     integration: false, editingEnabled: true, selectedThemes: new Set(), renderThemes() {},
@@ -133,6 +135,24 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
   assert.deepEqual(names, ['Luke']);
   storage.setStorage(false);
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
+  assert.equal(context.pager.hidden, true);
+
+  context.items = Array.from({ length: 49 }, (_, n) => ({
+    type: 'sets', name: String(n + 1).padStart(2, '0')
+  }));
+  context.render();
+  assert.equal(context.pager.hidden, false);
+  assert.equal(names.length, 48);
+  assert.equal(context.pageStatus.textContent, '1–48 of 49');
+  context.resultsPage = 1;
+  context.render();
+  assert.deepEqual(names, ['01']);
+  assert.equal(context.nextPage.disabled, true);
+  elements['#search'].value = '49';
+  context.render();
+  assert.deepEqual(names, ['49']);
+  assert.equal(context.resultsPage, 0);
+  assert.equal(context.pager.hidden, true);
 });
 
 test('recent minifigs filter by theme and paginate in catalogue order', () => {

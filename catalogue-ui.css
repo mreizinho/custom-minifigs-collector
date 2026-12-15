@@ -304,3 +304,25 @@ body, :host {
   .filter-page-button:disabled { opacity: .25; cursor: default; }
   .filter-page-up { margin-top: -10px; }
 }
+.wishlist-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.wishlist-pagination[hidden] { display: none; }
+.wishlist-pagination button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 14px;
+}
+.wishlist-pagination button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.wishlist-pagination button:disabled { opacity: .4; cursor: default; }
+.wishlist-source #catalogue { scroll-margin-top: 85px; }

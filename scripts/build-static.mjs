@@ -89,7 +89,6 @@ const wishlistDialogs = wishlistHtml.slice(wishlistHtml.indexOf('<dialog'), wish
 const wishlistContents = `<main class="shell">
   ${wishlistFragment('messages')}
   <div class="catalogue-options">${wishlistFragment('filters')}</div>
-  ${wishlistFragment('footer')}
 </main>
 ${wishlistDialogs}`;
 const collectorHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
