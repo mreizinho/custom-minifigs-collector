@@ -26,6 +26,7 @@ const productionFiles = [
   'google-access.js',
   'brickset-collection.js',
   'brickset-photo-recovery.js',
+  'brickset-photo-cutout.mjs',
   'brickset-collection.css',
   'demo-catalogue.js',
   'assets/demo',
