@@ -114,5 +114,39 @@
     };
   }
 
-  window.collectorCatalogue = { createCard, statusButton, setupFilterPin, selectionButton };
+  function installMobileCardLongPress(card, onSelect) {
+    const photo = card.querySelector('.image-button');
+    const mobile = window.matchMedia('(max-width: 600px)');
+    let press, suppressClick = false;
+    const cancel = () => {
+      clearTimeout(press?.timer);
+      press = undefined;
+    };
+    photo.addEventListener('contextmenu', event => {
+      if (mobile.matches) event.preventDefault();
+    });
+    photo.addEventListener('pointerdown', event => {
+      if (!mobile.matches || event.pointerType !== 'touch' || !event.isPrimary
+          || card.closest('#catalogue.list, #items[data-view="list"]')) return;
+      cancel();
+      suppressClick = false;
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY, timer: setTimeout(() => {
+        suppressClick = true;
+        navigator.vibrate?.(18);
+        onSelect();
+      }, 520) };
+    });
+    photo.addEventListener('pointermove', event => {
+      if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) cancel();
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) photo.addEventListener(type, cancel);
+    photo.addEventListener('click', event => {
+      if (!suppressClick || !event.detail) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, { capture: true });
+  }
+
+  window.collectorCatalogue = { createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress };
 })();

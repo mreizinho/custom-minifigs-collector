@@ -12,6 +12,9 @@
 body { --photo-background: #fdfdfd; }
 body.dark { --photo-background: #383934; }
 body.dark-white-photos { --photo-background: #fff; }
+body.dark-white-photos.wishlist-source #catalogue .card[data-item-type] :is(.image-button, .image-wrap, .image-wrap img) {
+  background-color: var(--photo-background);
+}
 
 .image-button,
 .image-wrap,
@@ -698,7 +701,7 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
 @media (hover: hover) {
   .wishlist-source .catalogue:not(.list) .card:hover > .set-grid-action .collection-preorder-jump-icon { opacity: 1; }
 }
-@media (hover: none), (max-width: 600px) {
+@media (hover: none) and (min-width: 601px) {
   .wishlist-source .catalogue:not(.list) .card > .set-grid-action {
     display: grid;
     inset: 0 0 auto auto;

@@ -1030,12 +1030,14 @@ function card(item, minifigs) {
   });
   result.dataset.itemType = item.type;
   const key = identity(item);
-  const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, () => {
+  const toggleSelection = () => {
     if (selectedWishlistCards.has(key)) selectedWishlistCards.delete(key);
     else selectedWishlistCards.add(key);
     updateSelection(selectedWishlistCards.has(key));
     updateWishlistSelectionCount();
-  });
+  };
+  const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, toggleSelection);
+  window.collectorCatalogue.installMobileCardLongPress(result, toggleSelection);
   updateSelection(selectedWishlistCards.has(key));
   title.title = item.name;
   if (!integration) description.className = 'card-meta';
