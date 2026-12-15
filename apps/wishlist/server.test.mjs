@@ -197,7 +197,7 @@ test('Wishlist mobile swipes animate both directions and keep taps available for
   }
 });
 
-test('closing a zoomed part restores the same gallery frame', () => {
+test('figure and part photos zoom independently while the parts gallery is open', () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const zoomLogic = source.slice(source.indexOf('function setDetailPhotoZoom('), source.indexOf('function openDetail('));
   const closeLogic = source.slice(source.indexOf("$('#close-detail').addEventListener('click'"), source.indexOf("detail.addEventListener('close'"));
@@ -205,9 +205,15 @@ test('closing a zoomed part restores the same gallery frame', () => {
   const listeners = {};
   const attributes = {};
   const control = {
+    classList: { contains: name => name === 'part-photo-zoom' },
     setAttribute: (name, value) => { attributes[name] = value; },
     focus() {}
   };
+  const figure = {
+    classList: { contains: () => false },
+    setAttribute: (name, value) => { attributes[name] = value; }
+  };
+  let activeControl = figure;
   let parent = 'gallery';
   let closed = false;
   const nodes = {
@@ -226,12 +232,20 @@ test('closing a zoomed part restores the same gallery frame', () => {
         contains: name => classes.has(name),
         toggle: (name, force) => force ? classes.add(name) : classes.delete(name)
       },
-      querySelector: selector => selector === '.part-photo-zoom' ? control : null,
+      querySelector: selector => selector === '.detail-photo-zoom[aria-pressed="true"]' ? activeControl : null,
       addEventListener: (type, handler) => { listeners[type] = handler; },
       close: () => { closed = true; }
     }
   };
   vm.runInNewContext(zoomLogic + closeLogic + '\nsetDetailPhotoZoom(true)', context);
+  assert.equal(parent, 'gallery');
+  assert.equal(classes.has('photo-zoomed'), true);
+  assert.equal(classes.has('part-photo-zoomed'), false);
+  listeners.click();
+  assert.equal(closed, false);
+
+  activeControl = control;
+  vm.runInNewContext(zoomLogic + '\nsetDetailPhotoZoom(true)', context);
   assert.equal(parent, 'zoom');
   assert.equal(attributes['aria-label'], 'Close photo zoom');
   listeners.click();

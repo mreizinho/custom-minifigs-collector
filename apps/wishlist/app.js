@@ -373,19 +373,17 @@ function itemPhoto(item, expanded = false, img = node('img')) {
   return img;
 }
 
-function setDetailPhotoZoom(zoomed) {
-  const partFrame = $('#part-photo .part-photo-frame');
-  const partVisible = !$('#minifig-parts').hidden;
-  const control = partVisible ? detail.querySelector('.part-photo-zoom') : detail.querySelector('.figure-photo-zoom');
+function setDetailPhotoZoom(zoomed, control = detail.querySelector('.detail-photo-zoom[aria-pressed="true"]')) {
   if (!control) return;
-  if (partVisible) {
-    (zoomed ? $('#detail-photo') : partFrame).prepend(control);
+  const isPart = control.classList.contains('part-photo-zoom');
+  if (isPart) {
+    (zoomed ? $('#detail-photo') : $('#part-photo .part-photo-frame')).prepend(control);
     detail.classList.toggle('part-photo-zoomed', zoomed);
   }
   detail.classList.toggle('photo-zoomed', zoomed);
   control.setAttribute('aria-pressed', String(zoomed));
   $('#close-detail').setAttribute('aria-label', zoomed ? 'Close photo zoom' : 'Close details');
-  if (partVisible) control.focus({ preventScroll: true });
+  if (isPart) control.focus({ preventScroll: true });
 }
 
 function photoZoomControl(label, className) {
@@ -395,7 +393,7 @@ function photoZoomControl(label, className) {
   control.setAttribute('aria-pressed', 'false');
   control.onclick = () => {
     if (control.getAttribute('aria-disabled') === 'true' || performance.now() < Number(control.dataset.suppressZoomUntil)) return;
-    setDetailPhotoZoom(!detail.classList.contains('photo-zoomed'));
+    setDetailPhotoZoom(control.getAttribute('aria-pressed') !== 'true', control);
   };
   return control;
 }
