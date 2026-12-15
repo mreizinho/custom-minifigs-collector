@@ -260,12 +260,15 @@ h2, h3, p { margin: 0; }
   font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
 }
 .bricklink-catalogue-link:is(:hover, :focus-visible) .material-symbols-rounded { background: #d8d6cf; }
+.grid:not([data-view="list"]) .set-list-action,
+.grid[data-view="list"] .set-grid-action { display: none; }
 :root[data-theme="dark"] .bricklink-catalogue-link .material-symbols-rounded { background: #20211e; color: #fff; }
 :root[data-theme="dark"] .bricklink-catalogue-link:is(:hover, :focus-visible) .material-symbols-rounded { background: #383934; }
 @media (hover: hover) and (pointer: fine) {
   .bricklink-catalogue-link { inset: -21px -21px auto auto; width: 80px; height: 80px; }
   .bricklink-catalogue-link .material-symbols-rounded { opacity: 0; transition: opacity .14s ease, background-color .14s ease; }
   .bricklink-catalogue-link:is(:hover, :focus-visible) .material-symbols-rounded { opacity: 1; }
+  .card:hover > .set-grid-action .material-symbols-rounded { opacity: 1; }
 }
 @media (hover: hover) {
   .card:has(.image-button:focus-visible) { border-color: var(--accent); }

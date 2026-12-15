@@ -680,6 +680,20 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
   text-decoration: none;
 }
 .wishlist-source .actions a.card-action .material-symbols-rounded { font-size: 17px; }
+.wishlist-source .catalogue:not(.list) .set-list-action,
+.wishlist-source .catalogue.list .set-grid-action { display: none; }
+@media (hover: hover) {
+  .wishlist-source .catalogue:not(.list) .card:hover > .set-grid-action .collection-preorder-jump-icon { opacity: 1; }
+}
+@media (hover: none), (max-width: 600px) {
+  .wishlist-source .catalogue:not(.list) .card > .set-grid-action {
+    display: grid;
+    inset: 0 0 auto auto;
+    width: 40px;
+    height: 40px;
+  }
+  .wishlist-source .catalogue:not(.list) .set-grid-action .collection-preorder-jump-icon { opacity: 1; }
+}
 .pointer-focus button:focus-visible,
 .pointer-focus input:focus-visible,
 .pointer-focus select:focus-visible { outline: none; }

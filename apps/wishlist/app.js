@@ -339,16 +339,18 @@ if (panel) {
   });
 }
 
-function catalogueLink(item, className) {
+function catalogueLink(item, className, useBrickLink = item.type === 'minifigs') {
   const link = node('a', className);
   const code = encodeURIComponent(item.id);
   const isSet = item.type === 'sets';
   const setNumber = item.id.includes('-') ? code : code + '-1';
-  link.href = isSet ? 'https://brickset.com/sets/' + setNumber : 'https://www.bricklink.com/v2/catalog/catalogitem.page?M=' + code;
+  const brickLinkItem = isSet ? 'S=' + setNumber : 'M=' + code;
+  link.href = useBrickLink ? 'https://www.bricklink.com/v2/catalog/catalogitem.page?' + brickLinkItem : 'https://brickset.com/sets/' + setNumber;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  link.setAttribute('aria-label', 'Open ' + item.name + ' in ' + (isSet ? 'Brickset' : 'BrickLink'));
-  link.title = isSet ? 'Open on Brickset' : 'Open on BrickLink';
+  const site = useBrickLink ? 'BrickLink' : 'Brickset';
+  link.setAttribute('aria-label', 'Open ' + item.name + ' on ' + site);
+  link.title = 'Open on ' + site;
   const overlay = link.classList.contains('bricklink-catalogue-link');
   const symbol = icon(overlay ? 'exit_to_app' : 'open_in_new');
   if (overlay && integration) symbol.classList.add('collection-preorder-jump-icon');
@@ -776,17 +778,21 @@ function prepareDetailParts(item) {
   };
 }
 
-function minifigAction(item, state, symbol, label) {
+function cardStatusAction(item, state, symbol, label) {
   const button = window.collectorCatalogue.statusButton(integration ? (state === 'owned' ? 'own' : 'wish') : 'card-action collection-action', symbol);
-  const active = item.collectionState === state;
+  const isSet = item.type === 'sets';
+  const active = isSet ? item.status === 'acquired' : item.collectionState === state;
   button.dataset.state = state;
   button.title = label;
   button.setAttribute('aria-label', label + ' for ' + item.name);
   button.setAttribute('aria-pressed', String(active));
   button.classList.toggle('selected', active);
   button.addEventListener('click', () => {
+    const updated = isSet
+      ? { ...item, status: active ? 'wanted' : 'acquired' }
+      : { ...item, collectionState: active ? 'none' : state };
     try {
-      persist(items.map(entry => entry === item ? { ...entry, collectionState: active ? 'none' : state } : entry));
+      persist(items.map(entry => entry === item ? updated : entry));
     } catch {
       $('#notice').textContent = 'Your browser could not save the wishlist.';
       return;
@@ -794,7 +800,8 @@ function minifigAction(item, state, symbol, label) {
     const keyboardFocus = button.matches(':focus-visible');
     render();
     if (keyboardFocus) {
-      $('#items').querySelector('[data-minifig-id="' + CSS.escape(item.id) + '"] [data-state="' + state + '"]')?.focus();
+      const cardSelector = isSet ? 'data-set-id' : 'data-minifig-id';
+      $('#items').querySelector('[' + cardSelector + '="' + CSS.escape(item.id) + '"] [data-state="' + state + '"]')?.focus();
     }
   });
   return button;
@@ -815,9 +822,8 @@ function card(item, minifigs) {
   result.querySelector('.placeholder').hidden = true;
   result.querySelector('.condition-list').hidden = true;
   itemPhoto(item, false, image);
-  const link = catalogueLink(item, isMinifig
-    ? (integration ? 'collection-preorder-jump bricklink-catalogue-link' : 'bricklink-catalogue-link')
-    : 'card-action');
+  const overlayClass = integration ? 'collection-preorder-jump bricklink-catalogue-link' : 'bricklink-catalogue-link';
+  const link = catalogueLink(item, isMinifig ? overlayClass : 'card-action set-list-action');
   if (isMinifig) {
     link.title = 'Open ' + item.id + ' on BrickLink';
     link.setAttribute('aria-label', link.title);
@@ -828,17 +834,23 @@ function card(item, minifigs) {
   actions.classList.add('card-actions');
   if (isMinifig) {
     result.dataset.minifigId = item.id;
-    if (editingEnabled) actions.append(minifigAction(item, 'owned', 'check', 'Owned'), minifigAction(item, 'wishlist', 'favorite', 'Wishlist'));
+    if (editingEnabled) actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'), cardStatusAction(item, 'wishlist', 'favorite', 'Wishlist'));
     result.append(link);
   } else {
-    const edit = node('button', 'card-action');
+    result.dataset.setId = item.id;
+    const edit = node('button', 'card-action set-list-action');
     edit.type = 'button';
     edit.title = 'Edit item';
     edit.append(icon('edit'));
     edit.setAttribute('aria-label', 'Edit ' + item.name);
     edit.addEventListener('click', () => openEditor(item));
-    if (editingEnabled) actions.append(edit);
+    if (editingEnabled) {
+      const owned = cardStatusAction(item, 'owned', 'check', item.status === 'acquired' ? 'Owned' : 'Mark as owned');
+      owned.classList.add('set-grid-action');
+      actions.append(owned, edit);
+    }
     actions.append(link);
+    result.append(catalogueLink(item, overlayClass + ' set-grid-action', true));
   }
   return result;
 }
