@@ -104,9 +104,10 @@ let priceRequest;
 let draftPriceInfo;
 let draftThemeInfo;
 const selectedThemes = new Set();
-const sortFields = { id: 'ID', name: 'Name', price: 'Price' };
+const sortFields = { id: 'ID', name: 'Name', price: 'Price', items: 'Items' };
 let sortField = 'id';
 let sortDirection = 'asc';
+let lastItemSortField = 'id';
 const themeKey = theme => theme.trim().toLowerCase();
 
 function normalizeItem(item) {
@@ -920,16 +921,19 @@ function render() {
   };
   const direction = sortDirection === 'asc' ? 1 : -1;
   const priorityFirst = $('#minifigs-filter').checked;
+  const grouped = sortField === 'items';
+  const field = grouped ? lastItemSortField : sortField;
   visible.sort((a, b) => {
+    if (grouped && a.type !== b.type) return a.type === 'minifigs' ? -1 : 1;
     if (priorityFirst) {
       const priorityDifference = Number(b.type === 'minifigs' && isPriority(b))
         - Number(a.type === 'minifigs' && isPriority(a));
       if (priorityDifference) return priorityDifference;
     }
-    if (sortField === 'price' && (a.price === null || b.price === null)) {
+    if (field === 'price' && (a.price === null || b.price === null)) {
       return Number(a.price === null) - Number(b.price === null);
     }
-    return direction * sorters[sortField](a, b);
+    return direction * sorters[field](a, b);
   });
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
@@ -1800,8 +1804,13 @@ function closeSortMenu() {
   $('#sort-toggle').setAttribute('aria-expanded', 'false');
 }
 
+function saveWishlistSort() {
+  if (sortField !== 'items') lastItemSortField = sortField;
+  try { localStorage.setItem('lego-wishlist-sort', JSON.stringify([sortField, sortDirection, lastItemSortField])); } catch { /* Sorting still applies. */ }
+}
+
 function applySort() {
-  try { localStorage.setItem('lego-wishlist-sort', JSON.stringify([sortField, sortDirection])); } catch { /* Sorting still applies. */ }
+  saveWishlistSort();
   updateSortMenu();
   closeSortMenu();
   render();
@@ -1879,8 +1888,10 @@ options($('#edit-status'), Object.entries(statuses));
 
 if (!integration) $('#add').disabled = true;
 try {
-  const [field, direction] = JSON.parse(localStorage.getItem('lego-wishlist-sort') || '[]');
+  const [field, direction, lastField] = JSON.parse(localStorage.getItem('lego-wishlist-sort') || '[]');
   if (Object.hasOwn(sortFields, field)) sortField = field;
+  if (sortField !== 'items') lastItemSortField = sortField;
+  else if (lastField !== 'items' && Object.hasOwn(sortFields, lastField)) lastItemSortField = lastField;
   if (direction === 'desc') sortDirection = direction;
 } catch { /* Use default sort preferences. */ }
 if (!integration) updateSortMenu();
@@ -1969,7 +1980,7 @@ if (integration) integration.connect({
   setSort(field, direction) {
     sortField = field === 'value' ? 'price' : field;
     sortDirection = direction;
-    localStorage.setItem('lego-wishlist-sort', JSON.stringify([sortField, sortDirection]));
+    saveWishlistSort();
   },
   clearFilters() {
     for (const input of [...typeFilters, $('#priority-filter')]) input.checked = false;

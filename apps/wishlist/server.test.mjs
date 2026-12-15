@@ -137,6 +137,18 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
   assert.equal(context.pager.hidden, true);
 
+  minifigsFilter.checked = false;
+  setsFilter.checked = false;
+  context.sortField = 'items';
+  context.lastItemSortField = 'name';
+  context.render();
+  assert.deepEqual(names, ['Yoda', 'Leia', 'Han', 'X-wing']);
+  context.sortDirection = 'asc';
+  context.render();
+  assert.deepEqual(names, ['Han', 'Leia', 'Yoda', 'X-wing']);
+  context.sortField = 'name';
+  context.sortDirection = 'desc';
+
   context.items = Array.from({ length: 49 }, (_, n) => ({
     type: 'sets', name: String(n + 1).padStart(2, '0')
   }));

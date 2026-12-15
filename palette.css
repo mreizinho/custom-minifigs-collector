@@ -666,7 +666,8 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .filter-section { border-top: 1px solid var(--line); padding: 16px 0; }
 .wishlist-source :is(.stats, .brickset-sync-bar, .filter-brand, .filter-condition, .search-secret-tooltip),
 body.wishlist-source #bricksetDefaultTagButton,
-.wishlist-source :is(.filter-tags, #sortMenu button)[hidden],
+.wishlist-source .filter-tags[hidden],
+#sortMenu button[hidden],
 .wishlist-source :is(#spreadsheet-status, #notice):empty { display: none; }
 body.wishlist-source .brickset-tag-static-title { display: inline; }
 .wishlist-source .actions a.card-action {

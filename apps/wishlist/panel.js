@@ -81,6 +81,7 @@ function showWishlistSurface(root) {
   filters.forEach(label => label.classList.remove('priority-filter'));
   const sortBrand = document.querySelector('#sortMenu [data-sort-field="brand"]');
   const sortValue = document.querySelector('#sortMenu [data-sort-field="value"]');
+  const sortItems = document.querySelector('#sortMenu [data-sort-field="items"]');
   const messages = ['#spreadsheet-status', '#collector-settings', '#notice'].map(id => standalone.querySelector(id));
   standalone.replaceChildren();
   return {
@@ -100,6 +101,7 @@ function showWishlistSurface(root) {
       tagTitle.hidden = false;
       tagButton.hidden = true;
       sortBrand.hidden = true;
+      sortItems.hidden = false;
       sortValue.textContent = 'Price';
       document.querySelector('.results-summary').append(...messages);
       search.placeholder = 'Search name, ID or theme…';
@@ -117,6 +119,7 @@ function showWishlistSurface(root) {
       tagTitle.textContent = collectionState.tagTitle;
       tagButton.hidden = collectionState.tagButtonHidden;
       sortBrand.hidden = false;
+      sortItems.hidden = true;
       sortValue.textContent = 'Value';
       messages.forEach(element => element.remove());
       search.value = collectionState.query;
@@ -194,7 +197,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=96');
+  mounted = import('/wishlist/app.js?v=97');
   return mounted;
 }
 
