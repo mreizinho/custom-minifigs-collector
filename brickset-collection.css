@@ -19,6 +19,13 @@
 .brickset-collection-active .wish{display:none}
 .brickset-collection-active [data-stat-filter="owned"]{cursor:default;opacity:1}
 .brickset-collection-active .filters label[hidden]{display:none}
+body.dark:not(.dark-white-photos, .wishlist-source) #catalogue:not(.list) [data-brickset-code] .image-wrap {
+  background-color: var(--photo-background);
+}
+body.dark:not(.dark-white-photos, .wishlist-source) #catalogue:not(.list) [data-brickset-code] .image-wrap img:not(.fallback-image) {
+  background-color: transparent;
+  filter: url(#brickset-photo-white-key);
+}
 .brickset-pagination{display:flex;align-items:center;justify-content:center;gap:16px;grid-column:1/-1;margin:0 0 16px;color:var(--muted);font-size:14px}
 .brickset-pagination[hidden],.wishlist-source .brickset-pagination{display:none}
 .brickset-pagination-bottom{margin:20px 0 0}
