@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { removeEdgeBackground } from '../brickset-photo-cutout.mjs';
+import { removeEdgeBackground } from '../grid-photo-cutout.mjs';
 
 test('removes edge-connected white and preserves enclosed white and pale plastic', () => {
   const white = [255, 255, 255, 255];

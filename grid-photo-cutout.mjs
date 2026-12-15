@@ -40,22 +40,32 @@ export function removeEdgeBackground({ data, width, height }) {
 }
 
 if (typeof document !== 'undefined') {
-  const catalogue = document.getElementById('catalogue');
-  const photoSelector = '[data-brickset-code] .image-wrap > img:not(.fallback-image)';
+  const catalogue = document.querySelector('#catalogue, #items');
+  const photoSelector = '.image-wrap > img';
   const attempted = new WeakMap();
-  const enabled = () => document.body.matches('.dark:not(.dark-white-photos, .wishlist-source)') &&
-    !catalogue.classList.contains('list');
+  const enabled = () => catalogue.id === 'catalogue'
+    ? document.body.matches('.dark:not(.dark-white-photos)') && !catalogue.classList.contains('list')
+    : document.documentElement.dataset.theme === 'dark' && catalogue.dataset.view !== 'list';
 
   async function preparePhoto(image) {
-    if (!enabled() || !image.complete || !image.naturalWidth) return;
     const src = image.currentSrc || image.src;
+    if (attempted.get(image) !== src) image.style.removeProperty('--grid-photo-cutout');
+    if (!enabled() || !image.complete || !image.naturalWidth || image.matches('.fallback, .fallback-image, [hidden]')) return;
     if (attempted.get(image) === src) return;
     attempted.set(image, src);
     try {
       const readable = new Image();
       readable.crossOrigin = 'anonymous';
+      readable.referrerPolicy = image.referrerPolicy;
       readable.src = src;
-      await readable.decode();
+      try {
+        await readable.decode();
+      } catch (error) {
+        const driveFile = /^https:\/\/lh3\.googleusercontent\.com\/d\/([\w-]{20,})(?:=|\?|$)/.exec(src);
+        if (!driveFile) throw error;
+        readable.src = 'https://cmcollector-reminders.mreizinho.workers.dev/image/' + driveFile[1];
+        await readable.decode();
+      }
       if (!enabled() || !image.isConnected || (image.currentSrc || image.src) !== src) {
         if (attempted.get(image) === src) attempted.delete(image);
         return;
@@ -67,10 +77,10 @@ if (typeof document !== 'undefined') {
       const context = canvas.getContext('2d');
       context.drawImage(readable, 0, 0, canvas.width, canvas.height);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-      if (removeEdgeBackground(pixels)) context.putImageData(pixels, 0, 0);
-      canvas.className = 'brickset-photo-cutout';
-      canvas.setAttribute('aria-hidden', 'true');
-      image.after(canvas);
+      if (removeEdgeBackground(pixels)) {
+        context.putImageData(pixels, 0, 0);
+        image.style.setProperty('--grid-photo-cutout', `url("${canvas.toDataURL()}")`);
+      }
     } catch {
       // Keep the original photo if its host prevents reading pixels.
     }
@@ -83,7 +93,8 @@ if (typeof document !== 'undefined') {
     if (event.target.matches?.(photoSelector)) preparePhoto(event.target);
   }, true);
   const observer = new MutationObserver(update);
-  observer.observe(catalogue, { childList: true, attributes: true, attributeFilter: ['class'] });
+  observer.observe(catalogue, { childList: true, attributes: true, attributeFilter: ['class', 'data-view'] });
   observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   update();
 }

@@ -33,6 +33,7 @@ const files = {
   '/bricklink-catalogue.js': ['bricklink-catalogue.js', 'text/javascript'],
   '/catalogue-ui.js': ['../../catalogue-ui.js', 'text/javascript'],
   '/catalogue-ui.css': ['../../catalogue-ui.css', 'text/css'],
+  '/grid-photo-cutout.mjs': ['../../grid-photo-cutout.mjs', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
   '/recent-minifigs.json': ['recent-minifigs.json', 'application/json'],
   '/figure.svg': ['figure.svg', 'image/svg+xml']

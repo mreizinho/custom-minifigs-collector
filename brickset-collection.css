@@ -19,22 +19,6 @@
 .brickset-collection-active .wish{display:none}
 .brickset-collection-active [data-stat-filter="owned"]{cursor:default;opacity:1}
 .brickset-collection-active .filters label[hidden]{display:none}
-body.dark:not(.dark-white-photos, .wishlist-source) #catalogue:not(.list) [data-brickset-code] .image-wrap:has(> .brickset-photo-cutout) {
-  background-color: var(--photo-background);
-}
-.brickset-photo-cutout { display: none; }
-body.dark:not(.dark-white-photos, .wishlist-source) #catalogue:not(.list) [data-brickset-code] .image-wrap:has(> .brickset-photo-cutout) > img {
-  visibility: hidden;
-}
-body.dark:not(.dark-white-photos, .wishlist-source) #catalogue:not(.list) [data-brickset-code] .brickset-photo-cutout {
-  display: block;
-  position: absolute;
-  inset: 5%;
-  width: 90%;
-  height: 90%;
-  object-fit: contain;
-  z-index: 1;
-}
 .brickset-pagination{display:flex;align-items:center;justify-content:center;gap:16px;grid-column:1/-1;margin:0 0 16px;color:var(--muted);font-size:14px}
 .brickset-pagination[hidden],.wishlist-source .brickset-pagination{display:none}
 .brickset-pagination-bottom{margin:20px 0 0}
