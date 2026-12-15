@@ -819,9 +819,10 @@ function cardStatusAction(item, state, symbol, label) {
 
 function card(item, minifigs) {
   const isMinifig = item.type === 'minifigs';
+  const setBadge = item.status === 'wanted' ? '' : statuses[item.status] || '';
   const { card: result, title, description, image, actions } = window.collectorCatalogue.createCard({
     name: item.name, metadata: item.group ? item.id + ' · ' + item.group : item.id,
-    badge: isMinifig ? (item.priority ? 'Priority' : '') : statuses[item.status] || '',
+    badge: isMinifig ? (item.priority ? 'Priority' : '') : setBadge,
     open: () => openDetail(item, minifigs)
   });
   result.dataset.itemType = item.type;
