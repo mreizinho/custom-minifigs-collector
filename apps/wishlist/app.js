@@ -69,6 +69,7 @@ let activeThemeOption = -1;
 const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
+let storageMode;
 const addOptions = $('#wishlist-add-options');
 const backToAdd = $('#back-to-add');
 const addOptionSections = [...addOptions.querySelectorAll('[data-add-option]')];
@@ -459,7 +460,7 @@ function openDetail(item, minifigs = []) {
     if (isSet) edit();
     else transitionWishlistEdit(detail, '.detail-copy', editor, 'form', edit);
   };
-  $('#edit-detail').hidden = !editingEnabled;
+  $('#edit-detail').hidden = !editingEnabled || item.fromBrickset;
   if (!detail.open) detail.showModal();
   detail.querySelector('.detail-copy').scrollTop = 0;
 }
@@ -834,7 +835,7 @@ function card(item, minifigs) {
   actions.classList.add('card-actions');
   if (isMinifig) {
     result.dataset.minifigId = item.id;
-    if (editingEnabled) actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'), cardStatusAction(item, 'wishlist', 'favorite', 'Wishlist'));
+    if (editingEnabled && !item.fromBrickset) actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'), cardStatusAction(item, 'wishlist', 'favorite', 'Wishlist'));
     result.append(link);
   } else {
     result.dataset.setId = item.id;
@@ -867,8 +868,9 @@ function isPriority(item) {
 function render() {
   if (integration && !window.collectorCatalogue.source) return;
   const types = selectedTypes();
-  const all = items.filter(item => types.includes(item.type));
-  const addLabel = types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
+  const catalogue = storageMode ? [...items.filter(item => item.type === 'sets'), ...storageMode.figures] : items;
+  const all = catalogue.filter(item => types.includes(item.type));
+  const addLabel = storageMode ? 'Add set' : types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
   $('#add').setAttribute('aria-label', addLabel);
   $('#add').title = addLabel;
   $('#add').disabled = !editingEnabled;
@@ -898,6 +900,7 @@ function render() {
   });
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
+  if (storageMode?.status && types.includes('minifigs')) $('#summary').textContent += ' · ' + storageMode.status;
   const minifigs = visible.filter(item => item.type === 'minifigs');
   $('#items').replaceChildren(...visible.map(item => card(item, minifigs)));
   $('#empty').hidden = visible.length !== 0;
@@ -1686,7 +1689,7 @@ $('#remove').addEventListener('click', () => {
   }
 });
 
-function showAddOptions(type = '') {
+function showAddOptions(type = storageMode ? 'sets' : '') {
   lookupRequest?.abort();
   priceRequest?.abort();
   catalogueRequest++;
@@ -1698,7 +1701,7 @@ function showAddOptions(type = '') {
   $('#bricklink-import').hidden = true;
   closeThemeOptions();
   addOptions.hidden = false;
-  backToAdd.hidden = !type;
+  backToAdd.hidden = !type || Boolean(storageMode);
   $('#editor-title').textContent = type === 'sets' ? 'Search sets' : 'Add to Wishlist';
   $('#add-set-manually').hidden = type !== 'sets';
   $('#add-options-actions').hidden = Boolean(type);
@@ -2000,6 +2003,44 @@ try {
 }
 if (integration) integration.connect({
   render,
+  setStorage(active) {
+    if (active === Boolean(storageMode)) return;
+    const inputs = [...typeFilters, $('#priority-filter')];
+    if (active) {
+      const session = {
+        filters: inputs.map(input => input.checked),
+        themes: [...selectedThemes],
+        query: $('#search').value,
+        figures: [],
+        status: 'Loading Brickset minifigs…'
+      };
+      storageMode = session;
+      inputs.forEach(input => { input.checked = input.value === 'sets'; });
+      selectedThemes.clear();
+      $('#search').value = '';
+      window.collectorBricksetStorageFigures().then(rows => {
+        if (storageMode !== session) return;
+        session.figures = rows.map(row => ({
+          type: 'minifigs', id: row.code, name: row.name, group: row.theme || '',
+          image: row.photoUrl, quantity: row.ownedTotal, notes: row.notes || '',
+          price: null, collectionState: 'owned', fromBrickset: true
+        }));
+        session.status = '';
+        render();
+      }).catch(() => {
+        if (storageMode !== session) return;
+        session.status = 'Brickset minifigs couldn’t load';
+        render();
+      });
+    } else {
+      inputs.forEach((input, index) => { input.checked = storageMode.filters[index]; });
+      selectedThemes.clear();
+      storageMode.themes.forEach(theme => selectedThemes.add(theme));
+      $('#search').value = storageMode.query;
+      storageMode = undefined;
+    }
+    render();
+  },
   get sort() { return { field: sortField === 'price' ? 'value' : sortField, direction: sortDirection }; },
   setSort(field, direction) {
     sortField = field === 'value' ? 'price' : field;

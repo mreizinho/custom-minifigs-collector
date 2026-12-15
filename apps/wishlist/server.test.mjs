@@ -84,7 +84,7 @@ test('Wishlist catalogue filters can show one type or both and recognize priorit
   assert.equal(context.isPriority({ type: 'sets', status: 'wanted' }), false);
 });
 
-test('checking Minifigs puts priority minifigs first and keeps the selected sort within each group', () => {
+test('Wishlist sorts priority minifigs and Storage substitutes the Brickset collection', async () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const render = source.slice(source.indexOf('function selectedTypes()'), source.indexOf('function renderThemes('));
   const minifigsFilter = { value: 'minifigs', checked: false };
@@ -107,6 +107,8 @@ test('checking Minifigs puts priority minifigs first and keeps the selected sort
   };
   const context = vm.createContext({
     $: selector => elements[selector], items, typeFilters: [minifigsFilter, setsFilter],
+    storageMode: undefined,
+    window: { collectorBricksetStorageFigures: async () => [{ code: 'sw001', name: 'Luke' }] },
     integration: false, editingEnabled: true, selectedThemes: new Set(), renderThemes() {},
     sortField: 'name', sortDirection: 'desc', card: item => item.name
   });
@@ -118,6 +120,18 @@ test('checking Minifigs puts priority minifigs first and keeps the selected sort
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda']);
   setsFilter.checked = true;
   context.render();
+  assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
+  const storageMethod = source.slice(source.indexOf('  setStorage(active)'), source.indexOf('  get sort()'));
+  const storage = vm.runInContext('({' + storageMethod + '})', context);
+  storage.setStorage(true);
+  assert.equal(setsFilter.checked, true);
+  assert.equal(minifigsFilter.checked, false);
+  assert.deepEqual(names, ['X-wing']);
+  minifigsFilter.checked = true;
+  setsFilter.checked = false;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(names, ['Luke']);
+  storage.setStorage(false);
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
 });
 

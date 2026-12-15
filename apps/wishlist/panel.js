@@ -3,6 +3,7 @@ const storage = document.createElement('button');
 storage.id = 'wishlistStorage';
 storage.type = 'button';
 storage.disabled = true;
+storage.setAttribute('aria-pressed', 'false');
 storage.setAttribute('aria-label', 'Storage');
 storage.title = 'Storage';
 storage.dataset.menuLabel = 'Storage';
@@ -35,10 +36,13 @@ viewerBadge.hidden = true;
 demoBadge.after(viewerBadge);
 let wishlistAccess = {};
 let signOutViewer;
+let storageActive = false;
 
 function updateAccess() {
   const { role, message, signIn, settings } = wishlistAccess;
   const exited = isWishlist() && history.state?.wishlistFarewell === true;
+  storage.disabled = role !== 'owner' || !canReadBricksetCollection();
+  if (storage.disabled) setStorage(false);
   farewellSignOut.hidden = !exited || role !== 'viewer';
   document.documentElement.classList.toggle('wishlist-farewell', exited);
   document.documentElement.classList.toggle('wishlist-locked', isWishlist() && (!role || exited));
@@ -132,6 +136,20 @@ function showWishlistSurface(root) {
 }
 let surface;
 
+function setStorage(active) {
+  if (active === storageActive || !collectionState) return;
+  storageActive = active;
+  storage.setAttribute('aria-pressed', String(active));
+  title.textContent = active ? 'STORAGE' : 'WISHLIST';
+  wishlistSource.setStorage(active);
+}
+
+storage.onclick = () => {
+  if (!isWishlist() || storage.disabled) return;
+  closeHeaderMenu();
+  setStorage(!storageActive);
+};
+
 function isWishlistPath() {
   return /^\/wishlist(?:\/|\/index\.html)?$/.test(location.pathname);
 }
@@ -175,12 +193,13 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=93');
+  mounted = import('/wishlist/app.js?v=94');
   return mounted;
 }
 
 function renderRoute({ scroll = false } = {}) {
   const open = isWishlist();
+  if (!open) setStorage(false);
   const wasOpen = document.body.classList.contains('wishlist-source');
   if (open !== wasOpen) {
     closeCollectionMenu();
@@ -190,7 +209,7 @@ function renderRoute({ scroll = false } = {}) {
       exit.remove();
     }
   }
-  title.textContent = open ? 'WISHLIST' : originalTitle;
+  title.textContent = open ? (storageActive ? 'STORAGE' : 'WISHLIST') : originalTitle;
   accent.textContent = open ? 'MANAGER' : originalAccent;
   accent.dataset.accentLabel = accent.textContent;
   document.body.classList.toggle('wishlist-source', open);

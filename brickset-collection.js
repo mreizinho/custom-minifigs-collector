@@ -260,6 +260,28 @@
     const date = new Date(data.fetchedAt);
     return Number.isFinite(date.getTime()) ? date.toLocaleString() : 'unknown';
   }
+  async function fetchBricksetSnapshot(force) {
+    if (!canReadBricksetCollection() || window.collectorFirebaseUser !== OWNER || !window.collectorGetIdToken) {
+      throw Error('Sign in with your Google account to refresh Brickset.');
+    }
+    const token = await window.collectorGetIdToken();
+    const response = await fetch('https://cmcollector-reminders.mreizinho.workers.dev/brickset', {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh: force }), signal: AbortSignal.timeout(70000)
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || 'Brickset could not be refreshed.');
+    if (data.source !== 'brickset' || !Array.isArray(data.figures)) throw Error('Brickset returned an invalid collection.');
+    return data;
+  }
+
+  window.collectorBricksetStorageFigures = async () => {
+    if (!canReadBricksetCollection()) throw Error('Brickset is unavailable for this account.');
+    const data = snapshot || readCache() || await fetchBricksetSnapshot(false);
+    if (!canReadBricksetCollection()) throw Error('Brickset is unavailable for this account.');
+    return data.figures;
+  };
+
   async function loadBricksetCollection(force = false) {
     if (!isBricksetCollection()) return;
     const revision = ++requestRevision;
@@ -271,15 +293,7 @@
     if (cached) showSnapshot(cached);
     status.textContent = cached ? 'Checking Brickset…' : 'Loading owned minifigures from Brickset…';
     try {
-      if (window.collectorFirebaseUser !== OWNER || !window.collectorGetIdToken) throw Error('Sign in with your Google account to refresh Brickset.');
-      const token = await window.collectorGetIdToken();
-      const response = await fetch('https://cmcollector-reminders.mreizinho.workers.dev/brickset', {
-        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh: force }), signal: AbortSignal.timeout(70000)
-      });
-      const data = await response.json();
-      if (!response.ok) throw Error(data.error || 'Brickset could not be refreshed.');
-      if (data.source !== 'brickset' || !Array.isArray(data.figures)) throw Error('Brickset returned an invalid collection.');
+      const data = await fetchBricksetSnapshot(force);
       if (revision !== requestRevision || !isBricksetCollection() || window.collectorFirebaseUser !== OWNER) return;
       // Keep previously read notes if the optional notes request temporarily failed.
       if (!data.notesAvailable && cached) {
