@@ -96,7 +96,7 @@ function showWishlistSurface(root) {
       collectionFilters.append(...filters);
       tags.replaceChildren();
       tags.removeAttribute('data-themes');
-      tagTitle.textContent = 'Themes';
+      tagTitle.textContent = 'Themes & Tags';
       tagTitle.hidden = false;
       tagButton.hidden = true;
       sortBrand.hidden = true;
@@ -197,7 +197,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=104');
+  mounted = import('/wishlist/app.js?v=105');
   return mounted;
 }
 

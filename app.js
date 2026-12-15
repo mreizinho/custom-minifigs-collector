@@ -1126,6 +1126,16 @@ const batchTagInput=batchTagDialog.querySelector('#batchTagInput'),batchTagSugge
 function syncBatchTagBar(){const count=batchSelectedFigureIds.size;batchTagBar.hidden=!count;const visibleIds=new Set(filteredWithoutBatchReveal().map(figure=>figure.id)),visibleCount=[...batchSelectedFigureIds].filter(id=>visibleIds.has(id)).length,hiddenCount=count-visibleCount,showButton=batchTagBar.querySelector('[data-batch-show]');batchTagBar.querySelector('[data-batch-count]').textContent=`${formatFigureCount(count)} minifig${count===1?'':'s'} selected${hiddenCount?` · ${formatFigureCount(hiddenCount)} hidden by filters`:''}`;showButton.hidden=!hiddenCount&&!revealBatchSelected;showButton.classList.toggle('active',revealBatchSelected);showButton.setAttribute('aria-pressed',String(revealBatchSelected));showButton.querySelector('.material-symbols-rounded').textContent=revealBatchSelected?'filter_alt':'visibility';showButton.querySelector('[data-batch-show-label]').textContent=revealBatchSelected?'Restore filters':'Show selected'}
 function clearBatchTagSelection(){batchSelectedFigureIds.clear();revealBatchSelected=false;document.querySelectorAll('#catalogue .card').forEach(card=>{card.classList.remove('batch-selected');card.setAttribute('aria-selected','false');const toggle=card.querySelector('.batch-selection-toggle');if(!toggle)return;toggle.classList.remove('is-selected');toggle.setAttribute('aria-pressed','false');toggle.title=toggle.title.replace(/^Unselect /,'Select ');toggle.setAttribute('aria-label',toggle.title)});render()}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&batchSelectedFigureIds.size)clearBatchTagSelection()});
+$('#tagFilters').addEventListener('click', event => {
+  if ((!event.ctrlKey && !event.metaKey) || document.body.classList.contains('wishlist-source')) return;
+  const tag = event.target.closest('label')?.querySelector('.tag-filter')?.value;
+  if (!tag) return;
+  event.preventDefault();
+  for (const figure of figures) {
+    if (!isHidden(figure) && figureTags(figure).includes(tag)) batchSelectedFigureIds.add(figure.id);
+  }
+  render();
+});
 function syncBatchSelectionButton(figure,card,selected){
   card.querySelector('.batch-selection-toggle')?.remove();
   if(!window.matchMedia('(min-width: 601px)').matches)return;

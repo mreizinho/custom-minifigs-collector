@@ -268,6 +268,7 @@ const sortFields = { id: 'ID', name: 'Name', price: 'Price' };
 let sortField = 'id';
 let sortDirection = 'asc';
 const themeKey = theme => theme.trim().toLowerCase();
+const wishlistTagValues = item => [item.group, ...(item.tags || [])].filter(Boolean);
 
 function normalizeItem(item) {
   if (item.type !== 'minifigs') return item;
@@ -1122,7 +1123,7 @@ function render() {
   renderThemes(all);
   const query = $('#search').value.trim().toLowerCase();
   const priorityOnly = $('#priority-filter').checked;
-  const visible = all.filter(item => (!selectedThemes.size || selectedThemes.has(themeKey(item.group)))
+  const visible = all.filter(item => (!selectedThemes.size || wishlistTagValues(item).some(tag => selectedThemes.has(themeKey(tag))))
     && (!priorityOnly || isPriority(item))
     && [item.id, item.name, item.group, item.notes, ...(item.tags || [])].some(value => (value || '').toLowerCase().includes(query)));
   const sorters = {
@@ -1170,6 +1171,10 @@ function renderThemes(itemsInSection) {
   for (const item of itemsInSection) {
     const key = themeKey(item.group);
     if (key && (!byKey.has(key) || item.themeInfo?.source === 'bricklink')) byKey.set(key, item.group.trim());
+    for (const tag of item.tags || []) {
+      const tagKey = themeKey(tag);
+      if (tagKey && !byKey.has(tagKey)) byKey.set(tagKey, tag.trim());
+    }
   }
   for (const key of selectedThemes) {
     if (!byKey.has(key)) selectedThemes.delete(key);
@@ -1184,6 +1189,18 @@ function renderThemes(itemsInSection) {
       input.type = 'checkbox';
       input.dataset.key = key;
       label.append(input, title);
+      label.addEventListener('click', event => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        event.preventDefault();
+        const catalogue = storageMode ? storageMode.figures : items;
+        for (const item of catalogue) {
+          if (item.type === 'minifigs' && wishlistTagValues(item).some(tag => themeKey(tag) === key)) {
+            selectedWishlistCards.add(identity(item));
+          }
+        }
+        updateWishlistSelectionCount();
+        render();
+      });
       input.addEventListener('change', () => {
         if (selectedThemes.has(key)) selectedThemes.delete(key);
         else selectedThemes.add(key);
