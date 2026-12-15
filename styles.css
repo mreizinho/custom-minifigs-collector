@@ -54,6 +54,12 @@
 .collection-preorder-jump-icon:hover{background:#d8d6cf;color:#20211e}
 .dark .collection-preorder-jump .collection-preorder-jump-icon{background:#20211e;color:#fff}
 .dark .collection-preorder-jump-icon:hover{background:#383934;color:#fff}
+.dark-white-photos .catalogue:not(.list) .collection-preorder-jump .collection-preorder-jump-icon{
+  outline-color:#d1d2cf;
+  background:color-mix(in srgb,#eeece4 80%,transparent);
+  color:#20211e;
+}
+.dark-white-photos .catalogue:not(.list) .collection-preorder-jump .collection-preorder-jump-icon:hover{background:#d8d6cf}
 @media(max-width:600px){.collection-preorder-jump{display:none}}
 .bricklink-catalogue-link{text-decoration:none;cursor:pointer}
 .collection-preorder-jump.beside-bricklink-link{right:59px}
