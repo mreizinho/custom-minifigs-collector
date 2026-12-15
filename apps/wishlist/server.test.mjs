@@ -122,7 +122,7 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda']);
   setsFilter.checked = true;
   context.render();
-  assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
+  assert.deepEqual(names, ['Yoda', 'Leia', 'Han', 'X-wing']);
   const storageMethod = source.slice(source.indexOf('  setStorage(active)'), source.indexOf('  get sort()'));
   const storage = vm.runInContext('({' + storageMethod + '})', context);
   storage.setStorage(true);
@@ -134,19 +134,12 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(names, ['Luke']);
   storage.setStorage(false);
-  assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
+  assert.deepEqual(names, ['Yoda', 'Leia', 'Han', 'X-wing']);
   assert.equal(context.pager.hidden, true);
 
-  minifigsFilter.checked = false;
-  setsFilter.checked = false;
-  context.sortField = 'items';
-  context.lastItemSortField = 'name';
-  context.render();
-  assert.deepEqual(names, ['Yoda', 'Leia', 'Han', 'X-wing']);
   context.sortDirection = 'asc';
   context.render();
   assert.deepEqual(names, ['Han', 'Leia', 'Yoda', 'X-wing']);
-  context.sortField = 'name';
   context.sortDirection = 'desc';
 
   context.items = Array.from({ length: 49 }, (_, n) => ({
