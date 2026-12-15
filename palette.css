@@ -899,7 +899,8 @@ body.dark { color-scheme: dark; }
 .dark .detail-actions #detailWish[aria-pressed="true"] { color:#fff; }
 .dark .detail-actions #detailWish[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
 .dark .detail-actions #detailOwn[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
-.dark .close { background: var(--bg); color: var(--ink); }
+.dark .close,
+body.dark #detail #closeDetail { background: var(--bg); color: var(--ink); }
 .dark .detail-tags > span::before,
 .dark .detail-custom-tag-label::before,
 .dark .detail-custom-tag button,
@@ -1125,6 +1126,7 @@ html { scrollbar-gutter: stable; }
 }
 .close:hover,
 .close:focus-visible,
+body.dark #detail #closeDetail:is(:hover, :focus-visible),
 .detail-tag-suggestions-close:hover,
 .detail-tag-suggestions-close:focus-visible,
 .brand-suggestions-close:hover,
@@ -1137,6 +1139,7 @@ html { scrollbar-gutter: stable; }
   background: var(--ink);
   color: var(--paper);
 }
+body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
 
 .mobile-camera-dialog { width:min(560px,calc(100% - 24px)); max-width:560px; border:0; background:#111; color:#fff; }
 .mobile-camera-copy { display:grid; gap:12px; padding:22px; }
