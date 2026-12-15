@@ -1,9 +1,10 @@
-import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputDirectory = path.join(projectRoot, 'dist');
+const deploymentBudgetBytes = 8_000_000;
 const productionFiles = [
   'index.html',
   'manifest.webmanifest',
@@ -65,7 +66,9 @@ await mkdir(outputDirectory, { recursive: true });
 for (const entry of productionFiles) {
   await cp(path.join(projectRoot, entry), path.join(outputDirectory, entry), {
     recursive: true,
-    force: true
+    force: true,
+    // Keep the original demo PNGs in the repository and ship the WebP copies.
+    filter: source => entry !== 'assets/demo' || path.extname(source) !== '.png'
   });
 }
 
@@ -112,4 +115,12 @@ for (const platform of ['mobile', 'desktop', 'ferdium']) {
   }
   await writeFile(path.join(directory, 'index.html'), html);
 }
-console.log(`Static production site created at ${outputDirectory}`);
+const files = await readdir(outputDirectory, { recursive: true, withFileTypes: true });
+const sizes = await Promise.all(files.filter(file => file.isFile()).map(async file =>
+  (await stat(path.join(file.parentPath, file.name))).size
+));
+const deploymentBytes = sizes.reduce((total, size) => total + size, 0);
+if (deploymentBytes > deploymentBudgetBytes) {
+  throw new Error(`Production output is ${deploymentBytes} bytes, above the ${deploymentBudgetBytes}-byte Vercel storage budget. Review packaged assets before deploying.`);
+}
+console.log(`Static production site created at ${outputDirectory} (${deploymentBytes} bytes)`);
