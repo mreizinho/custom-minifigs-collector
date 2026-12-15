@@ -197,6 +197,52 @@ test('Wishlist mobile swipes animate both directions and keep taps available for
   }
 });
 
+test('closing a zoomed part restores the same gallery frame', () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const zoomLogic = source.slice(source.indexOf('function setDetailPhotoZoom('), source.indexOf('function openDetail('));
+  const closeLogic = source.slice(source.indexOf("$('#close-detail').addEventListener('click'"), source.indexOf("detail.addEventListener('close'"));
+  const classes = new Set();
+  const listeners = {};
+  const attributes = {};
+  const control = {
+    setAttribute: (name, value) => { attributes[name] = value; },
+    focus() {}
+  };
+  let parent = 'gallery';
+  let closed = false;
+  const nodes = {
+    '#part-photo .part-photo-frame': { prepend: () => { parent = 'gallery'; } },
+    '#minifig-parts': { hidden: false },
+    '#detail-photo': { prepend: () => { parent = 'zoom'; } },
+    '#close-detail': {
+      setAttribute: control.setAttribute,
+      addEventListener: (type, handler) => { listeners[type] = handler; }
+    }
+  };
+  const context = {
+    $: selector => nodes[selector],
+    detail: {
+      classList: {
+        contains: name => classes.has(name),
+        toggle: (name, force) => force ? classes.add(name) : classes.delete(name)
+      },
+      querySelector: selector => selector === '.part-photo-zoom' ? control : null,
+      addEventListener: (type, handler) => { listeners[type] = handler; },
+      close: () => { closed = true; }
+    }
+  };
+  vm.runInNewContext(zoomLogic + closeLogic + '\nsetDetailPhotoZoom(true)', context);
+  assert.equal(parent, 'zoom');
+  assert.equal(attributes['aria-label'], 'Close photo zoom');
+  listeners.click();
+  assert.equal(parent, 'gallery');
+  assert.equal(attributes['aria-pressed'], 'false');
+  assert.equal(classes.size, 0);
+  assert.equal(closed, false);
+  listeners.click();
+  assert.equal(closed, true);
+});
+
 test('the spreadsheet owner opens Wishlist before the background sync completes', () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const accountChanged = source.slice(source.indexOf('function accountChanged('), source.indexOf('function setEditingEnabled('));

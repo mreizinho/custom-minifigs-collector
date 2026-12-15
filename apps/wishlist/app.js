@@ -374,11 +374,30 @@ function itemPhoto(item, expanded = false, img = node('img')) {
 }
 
 function setDetailPhotoZoom(zoomed) {
-  const control = detail.querySelector('.detail-photo-zoom');
+  const partFrame = $('#part-photo .part-photo-frame');
+  const partVisible = !$('#minifig-parts').hidden;
+  const control = partVisible ? detail.querySelector('.part-photo-zoom') : detail.querySelector('.figure-photo-zoom');
   if (!control) return;
+  if (partVisible) {
+    (zoomed ? $('#detail-photo') : partFrame).prepend(control);
+    detail.classList.toggle('part-photo-zoomed', zoomed);
+  }
   detail.classList.toggle('photo-zoomed', zoomed);
   control.setAttribute('aria-pressed', String(zoomed));
   $('#close-detail').setAttribute('aria-label', zoomed ? 'Close photo zoom' : 'Close details');
+  if (partVisible) control.focus({ preventScroll: true });
+}
+
+function photoZoomControl(label, className) {
+  const control = node('button', 'detail-photo-zoom ' + className);
+  control.type = 'button';
+  control.setAttribute('aria-label', label);
+  control.setAttribute('aria-pressed', 'false');
+  control.onclick = () => {
+    if (control.getAttribute('aria-disabled') === 'true' || performance.now() < Number(control.dataset.suppressZoomUntil)) return;
+    setDetailPhotoZoom(!detail.classList.contains('photo-zoomed'));
+  };
+  return control;
 }
 
 detail.addEventListener('cancel', event => {
@@ -389,7 +408,7 @@ detail.addEventListener('cancel', event => {
 
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
-  detail.classList.remove('photo-zoomed');
+  detail.classList.remove('photo-zoomed', 'part-photo-zoomed');
   $('#close-detail').setAttribute('aria-label', 'Close details');
   detail.classList.toggle('wishlist-minifig-detail', !isSet);
   const title = $('#detail-title .detail-figure-title');
@@ -399,16 +418,11 @@ function openDetail(item, minifigs = []) {
   const pane = $('#detail-photo');
   pane.replaceChildren(photo, node('span', 'detail-id', item.id));
   if (!isSet) {
-    const zoom = node('button', 'detail-photo-zoom');
-    zoom.type = 'button';
-    zoom.setAttribute('aria-label', 'Zoom minifig photo');
-    zoom.setAttribute('aria-pressed', 'false');
-    zoom.onclick = () => {
-      if (zoom.getAttribute('aria-disabled') === 'true' || performance.now() < Number(zoom.dataset.suppressZoomUntil)) return;
-      setDetailPhotoZoom(!detail.classList.contains('photo-zoomed'));
-    };
+    const zoom = photoZoomControl('Zoom minifig photo', 'figure-photo-zoom');
     photo.addEventListener('error', () => {
-      if (pane.contains(zoom) && detail.classList.contains('photo-zoomed')) setDetailPhotoZoom(false);
+      if (pane.contains(zoom) && detail.classList.contains('photo-zoomed') && !detail.classList.contains('part-photo-zoomed')) {
+        setDetailPhotoZoom(false);
+      }
       zoom.setAttribute('aria-disabled', 'true');
     }, { once: true });
     photo.replaceWith(zoom);
@@ -627,6 +641,7 @@ function prepareDetailParts(item) {
     showStatus('');
     const part = parts[index];
     const frame = node('div', 'part-photo-frame');
+    const zoom = photoZoomControl('Zoom part photo', 'part-photo-zoom');
     const image = node('img');
     image.alt = decodeBrickLinkName(part.name || part.id);
     image.referrerPolicy = 'no-referrer';
@@ -642,15 +657,17 @@ function prepareDetailParts(item) {
       }, { once: true });
     }
     image.addEventListener('error', () => {
-      if (!photo.contains(image)) return;
+      if (!detail.contains(image)) return;
       if (image.getAttribute('src') !== part.image) image.src = part.image;
       else {
-        image.remove();
+        if (detail.classList.contains('part-photo-zoomed')) setDetailPhotoZoom(false);
+        zoom.remove();
         showStatus('Photo unavailable for this part.');
       }
     });
     image.src = fullSize;
-    frame.append(image);
+    zoom.append(image);
+    frame.append(zoom);
     if (part.colorName) {
       const badge = node('span', 'part-color-badge');
       badge.append(icon('palette'), node('span', '', part.colorName));
@@ -661,13 +678,14 @@ function prepareDetailParts(item) {
   async function movePart(direction) {
     const target = index + direction;
     const frame = photo.firstElementChild;
-    if (!parts?.[target] || (frame && frame === leavingFrame)) return;
+    if (!parts?.[target] || detail.classList.contains('photo-zoomed') || (frame && frame === leavingFrame)) return;
     if (!frame || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       index = target;
       showPart();
       return;
     }
     leavingFrame = frame;
+    frame.querySelector('.part-photo-zoom')?.setAttribute('aria-disabled', 'true');
     const outgoing = frame.animate([
       { opacity: 1, transform: 'translateX(0)' },
       { opacity: 0, transform: `translateX(${-72 * direction}%)` }
@@ -687,7 +705,9 @@ function prepareDetailParts(item) {
   let partSwipeStart;
   photo.onpointerdown = event => {
     if (event.pointerType === 'mouse') return;
-    partSwipeStart = event.isPrimary && parts?.length > 1 && !leavingFrame
+    const zoom = photo.querySelector('.part-photo-zoom');
+    if (zoom && event.isPrimary && !leavingFrame) delete zoom.dataset.suppressZoomUntil;
+    partSwipeStart = event.isPrimary && !leavingFrame
       ? { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() }
       : undefined;
   };
@@ -698,6 +718,8 @@ function prepareDetailParts(item) {
     if (section.hidden || !detail.open || performance.now() - time > 700) return;
     const dx = event.clientX - x, dy = event.clientY - y;
     if (Math.abs(dx) >= Math.max(56, photo.clientWidth * .12) && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      const zoom = photo.querySelector('.part-photo-zoom');
+      if (zoom) zoom.dataset.suppressZoomUntil = String(performance.now() + 600);
       movePart(dx < 0 ? 1 : -1);
     }
   };
@@ -706,7 +728,8 @@ function prepareDetailParts(item) {
     if (section.hidden) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      close.click();
+      if (detail.classList.contains('photo-zoomed')) setDetailPhotoZoom(false);
+      else close.click();
       return;
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
