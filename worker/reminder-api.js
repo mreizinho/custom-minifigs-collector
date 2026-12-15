@@ -1,5 +1,5 @@
 import { isMinifigureCode, lookup, lookupMinifigureParts } from './bricklink.js';
-import { bricksetResponse, findBricksetSet } from './brickset.js';
+import { bricksetResponse, findBricksetSet, markBricksetMinifigOwned } from './brickset.js';
 import { bricksetPricesResponse } from './brickset-prices.js';
 import { googleAccessResponse } from './google-access.js';
 import { readAuthorizedSharedWishlist, wishlistResponse, wishlistShareResponse } from '../apps/wishlist/sheets-api.mjs';
@@ -165,6 +165,9 @@ export default {
 
     try {
       const user = await authenticatedUser(request);
+      if (url.pathname === '/brickset/minifig/owned') {
+        return await markBricksetMinifigOwned(request, env, user, origin, json);
+      }
       if (url.pathname === '/google/access') return googleAccessResponse(request, env, user, origin, json);
       if (url.pathname === '/brickset/set') {
         if (user.localId !== env.BRICKSET_ALLOWED_UID) return json(origin, { error: 'Brickset lookup is not enabled for this account.' }, 403);

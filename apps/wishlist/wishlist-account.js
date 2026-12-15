@@ -42,6 +42,17 @@ export async function watchAccount(onChange, onError) {
   return onAuthStateChanged(auth, onChange, onError);
 }
 
+export async function markMinifigOwnedInBrickset(user, code) {
+  const response = await fetch('https://cmcollector-reminders.mreizinho.workers.dev/brickset/minifig/owned', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + await user.getIdToken(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const result = await response.json();
+  if (!response.ok || result.owned !== true) throw Error(result.error || 'Brickset could not confirm the ownership update.');
+}
+
 export async function lookupBrickLinkParts(user, code, signal) {
   if (!user) throw Error('Sign in to Collector to view parts.');
   const token = await user.getIdToken();

@@ -82,3 +82,39 @@ export async function bricksetResponse(request, env, user, origin, json, { cache
   await cache.put(key, new Response(JSON.stringify(result), { headers: { 'Cache-Control': 'max-age=900' } }));
   return json(origin, result);
 }
+
+export async function markBricksetMinifigOwned(request, env, user, origin, json, { cache = caches.default, fetcher = fetch } = {}) {
+  if (!env.BRICKSET_ALLOWED_UID || user.localId !== env.BRICKSET_ALLOWED_UID
+      || user.localId !== env.WISHLIST_OWNER_UID) {
+    return json(origin, { error: 'Brickset ownership updates are unavailable for this account.' }, 403);
+  }
+  const { code } = await request.json();
+  if (typeof code !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(code)) {
+    return json(origin, { error: 'Enter a valid BrickLink minifigure code.' }, 400);
+  }
+  if (!env.BRICKSET_API_KEY || !env.BRICKSET_USER_HASH) throw Error('Brickset connection is not configured.');
+
+  async function call(method, fields) {
+    const response = await fetcher(`https://brickset.com/api/v3.asmx/${method}`, {
+      method: 'POST',
+      body: new URLSearchParams({ apiKey: env.BRICKSET_API_KEY, userHash: env.BRICKSET_USER_HASH, ...fields }),
+      signal: AbortSignal.timeout(12000)
+    });
+    const result = await response.json();
+    if (!response.ok || result.status !== 'success') throw Error('Brickset could not confirm the ownership update.');
+    return result;
+  }
+
+  const collection = await call('getMinifigCollection', { params: JSON.stringify({ owned: 1, query: code }) });
+  if (!Array.isArray(collection.minifigs)) throw Error('Brickset returned an invalid minifigure list.');
+  const alreadyOwned = collection.minifigs.some(item => item.minifigNumber?.toLowerCase() === code && Number(item.ownedLoose) > 0);
+  if (!alreadyOwned) {
+    await call('setMinifigCollection', {
+      minifigNumber: code,
+      params: JSON.stringify({ own: 1, qtyOwned: 1 })
+    });
+  }
+  const key = new Request(`${new URL(request.url).origin}/brickset-cache/v1/${encodeURIComponent(user.localId)}`);
+  await cache.delete(key).catch(() => {});
+  return json(origin, { owned: true }, 200);
+}

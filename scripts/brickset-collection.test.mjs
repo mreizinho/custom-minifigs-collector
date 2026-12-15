@@ -1,6 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeBricksetCollection, readBricksetCollection, bricksetResponse } from '../worker/brickset.js';
+import { normalizeBricksetCollection, readBricksetCollection, bricksetResponse, markBricksetMinifigOwned } from '../worker/brickset.js';
+
+test('only the configured owner can mark ownership, and retries preserve existing loose quantities', async () => {
+  const env = { BRICKSET_ALLOWED_UID: 'owner', WISHLIST_OWNER_UID: 'owner', BRICKSET_API_KEY: 'key', BRICKSET_USER_HASH: 'hash' };
+  const calls = [];
+  let ownedLoose = 0;
+  const cache = { delete: async () => true };
+  const fetcher = async (url, { body }) => {
+    const method = url.split('/').pop();
+    calls.push(method);
+    if (method === 'getMinifigCollection') {
+      assert.deepEqual(JSON.parse(body.get('params')), { owned: 1, query: 'sw0971' });
+      return Response.json({ status: 'success', minifigs: [{ minifigNumber: 'SW0971', ownedLoose, ownedInSets: 2 }] });
+    }
+    assert.equal(method, 'setMinifigCollection');
+    assert.equal(body.get('minifigNumber'), 'sw0971');
+    assert.deepEqual(JSON.parse(body.get('params')), { own: 1, qtyOwned: 1 });
+    ownedLoose = 1;
+    return Response.json({ status: 'success' });
+  };
+  const mark = uid => markBricksetMinifigOwned(
+    new Request('https://worker.example/brickset/minifig/owned', { method: 'POST', body: JSON.stringify({ code: 'sw0971' }) }),
+    env, { localId: uid }, '', (_, body, status) => Response.json(body, { status }), { cache, fetcher }
+  );
+  assert.equal((await mark('viewer')).status, 403);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await (await mark('owner')).json(), { owned: true });
+  ownedLoose = 3;
+  assert.equal((await mark('owner')).ok, true);
+  assert.equal(ownedLoose, 3);
+  assert.deepEqual(calls, ['getMinifigCollection', 'setMinifigCollection', 'getMinifigCollection']);
+});
 const rows = [
   { minifigNumber: 'SW0971', name: 'Luke', category: 'Star Wars / Star Wars Episode 4/5/6', ownedTotal: 3, ownedInSets: 1, ownedLoose: 2 },
   { minifigNumber: 'col001', name: 'Figure', category: 'Collectible Minifigures / Harry Potter', ownedTotal: 1 },

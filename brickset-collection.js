@@ -323,6 +323,10 @@
     } finally { if (revision === requestRevision) { refresh.disabled = false; window.collectorSplash?.ready(); } }
   }
   window.collectorLoadBrickset = loadBricksetCollection;
+  window.collectorInvalidateBricksetSnapshot = () => {
+    snapshot = null;
+    try { localStorage.removeItem(CACHE_KEY); } catch { /* Refresh can still fetch the latest collection. */ }
+  };
 
   const previousStats = updateStats;
   updateStats = () => {

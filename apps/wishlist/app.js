@@ -788,6 +788,8 @@ function prepareDetailParts(item) {
   };
 }
 
+const pendingBricksetOwnership = new Set();
+
 function cardStatusAction(item, state, symbol, label) {
   const button = window.collectorCatalogue.statusButton(integration ? (state === 'owned' ? 'own' : 'wish') : 'card-action collection-action', symbol);
   const isSet = item.type === 'sets';
@@ -797,14 +799,43 @@ function cardStatusAction(item, state, symbol, label) {
   button.setAttribute('aria-label', label + ' for ' + item.name);
   button.setAttribute('aria-pressed', String(active));
   button.classList.toggle('selected', active);
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
+    if (pendingBricksetOwnership.has(item.id)) return;
+    let current = item;
+    const addToBrickset = integration && wishlistRole === 'owner' && accountUser
+      && !isSet && state === 'owned' && !active;
+    if (addToBrickset) {
+      const owner = accountUser;
+      pendingBricksetOwnership.add(item.id);
+      button.disabled = true;
+      try {
+        const confirmed = await askConfirmation(
+          `Mark ${item.name} (${item.id}) as owned in Wishlist and add it to Brickset as an owned loose minifig?`,
+          'Mark owned'
+        );
+        if (!confirmed || accountUser?.uid !== owner.uid || !editingEnabled) return;
+        await accountApi.markMinifigOwnedInBrickset(owner, item.id);
+        window.collectorInvalidateBricksetSnapshot?.();
+        if (accountUser?.uid !== owner.uid || !editingEnabled) return;
+        current = items.find(entry => entry.type === item.type && entry.id === item.id);
+        if (!current) return;
+      } catch (error) {
+        $('#notice').textContent = error.message || 'Could not mark the minifig as owned in Brickset.';
+        return;
+      } finally {
+        pendingBricksetOwnership.delete(item.id);
+        button.disabled = false;
+      }
+    }
     const updated = isSet
-      ? { ...item, status: active ? 'wanted' : 'acquired' }
-      : { ...item, collectionState: active ? 'none' : state };
+      ? { ...current, status: active ? 'wanted' : 'acquired' }
+      : { ...current, collectionState: active ? 'none' : state };
     try {
-      persist(items.map(entry => entry === item ? updated : entry));
+      persist(items.map(entry => entry === current ? updated : entry));
     } catch {
-      $('#notice').textContent = 'Your browser could not save the wishlist.';
+      $('#notice').textContent = addToBrickset
+        ? 'Brickset confirmed ownership, but your browser could not save the Wishlist. Try again.'
+        : 'Your browser could not save the wishlist.';
       return;
     }
     const keyboardFocus = button.matches(':focus-visible');
@@ -1913,7 +1944,7 @@ try {
     if (syncState.scope) {
       items = [];
     }
-    import('./wishlist-account.js?v=8').then(module => {
+    import('./wishlist-account.js?v=9').then(module => {
       accountApi = module;
       if (integration) {
         integration.connectSignIn(async () => {
