@@ -89,7 +89,7 @@
     #wishlistOwnerPhoto { width:80px; height:80px; border:1px solid var(--line); border-radius:50%; object-fit:cover; }
     :is(#wishlistInvitation, #wishlistFarewell) h1 { font-size:clamp(24px, 5vw, 32px); line-height:1.15; margin:18px 0 12px; }
     :is(#wishlistInvitation, #wishlistFarewell) p { color:var(--muted); }
-    #wishlistInvitation button { padding:10px 16px; }
+    :is(#wishlistInvitation, #wishlistFarewell) button { padding:10px 16px; }
     #wishlistGoogleSignIn { display:inline-flex; align-items:center; gap:9px; }
     #wishlistGoogleSignIn svg { width:18px; height:18px; fill:currentColor; }
     #wishlistInvitation [hidden] { display:none; }
@@ -122,7 +122,9 @@
   <section id="wishlistFarewell" aria-labelledby="wishlistFarewellTitle">
     <article>
       <h1 id="wishlistFarewellTitle" tabindex="-1">Thanks for visiting!</h1>
-      <p>You’ve signed out of the Wishlist.</p>
+      <p id="wishlistFarewellStatus" role="status"></p>
+      <button id="wishlistFarewellReopen" type="button">Open Wishlist</button>
+      <button id="wishlistFarewellSignOut" type="button" hidden>Sign out</button>
     </article>
   </section>
   <section id="collectorWishlist" aria-label="Wishlist" hidden></section>
@@ -165,5 +167,5 @@
   <script type="module" src="firebase-sync.js?v=20261214-03"></script>
   <script type="module" src="release-calendar.js?v=20261109-41"></script>
   <script type="module" src="date-time-picker.js?v=20260910-12"></script>
-  <script type="module" src="wishlist/panel.js?v=115"></script>
+  <script type="module" src="wishlist/panel.js?v=116"></script>
 </body></html>

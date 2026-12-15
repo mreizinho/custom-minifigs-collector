@@ -22,6 +22,8 @@ const originalTitle = title.textContent;
 const originalAccent = accent.textContent;
 const panel = document.getElementById('collectorWishlist');
 const farewell = document.getElementById('wishlistFarewellTitle');
+const farewellSignOut = document.getElementById('wishlistFarewellSignOut');
+const farewellStatus = document.getElementById('wishlistFarewellStatus');
 const accessStatus = document.getElementById('wishlistAccessStatus');
 const googleSignIn = document.getElementById('wishlistGoogleSignIn');
 const ownerSettings = document.getElementById('wishlistOwnerSettings');
@@ -33,12 +35,11 @@ viewerBadge.hidden = true;
 demoBadge.after(viewerBadge);
 let wishlistAccess = {};
 let signOutViewer;
-let viewerExitPending = false;
 
 function updateAccess() {
-  if (viewerExitPending && isWishlist()) return;
   const { role, message, signIn, settings } = wishlistAccess;
   const exited = isWishlist() && history.state?.wishlistFarewell === true;
+  farewellSignOut.hidden = !exited || role !== 'viewer';
   document.documentElement.classList.toggle('wishlist-farewell', exited);
   document.documentElement.classList.toggle('wishlist-locked', isWishlist() && (!role || exited));
   const viewer = isWishlist() && !exited && role === 'viewer';
@@ -234,30 +235,35 @@ link.addEventListener('click', event => {
   event.preventDefault();
   setWishlistOpen(true);
 });
-exit.addEventListener('click', async () => {
+exit.addEventListener('click', () => {
   closeHeaderMenu();
   if (wishlistAccess.role === 'viewer') {
-    exit.disabled = true;
-    viewerExitPending = true;
-    try {
-      await signOutViewer();
-      if (isWishlist()) history.replaceState({ ...history.state, wishlistFarewell: true }, '');
-    } catch {
-      exit.title = 'Could not exit Wishlist. Try again.';
-    } finally {
-      viewerExitPending = false;
-      exit.disabled = false;
-    }
-    if (isWishlist() && history.state?.wishlistFarewell) {
-      updateAccess();
-      farewell.focus({ preventScroll: true });
-    }
+    history.replaceState({ ...history.state, wishlistFarewell: true }, '');
+    farewellStatus.textContent = '';
+    updateAccess();
+    farewell.focus({ preventScroll: true });
     return;
   }
   setWishlistOpen(false);
   const control = link.getClientRects().length ? link : document.getElementById('mobileMenuToggle');
   control?.focus({ preventScroll: true });
 });
+document.getElementById('wishlistFarewellReopen').onclick = () => {
+  history.replaceState({ ...history.state, wishlistFarewell: false }, '');
+  location.reload();
+};
+farewellSignOut.onclick = async () => {
+  farewellSignOut.disabled = true;
+  try {
+    await signOutViewer();
+    farewellStatus.textContent = 'You’ve signed out.';
+    farewell.focus({ preventScroll: true });
+  } catch {
+    farewellStatus.textContent = 'Could not sign out. Try again.';
+  } finally {
+    farewellSignOut.disabled = false;
+  }
+};
 window.addEventListener('popstate', () => renderRoute());
 
 renderRoute();
