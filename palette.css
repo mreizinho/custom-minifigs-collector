@@ -692,6 +692,7 @@ body.wishlist-source .brickset-tag-static-title { display: inline; }
   text-decoration: none;
 }
 .wishlist-source .actions a.card-action .material-symbols-rounded { font-size: 17px; }
+.wishlist-source:not(.wishlist-viewer) #catalogue:not(.list) .card-actions { min-height: 28px; }
 .wishlist-source .catalogue:not(.list) .set-list-action,
 .wishlist-source .catalogue.list .set-grid-action { display: none; }
 @media (hover: hover) {
