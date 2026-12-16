@@ -357,7 +357,7 @@ body.dark[data-placeholder-style="outline"] .image-wrap.fallback-placeholder .pl
     transform:translate(var(--mobile-photo-x,0px),var(--mobile-photo-y,0px)) scale(var(--mobile-photo-scale,1));
     transform-origin:center;
   }
-  #detail.image-zoomed > .close { display:none; }
+  #detail.image-zoomed > #closeDetail { display:none; }
   #detail.image-zoomed .mobile-zoom-close {
     position:fixed;
     top:max(16px,env(safe-area-inset-top));
