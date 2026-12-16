@@ -1125,18 +1125,26 @@ function pageResults(visible, key) {
 
 function render() {
   if (integration && !window.collectorCatalogue.source) return;
-  const types = selectedTypes();
+  const forSale = Boolean(storageMode && $('#for-sale-filter').checked);
+  const explicitTypes = typeFilters.some(input => input.checked);
+  const types = forSale && !explicitTypes ? ['sets'] : selectedTypes();
   const catalogue = storageMode?.items ?? items;
-  const all = catalogue.filter(item => types.includes(item.type));
+  const all = catalogue.filter(item => {
+    if (item.type === 'sets' && storageMode) {
+      if (themeKey(item.status || '') === 'for sale') return forSale;
+      if (forSale && !explicitTypes) return false;
+    }
+    return types.includes(item.type);
+  });
   const addLabel = storageMode ? 'Add set' : types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
   $('#add').setAttribute('aria-label', addLabel);
   $('#add').title = addLabel;
   $('#add').disabled = !editingEnabled || Boolean(storageMode);
   renderThemes(all);
-  if (integration) renderStorageTags(types.includes('sets') ? catalogue : []);
+  if (integration) renderStorageTags(forSale || types.includes('sets') ? all : []);
   const query = $('#search').value.trim().toLowerCase();
   const priorityOnly = !storageMode && $('#priority-filter').checked;
-  const storageFilters = types.includes('sets') ? storageMode?.tagFilters ?? [] : [];
+  const storageFilters = forSale || types.includes('sets') ? storageMode?.tagFilters ?? [] : [];
   const visible = all.filter(item => (!selectedThemes.size || wishlistTagValues(item).some(tag => selectedThemes.has(themeKey(tag))))
     && (!priorityOnly || isPriority(item))
     && storageFilters.every(({ field, selected }) => !selected.size || selected.has(themeKey(item[field] || '')))
@@ -1147,7 +1155,7 @@ function render() {
     price: (a, b) => a.price - b.price
   };
   const direction = sortDirection === 'asc' ? 1 : -1;
-  const grouped = types.length > 1;
+  const grouped = types.includes('minifigs') && (types.includes('sets') || forSale);
   visible.sort((a, b) => {
     if (grouped && a.type !== b.type) return a.type === 'minifigs' ? -1 : 1;
     const priorityDifference = Number(b.type === 'minifigs' && isPriority(b))
@@ -1163,7 +1171,7 @@ function render() {
   if (storageMode?.status) $('#summary').textContent += ' · ' + storageMode.status;
   const minifigs = visible.filter(item => item.type === 'minifigs');
   const selectedStorageTags = storageFilters.map(({ selected }) => [...selected].sort());
-  const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, [...selectedThemes].sort(), selectedStorageTags, sortField, sortDirection]);
+  const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, forSale, [...selectedThemes].sort(), selectedStorageTags, sortField, sortDirection]);
   $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, minifigs)));
   $('#empty').hidden = visible.length !== 0;
   const emptyTitle = all.length ? 'No items match these filters.' : storageMode ? 'No Storage items to display' : 'Wishlist is empty';
@@ -1173,7 +1181,7 @@ function render() {
     $('#resetEmpty').hidden = !all.length;
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
-    const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly)
+    const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly) + Number(forSale)
       + storageFilters.reduce((count, { selected }) => count + selected.size, 0);
     document.getElementById('filterCount').textContent = active ? '(' + active + ')' : '';
     document.getElementById('clearFilters').hidden = !active;
@@ -1243,6 +1251,7 @@ function renderStorageTags(catalogue) {
     let group = groups.querySelector('[data-storage-field="' + field + '"]');
     const values = new Map(catalogue.filter(item => item.type === 'sets' && item[field])
       .map(item => [themeKey(item[field]), field === 'status' ? statuses[item[field]] || item[field] : item[field]]));
+    for (const key of selected) if (!values.has(key)) selected.delete(key);
     if (!values.size) {
       group?.remove();
       continue;
@@ -2081,6 +2090,7 @@ addOptions.querySelector('[data-browse-type="sets"]').addEventListener('click', 
 for (const input of typeFilters) input.addEventListener('change', render);
 if (!integration) $('#search').addEventListener('input', render);
 $('#priority-filter').addEventListener('change', render);
+$('#for-sale-filter').addEventListener('change', render);
 
 function updateSortMenu() {
   $('#sort-label').textContent = sortFields[sortField];
@@ -2236,7 +2246,12 @@ if (integration) integration.connect({
     if (active === Boolean(storageMode)) return;
     clearWishlistSelection();
     const inputs = [...typeFilters, $('#priority-filter')];
-    if (integration) $('#priority-filter').closest('label').hidden = active;
+    if (integration) {
+      const forSaleFilter = $('#for-sale-filter');
+      forSaleFilter.checked = false;
+      forSaleFilter.closest('label').hidden = !active;
+      $('#priority-filter').closest('label').hidden = active;
+    }
     if (active) {
       const session = {
         filters: inputs.map(input => input.checked),
@@ -2279,7 +2294,7 @@ if (integration) integration.connect({
     saveWishlistSort();
   },
   clearFilters() {
-    for (const input of [...typeFilters, $('#priority-filter')]) input.checked = false;
+    for (const input of [...typeFilters, $('#priority-filter'), $('#for-sale-filter')]) input.checked = false;
     selectedThemes.clear();
     for (const { selected } of storageMode?.tagFilters ?? []) selected.clear();
   }

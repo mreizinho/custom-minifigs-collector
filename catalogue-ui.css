@@ -217,11 +217,11 @@ body, :host {
   background-color: transparent;
 }
 
-label:has(> #priority-filter):not([hidden]) {
+label:has(> :is(#priority-filter, #for-sale-filter)):not([hidden]) {
   padding-block-end: 0.5lh;
 }
 
-label[hidden]:has(> #priority-filter) {
+label[hidden]:has(> :is(#priority-filter, #for-sale-filter)) {
   display: none;
 }
 
