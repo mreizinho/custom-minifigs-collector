@@ -148,5 +148,16 @@
     }, { capture: true });
   }
 
-  window.collectorCatalogue = { pageSize: 40, createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress };
+  function updateTopPager(top, bottom, changePage) {
+    const [previous, range, next] = top.children;
+    const [bottomPrevious, bottomRange, bottomNext] = bottom.children;
+    top.hidden = bottom.hidden;
+    previous.disabled = bottomPrevious.disabled;
+    range.textContent = bottomRange.textContent;
+    next.disabled = bottomNext.disabled;
+    previous.onclick = () => changePage(-1, false);
+    next.onclick = () => changePage(1, false);
+  }
+
+  window.collectorCatalogue = { pageSize: 40, createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, updateTopPager };
 })();

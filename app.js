@@ -140,13 +140,14 @@ $('#catalogue').after(collectionPager);
 const previousCollectionPage = collectionPager.querySelector('[data-page="previous"]');
 const nextCollectionPage = collectionPager.querySelector('[data-page="next"]');
 let collectionPage = 0, collectionResultKey = '', visibleCollectionItems = [];
-for (const [button, step] of [[previousCollectionPage, -1], [nextCollectionPage, 1]]) {
-  button.onclick = () => {
+const topCollectionPager = $('#cataloguePageIndicator');
+function changeCollectionPage(step, scroll) {
     collectionPage += step;
     render();
-    $('#catalogue').scrollIntoView({ block: 'start' });
-  };
+    if (scroll) $('#catalogue').scrollIntoView({ block: 'start' });
 }
+previousCollectionPage.onclick = () => changeCollectionPage(-1, true);
+nextCollectionPage.onclick = () => changeCollectionPage(1, true);
 function paginateCollection(items) {
   const pageSize = window.collectorCatalogue.pageSize;
   const key = JSON.stringify([activeCollection, items.map(item => item.id)]);
@@ -157,14 +158,12 @@ function paginateCollection(items) {
   const start = collectionPage * pageSize;
   const end = Math.min(start + pageSize, items.length);
   collectionPager.hidden = items.length <= pageSize;
-  const pageIndicator = $('#cataloguePageIndicator');
-  pageIndicator.hidden = collectionPager.hidden;
-  pageIndicator.textContent = `Page ${collectionPage + 1} of ${Math.ceil(items.length / pageSize)}`;
   previousCollectionPage.disabled = collectionPage === 0;
   nextCollectionPage.disabled = end >= items.length;
   collectionPager.querySelector('span').textContent = items.length
     ? `${formatFigureCount(start + 1)}–${formatFigureCount(end)} of ${formatFigureCount(items.length)}`
     : '';
+  window.collectorCatalogue.updateTopPager(topCollectionPager, collectionPager, changeCollectionPage);
   return items.slice(start, end);
 }
 function render(){

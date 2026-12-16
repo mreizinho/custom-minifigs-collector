@@ -1105,9 +1105,10 @@ function isPriority(item) {
   return item.type === 'minifigs' ? Boolean(item.priority) : item.status === 'priority';
 }
 
-function changeResultsPage(direction) {
+function changeResultsPage(direction, scroll = true) {
   resultsPage += direction;
   render();
+  if (!scroll) return;
   const first = $('#items').querySelector('.image-button');
   first?.focus({ preventScroll: true });
   $('#items').scrollIntoView({ block: 'start' });
@@ -1123,13 +1124,10 @@ function pageResults(visible, key) {
   const start = resultsPage * pageSize;
   pager.hidden = pages <= 1;
   const pageIndicator = integration ? document.getElementById('cataloguePageIndicator') : $('#cataloguePageIndicator');
-  if (pageIndicator) {
-    pageIndicator.hidden = pager.hidden;
-    pageIndicator.textContent = `Page ${resultsPage + 1} of ${pages}`;
-  }
   previousPage.disabled = resultsPage === 0;
   nextPage.disabled = resultsPage + 1 >= pages;
   pageStatus.textContent = visible.length ? `${start + 1}–${Math.min(start + pageSize, visible.length)} of ${visible.length}` : '';
+  if (pageIndicator) window.collectorCatalogue.updateTopPager(pageIndicator, pager, changeResultsPage);
   return visible.slice(start, start + pageSize);
 }
 

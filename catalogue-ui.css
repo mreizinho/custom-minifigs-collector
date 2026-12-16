@@ -419,9 +419,18 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 }
 .catalogue-page-indicator {
   align-self: center;
-  color: var(--muted);
-  font-size: 14px;
   white-space: nowrap;
+  margin: 0 auto;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  :is(.results-head, .catalogue-layout > .toolbar):has(.catalogue-page-indicator) { position: relative; }
+  .catalogue-page-indicator {
+    position: absolute;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+  }
 }
 
 body:not(.wishlist-source):has(.brickset-pagination[hidden]) #cataloguePageIndicator {
@@ -429,5 +438,5 @@ body:not(.wishlist-source):has(.brickset-pagination[hidden]) #cataloguePageIndic
 }
 
 @media (max-width: 600px) {
-  .catalogue-page-indicator { display: none; }
+  .wishlist-pagination.catalogue-page-indicator { display: none; }
 }
