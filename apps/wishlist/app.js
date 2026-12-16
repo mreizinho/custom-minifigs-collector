@@ -76,10 +76,6 @@ let resultsKey = '';
 const pager = node('nav', 'wishlist-pagination');
 pager.hidden = true;
 pager.setAttribute('aria-label', 'Wishlist result pages');
-pager.innerHTML = '<button type="button">Previous</button><span aria-live="polite"></span><button type="button">Next</button>';
-const [previousPage, pageStatus, nextPage] = pager.children;
-previousPage.onclick = () => changeResultsPage(-1);
-nextPage.onclick = () => changeResultsPage(1);
 if (!integration) $('#items').after(pager);
 const addOptions = $('#wishlist-add-options');
 const backToAdd = $('#back-to-add');
@@ -1123,12 +1119,10 @@ function pageResults(visible, key) {
   const pages = Math.ceil(visible.length / pageSize);
   resultsPage = Math.max(0, Math.min(resultsPage, pages - 1));
   const start = resultsPage * pageSize;
-  pager.hidden = pages <= 1;
   const pageIndicator = integration ? document.getElementById('cataloguePageIndicator') : $('#cataloguePageIndicator');
-  previousPage.disabled = resultsPage === 0;
-  nextPage.disabled = resultsPage + 1 >= pages;
-  pageStatus.textContent = visible.length ? `${start + 1}–${Math.min(start + pageSize, visible.length)} of ${visible.length}` : '';
-  if (pageIndicator) window.collectorCatalogue.updateTopPager(pageIndicator, pager, changeResultsPage);
+  const { renderPagination } = window.collectorCatalogue;
+  renderPagination(pager, resultsPage, pages, changeResultsPage);
+  renderPagination(pageIndicator, resultsPage, pages, step => changeResultsPage(step, false));
   return visible.slice(start, start + pageSize);
 }
 

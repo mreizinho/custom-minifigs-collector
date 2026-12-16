@@ -109,7 +109,9 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   const context = vm.createContext({
     $: selector => elements[selector], items, typeFilters: [minifigsFilter, setsFilter],
     pageSize: 48, resultsPage: 0, resultsKey: '', pager: {},
-    previousPage: {}, nextPage: {}, pageStatus: {},
+    window: { collectorCatalogue: { renderPagination(pager, page, total) {
+      if (pager) Object.assign(pager, { hidden: total <= 1, page, total });
+    } } },
     storageMode: undefined,
     accountApi: { syncAccount: async () => ({ items: [
       { type: 'sets', id: '10300', name: 'Time Machine', status: 'acquired', location: 'Shelf' },
@@ -171,11 +173,12 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   context.render();
   assert.equal(context.pager.hidden, false);
   assert.equal(names.length, 48);
-  assert.equal(context.pageStatus.textContent, '1–48 of 49');
+  assert.equal(context.pager.page, 0);
+  assert.equal(context.pager.total, 2);
   context.resultsPage = 1;
   context.render();
   assert.deepEqual(names, ['01']);
-  assert.equal(context.nextPage.disabled, true);
+  assert.equal(context.pager.page, context.pager.total - 1);
   elements['#search'].value = '49';
   context.render();
   assert.deepEqual(names, ['49']);

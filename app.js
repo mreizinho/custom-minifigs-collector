@@ -132,13 +132,10 @@ let privateCataloguePhotoObserver=null;
 function setCatalogueImageSource(image,url){image.classList.toggle('bricklink-photo',/^https?:\/\/img\.bricklink\.com\//i.test(clean(url)));image.src=imageSource(url)}
 function bricklinkCatalogueUrl(imageUrl){try{const url=new URL(imageUrl);if(url.hostname.toLowerCase()!=='img.bricklink.com'||!['https:','http:'].includes(url.protocol))return '';const filename=decodeURIComponent(url.pathname.split('/').pop()),code=filename.replace(/\.(png|jpe?g|gif|webp)$/i,'').replace(/\.t\d+$/i,'');if(code===filename||!code||!/^[a-z0-9_-]+$/i.test(code))return '';return `https://www.bricklink.com/v2/catalog/catalogitem.page?M=${encodeURIComponent(code)}`}catch{return ''}}
 const collectionPager = document.createElement('nav');
-collectionPager.className = 'brickset-pagination brickset-pagination-bottom';
+collectionPager.className = 'brickset-pagination brickset-pagination-bottom wishlist-pagination';
 collectionPager.hidden = true;
 collectionPager.setAttribute('aria-label', 'Collection pages');
-collectionPager.innerHTML = '<button type="button" data-page="previous">&lt; Previous</button><span aria-live="polite"></span><button type="button" data-page="next">Next &gt;</button>';
 $('#catalogue').after(collectionPager);
-const previousCollectionPage = collectionPager.querySelector('[data-page="previous"]');
-const nextCollectionPage = collectionPager.querySelector('[data-page="next"]');
 let collectionPage = 0, collectionResultKey = '', visibleCollectionItems = [];
 const topCollectionPager = $('#cataloguePageIndicator');
 function changeCollectionPage(step, scroll) {
@@ -146,8 +143,6 @@ function changeCollectionPage(step, scroll) {
     render();
     if (scroll) $('#catalogue').scrollIntoView({ block: 'start' });
 }
-previousCollectionPage.onclick = () => changeCollectionPage(-1, true);
-nextCollectionPage.onclick = () => changeCollectionPage(1, true);
 function paginateCollection(items) {
   const pageSize = window.collectorCatalogue.pageSize;
   const key = JSON.stringify([activeCollection, items.map(item => item.id)]);
@@ -157,13 +152,10 @@ function paginateCollection(items) {
   }
   const start = collectionPage * pageSize;
   const end = Math.min(start + pageSize, items.length);
-  collectionPager.hidden = items.length <= pageSize;
-  previousCollectionPage.disabled = collectionPage === 0;
-  nextCollectionPage.disabled = end >= items.length;
-  collectionPager.querySelector('span').textContent = items.length
-    ? `${formatFigureCount(start + 1)}–${formatFigureCount(end)} of ${formatFigureCount(items.length)}`
-    : '';
-  window.collectorCatalogue.updateTopPager(topCollectionPager, collectionPager, changeCollectionPage);
+  const pages = Math.ceil(items.length / pageSize);
+  const { renderPagination } = window.collectorCatalogue;
+  renderPagination(collectionPager, collectionPage, pages, step => changeCollectionPage(step, true));
+  renderPagination(topCollectionPager, collectionPage, pages, step => changeCollectionPage(step, false));
   return items.slice(start, end);
 }
 function render(){

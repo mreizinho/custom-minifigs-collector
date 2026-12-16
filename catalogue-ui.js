@@ -148,16 +148,43 @@
     }, { capture: true });
   }
 
-  function updateTopPager(top, bottom, changePage) {
-    const [previous, range, next] = top.children;
-    const [bottomPrevious, bottomRange, bottomNext] = bottom.children;
-    top.hidden = bottom.hidden;
-    previous.disabled = bottomPrevious.disabled;
-    range.textContent = bottomRange.textContent;
-    next.disabled = bottomNext.disabled;
-    previous.onclick = () => changePage(-1, false);
-    next.onclick = () => changePage(1, false);
+  function renderPagination(pager, page, total, changePage) {
+    if (!pager) return;
+    pager.hidden = total <= 1;
+    if (pager.hidden) return;
+    const doc = pager.ownerDocument;
+    const focused = pager.contains(doc.activeElement) ? doc.activeElement.dataset.pageControl : undefined;
+    const button = (label, text, key, target, disabled = false) => {
+      const control = doc.createElement('button');
+      control.type = 'button';
+      control.textContent = text;
+      control.setAttribute('aria-label', label);
+      control.dataset.pageControl = key;
+      control.disabled = disabled;
+      control.onclick = () => { if (target !== page) changePage(target - page); };
+      return control;
+    };
+    const controls = [button('Previous page', '‹', 'previous', page - 1, page === 0)];
+    const pages = [...new Set([0, page - 1, page, page + 1, total - 1])]
+      .filter(index => index >= 0 && index < total).sort((a, b) => a - b);
+    for (const [position, index] of pages.entries()) {
+      if (position && index - pages[position - 1] > 1) {
+        const gap = doc.createElement('span');
+        gap.textContent = '…';
+        gap.setAttribute('aria-hidden', 'true');
+        controls.push(gap);
+      }
+      const control = button(`Page ${index + 1}`, String(index + 1), String(index), index);
+      if (index === page) control.setAttribute('aria-current', 'page');
+      controls.push(control);
+    }
+    controls.push(button('Next page', '›', 'next', page + 1, page === total - 1));
+    pager.replaceChildren(...controls);
+    if (focused !== undefined) {
+      const target = controls.find(control => control.dataset.pageControl === focused && !control.disabled);
+      (target || pager.querySelector('[aria-current="page"]')).focus({ preventScroll: true });
+    }
   }
 
-  window.collectorCatalogue = { pageSize: 40, createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, updateTopPager };
+  window.collectorCatalogue = { pageSize: 40, createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, renderPagination };
 })();
