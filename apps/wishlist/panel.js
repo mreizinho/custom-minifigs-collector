@@ -5,7 +5,7 @@ storage.type = 'button';
 storage.disabled = true;
 storage.setAttribute('aria-pressed', 'false');
 storage.setAttribute('aria-label', 'Storage');
-storage.title = 'Open Storage Location';
+storage.title = 'Open Storage Locations';
 storage.dataset.menuLabel = storage.title;
 storage.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">inventory_2</span>';
 const exit = document.createElement('button');
@@ -143,7 +143,7 @@ let surface;
 function setStorage(active) {
   if (active === storageActive || !collectionState) return;
   storageActive = active;
-  storage.title = active ? 'Close Storage' : 'Open Storage Location';
+  storage.title = active ? 'Close Storage' : 'Open Storage Locations';
   storage.dataset.menuLabel = storage.title;
   storage.setAttribute('aria-pressed', String(active));
   title.textContent = active ? 'STORAGE' : 'WISHLIST';
