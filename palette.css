@@ -143,7 +143,7 @@ body.dark {
   }
   .wishlist-source .brand-name::after { content: 'WISHLIST'; }
   .brand-accent:hover::after,
-  .wishlist-source .brand-name:hover::after,
+  .wishlist-source:not(:has(#wishlistStorage[aria-pressed="true"])) .brand-name:hover::after,
   .brand-accent:focus-visible::after {
     animation: collector-rainbow-glimmer .62s ease-out both;
   }

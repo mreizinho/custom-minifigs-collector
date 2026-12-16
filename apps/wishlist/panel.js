@@ -148,6 +148,7 @@ function setStorage(active) {
   storage.setAttribute('aria-pressed', String(active));
   title.textContent = active ? 'STORAGE' : 'WISHLIST';
   accent.textContent = active ? 'LOCATIONS' : 'MANAGER';
+  accent.dataset.accentLabel = accent.textContent;
   wishlistSource.setStorage(active);
 }
 
