@@ -223,6 +223,7 @@ function renderRoute({ scroll = false } = {}) {
   accent.textContent = open ? (storageActive ? 'LOCATIONS' : 'MANAGER') : originalAccent;
   accent.dataset.accentLabel = accent.textContent;
   document.body.classList.toggle('wishlist-source', open);
+  secretSearchTooltip.toggleAttribute('inert', open);
   if (open !== wasOpen) {
     closeAccentPicker();
     setRecentCustom(savedCustomAccent());
