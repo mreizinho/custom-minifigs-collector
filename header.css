@@ -5,9 +5,11 @@ main { padding-top: 28px; }
 .wishlist-source .header-actions > :not(#theme, #wishlistStorage, #wishlistExit) { display: none; }
 .header-actions > #wishlistStorage:disabled { cursor: default; }
 .wishlist-source .header-actions > #wishlistStorage[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.header-actions > #wishlistStorage[aria-pressed="true"] > .material-symbols-rounded {
+  font-variation-settings: 'FILL' 1;
 }
 .header-actions > #wishlistStorage > .material-symbols-rounded { font-size: 20px; transform: none; }
 .header-actions > #wishlistExit > .material-symbols-rounded { font-size: 23.1px; }
