@@ -1133,10 +1133,13 @@ function render() {
   $('#add').title = addLabel;
   $('#add').disabled = !editingEnabled || Boolean(storageMode);
   renderThemes(all);
+  if (integration) renderStorageTags(types.includes('sets') ? catalogue : []);
   const query = $('#search').value.trim().toLowerCase();
-  const priorityOnly = $('#priority-filter').checked;
+  const priorityOnly = !storageMode && $('#priority-filter').checked;
+  const storageFilters = types.includes('sets') ? storageMode?.tagFilters ?? [] : [];
   const visible = all.filter(item => (!selectedThemes.size || wishlistTagValues(item).some(tag => selectedThemes.has(themeKey(tag))))
     && (!priorityOnly || isPriority(item))
+    && storageFilters.every(({ field, selected }) => !selected.size || selected.has(themeKey(item[field] || '')))
     && [item.id, item.name, item.group, item.notes, item.location, ...(item.tags || [])].some(value => (value || '').toLowerCase().includes(query)));
   const sorters = {
     id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
@@ -1159,7 +1162,8 @@ function render() {
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
   if (storageMode?.status) $('#summary').textContent += ' · ' + storageMode.status;
   const minifigs = visible.filter(item => item.type === 'minifigs');
-  const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, [...selectedThemes].sort(), sortField, sortDirection]);
+  const selectedStorageTags = storageFilters.map(({ selected }) => [...selected].sort());
+  const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, [...selectedThemes].sort(), selectedStorageTags, sortField, sortDirection]);
   $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, minifigs)));
   $('#empty').hidden = visible.length !== 0;
   const emptyTitle = all.length ? 'No items match these filters.' : storageMode ? 'No Storage items to display' : 'Wishlist is empty';
@@ -1169,7 +1173,8 @@ function render() {
     $('#resetEmpty').hidden = !all.length;
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
-    const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly);
+    const active = typeFilters.filter(input => input.checked).length + selectedThemes.size + Number(priorityOnly)
+      + storageFilters.reduce((count, { selected }) => count + selected.size, 0);
     document.getElementById('filterCount').textContent = active ? '(' + active + ')' : '';
     document.getElementById('clearFilters').hidden = !active;
   } else $('#empty').textContent = all.length ? emptyTitle : 'Add an item to your wishlist.';
@@ -1220,6 +1225,59 @@ function renderThemes(itemsInSection) {
   }
   for (const input of list.querySelectorAll('input')) input.checked = selectedThemes.has(input.dataset.key);
   $('#theme-filters').hidden = !themes.length;
+}
+
+function renderStorageTags(catalogue) {
+  const themeList = $('#theme-tags');
+  const section = $('#theme-filters');
+  let groups = section.querySelector('.storage-tag-groups');
+  if (!storageMode || !catalogue.some(item => item.type === 'sets')) {
+    groups?.remove();
+    return;
+  }
+  if (!groups) {
+    groups = node('div', 'storage-tag-groups');
+    themeList.after(groups);
+  }
+  for (const { field, title, selected } of storageMode.tagFilters) {
+    let group = groups.querySelector('[data-storage-field="' + field + '"]');
+    const values = new Map(catalogue.filter(item => item.type === 'sets' && item[field])
+      .map(item => [themeKey(item[field]), field === 'status' ? statuses[item[field]] || item[field] : item[field]]));
+    if (!values.size) {
+      group?.remove();
+      continue;
+    }
+    if (!group) {
+      group = node('div', 'storage-tag-group');
+      group.dataset.storageField = field;
+      const tags = node('div', 'tag-filters');
+      tags.setAttribute('role', 'group');
+      tags.setAttribute('aria-label', title);
+      group.append(node('h3', '', title), tags);
+      groups.append(group);
+    }
+    const tags = group.lastElementChild;
+    const entries = [...values].sort((a, b) => a[1].localeCompare(b[1]));
+    const signature = JSON.stringify(entries);
+    if (tags.dataset.options !== signature) {
+      tags.dataset.options = signature;
+      tags.replaceChildren(...entries.map(([key, title]) => {
+        const label = node('label');
+        const input = node('input');
+        input.type = 'checkbox';
+        input.dataset.key = key;
+        input.onchange = () => {
+          if (input.checked) selected.add(key);
+          else selected.delete(key);
+          render();
+        };
+        label.append(input, title);
+        return label;
+      }));
+    }
+    for (const input of tags.querySelectorAll('input')) input.checked = selected.has(input.dataset.key);
+  }
+  if (groups.children.length) section.hidden = false;
 }
 
 function switchSection() {
@@ -2178,11 +2236,16 @@ if (integration) integration.connect({
     if (active === Boolean(storageMode)) return;
     clearWishlistSelection();
     const inputs = [...typeFilters, $('#priority-filter')];
+    if (integration) $('#priority-filter').closest('label').hidden = active;
     if (active) {
       const session = {
         filters: inputs.map(input => input.checked),
         themes: [...selectedThemes],
         query: $('#search').value,
+        tagFilters: [
+          { field: 'status', title: 'Status', selected: new Set() },
+          { field: 'location', title: 'Location', selected: new Set() }
+        ],
         items: [],
         status: 'Loading Storage…'
       };
@@ -2218,6 +2281,7 @@ if (integration) integration.connect({
   clearFilters() {
     for (const input of [...typeFilters, $('#priority-filter')]) input.checked = false;
     selectedThemes.clear();
+    for (const { selected } of storageMode?.tagFilters ?? []) selected.clear();
   }
 });
 else window.collectorCatalogue.setupFilterPin($('#theme-sidebar'));

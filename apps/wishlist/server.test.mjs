@@ -111,11 +111,12 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
     previousPage: {}, nextPage: {}, pageStatus: {},
     storageMode: undefined,
     accountApi: { syncAccount: async () => ({ items: [
-      { type: 'sets', id: '10300', name: 'Time Machine' },
+      { type: 'sets', id: '10300', name: 'Time Machine', status: 'acquired', location: 'Shelf' },
       { type: 'minifigs', id: 'sw001', name: 'Luke' }
     ] }) },
     accountUser: {}, clearWishlistSelection() {},
     integration: false, editingEnabled: true, selectedThemes: new Set(), renderThemes() {},
+    themeKey: value => value.trim().toLowerCase(),
     sortField: 'name', sortDirection: 'desc', card: item => item.name
   });
   vm.runInContext(render, context);
@@ -138,6 +139,12 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   minifigsFilter.checked = true;
   context.render();
   assert.deepEqual(names, ['Luke', 'Time Machine']);
+  vm.runInContext("storageMode.tagFilters[0].selected.add('acquired'); storageMode.tagFilters[1].selected.add('shelf')", context);
+  context.render();
+  assert.deepEqual(names, ['Time Machine']);
+  vm.runInContext("storageMode.tagFilters[1].selected.add('drawer'); storageMode.tagFilters[1].selected.delete('shelf')", context);
+  context.render();
+  assert.deepEqual(names, []);
   storage.setStorage(false);
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
   assert.equal(context.pager.hidden, true);

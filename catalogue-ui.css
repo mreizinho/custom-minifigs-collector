@@ -217,8 +217,16 @@ body, :host {
   background-color: transparent;
 }
 
-label:has(> #priority-filter) {
+label:has(> #priority-filter):not([hidden]) {
   padding-block-end: 0.5lh;
+}
+
+label[hidden]:has(> #priority-filter) {
+  display: none;
+}
+
+.storage-tag-group {
+  margin-block-start: 0.5lh;
 }
 
 :is(.filters .filter-brand, .filters .filter-collection, .filters .filter-condition, .catalogue-options) input[type="checkbox"] {
