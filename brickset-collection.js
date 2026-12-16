@@ -20,23 +20,9 @@
   try { prices = JSON.parse(localStorage.getItem(PRICE_KEY) || '{}') || {}; } catch {}
   let priceRevision = 0, priceController = null;
   let snapshot = null, requestRevision = 0;
-  const PAGE_SIZE = 96;
-  let page = 0, resultKey = '', snapshotKey = '';
+  let snapshotKey = '';
   let figuresByCode = new Map();
   const visiblePrices = new Map();
-  const pagers = [document.createElement('nav')];
-  for (const pager of pagers) {
-    pager.className = 'brickset-pagination'; pager.hidden = true;
-    pager.setAttribute('aria-label', 'Brickset collection pages');
-    pager.innerHTML = '<button type="button" data-page="previous">&lt; Previous</button><span aria-live="polite"></span><button type="button" data-page="next">Next &gt;</button>';
-    for (const direction of ['previous', 'next']) pager.querySelector(`[data-page="${direction}"]`).onclick = () => {
-      page += direction === 'next' ? 1 : -1;
-      render();
-      $('#catalogue').scrollIntoView({ block: 'start' });
-    };
-  }
-  pagers[0].classList.add('brickset-pagination-bottom');
-  $('#catalogue').after(pagers[0]);
   const bar = document.createElement('div');
   bar.className = 'brickset-sync-bar';
   bar.hidden = true;
@@ -320,7 +306,7 @@
       if (!cached) {
         figures = [];
         if (document.body.classList.contains('wishlist-source')) return;
-        $('#catalogue').replaceChildren(); updateStats();
+        $('#catalogue').replaceChildren(); collectionPager.hidden = true; updateStats();
         $('#resultCount').textContent = 'Brickset collection unavailable';
         $('#empty').hidden = false; $('#empty h2').textContent = 'Could not load Brickset';
         $('#empty p').textContent = error.message; $('#resetEmpty').hidden = true;
@@ -348,34 +334,14 @@
   const previousRender = render;
   render = () => {
     const active = isBricksetCollection();
-    let matches = [], visible = [];
     visiblePrices.clear();
-    if (active) {
-      syncPinnedTag();
-      matches = filtered();
-      const key = matches.map(figure => figure.id).join('\n');
-      if (key !== resultKey) { resultKey = key; page = 0; }
-      page = Math.max(0, Math.min(page, Math.ceil(matches.length / PAGE_SIZE) - 1));
-      visible = matches.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-      // Existing card decorators use filtered() to map cards to figures. Keep
-      // them on the same page while retaining the full data for stats/details.
-      const fullFiltered = filtered;
-      filtered = () => visible;
-      try { previousRender(); } finally { filtered = fullFiltered; }
-      $('#resultCount').textContent = `BRICKSET: Showing ${formatFigureCount(matches.length)} of ${formatFigureCount(figures.length)} minifigs`;
-    } else previousRender();
+    if (active) syncPinnedTag();
+    previousRender();
     document.body.classList.toggle('brickset-collection-active', active); bar.hidden = !active;
-    for (const pager of pagers) {
-      pager.hidden = !active || matches.length <= PAGE_SIZE;
-      if (!active) continue;
-      pager.querySelector('[data-page="previous"]').disabled = page === 0;
-      pager.querySelector('[data-page="next"]').disabled = (page + 1) * PAGE_SIZE >= matches.length;
-      pager.querySelector('span').textContent = matches.length ? `${formatFigureCount(page * PAGE_SIZE + 1)}–${formatFigureCount(Math.min((page + 1) * PAGE_SIZE, matches.length))} of ${formatFigureCount(matches.length)}` : '';
-    }
     if (!active) return;
     alignRefreshWithHeading();
     document.querySelectorAll('#catalogue .card').forEach((card,index) => {
-      const figure=visible[index];if(!figure)return;
+      const figure=visibleCollectionItems[index];if(!figure)return;
       card.dataset.bricksetCode=figure.character;
       const price=card.querySelector('.price');
       if (price) visiblePrices.set(figure.character, price);
@@ -423,12 +389,10 @@
   const previousSelect = selectCollection;
   selectCollection = name => {
     if (name !== activeCollection) {
-      page = 0; resultKey = '';
       applyDefaultOnEntry = isBricksetCollection(name);
       defaultTagButton.disabled = true;
       if (defaultTagDialog.open) defaultTagDialog.close();
     }
-    for (const pager of pagers) pager.hidden = true;
     visiblePrices.clear();
     ++requestRevision;
     stopPriceRefresh();
@@ -441,7 +405,6 @@
     else {
       ++requestRevision; stopPriceRefresh(); snapshot = null; prices = {}; bar.hidden = true;
       figuresByCode.clear(); visiblePrices.clear();
-      for (const pager of pagers) pager.hidden = true;
       document.body.classList.remove('brickset-collection-active');
       rebuildCollectionChoices();
       if (activeCollection === 'Brickset') selectCollection(COLLECTIONS[0] || GUEST_COLLECTIONS[0]);

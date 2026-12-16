@@ -70,7 +70,7 @@ const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
 let storageMode;
-const pageSize = 48;
+const { pageSize } = window.collectorCatalogue;
 let resultsPage = 0;
 let resultsKey = '';
 const pager = node('nav', 'wishlist-pagination');

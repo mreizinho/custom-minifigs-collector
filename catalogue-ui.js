@@ -148,5 +148,5 @@
     }, { capture: true });
   }
 
-  window.collectorCatalogue = { createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress };
+  window.collectorCatalogue = { pageSize: 40, createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress };
 })();
