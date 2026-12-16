@@ -9,6 +9,12 @@ main { padding-top: 28px; }
   border-color: var(--ink);
   color: var(--paper);
 }
+@media (hover: hover) {
+  .wishlist-source .header-actions > #wishlistStorage[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+}
 .header-actions > #wishlistStorage > .material-symbols-rounded { font-size: 20px; transform: none; }
 .header-actions > #wishlistExit > .material-symbols-rounded { font-size: 23.1px; }
 @media (min-width: 601px) {
