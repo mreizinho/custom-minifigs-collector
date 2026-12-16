@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headers, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow } from './wishlist-sheets-data.mjs';
+import { headers, setsHeaders, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow } from './wishlist-sheets-data.mjs';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
 import { hasWishlistShare, wishlistOwnerProfile } from './sheets-api.mjs';
 import worker from '../../worker/reminder-api.js';
@@ -102,6 +102,29 @@ test('reads existing Wishlist rows and adds a Tags column on the first tagged ed
     .map(edit => edit.updateCells.rows[0].values.map(cell => Object.values(cell.userEnteredValue)[0]));
   assert.deepEqual(rows[0], headers);
   assert.deepEqual(currentWishlist({ minifigs: rows }).items.get('minifigs:sw1').tags, tagged.tags);
+});
+
+test('Wishlist Sets edits preserve the two price columns and Location', async () => {
+  const layout = setsHeaders.slice(0, -1);
+  const rows = [layout, ['10300', 'Time Machine', 'Icons', 'priority', 120, 110, 100, 2, 'Shelf', 'Gift']];
+  let edits;
+  const request = async (path, body) => {
+    if (path.startsWith('?fields=')) return { sheets: [
+      { properties: { sheetId: 10, title: 'Wishlist Minifigs' } },
+      { properties: { sheetId: 11, title: 'Wishlist Sets', gridProperties: { columnCount: layout.length, rowCount: 20 } } }
+    ] };
+    if (path.startsWith('/values:batchGet?')) return { valueRanges: [{ values: [headers] }, { values: rows }] };
+    edits = body.requests;
+  };
+  const [set] = await synchronizeWishlist(request, { readOnly: true });
+  assert.equal(set.status, 'priority');
+  assert.equal(set.price, 120);
+  assert.equal(set.quantity, 2);
+  assert.equal(set.notes, 'Gift');
+  await synchronizeWishlist(request, { pending: [change({ ...set, price: 115 }, 'set-price')], legacy: [] });
+  const ranges = edits.flatMap(edit => edit.updateCells?.start.rowIndex === 1
+    ? [[edit.updateCells.start.columnIndex, edit.updateCells.rows[0].values.length]] : []);
+  assert.deepEqual(ranges, [[0, 5], [7, 1], [9, 8]]);
 });
 
 test('migrates the latest live items, then applies edits and deletes to the item rows', async () => {

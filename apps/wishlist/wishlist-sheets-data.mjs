@@ -6,6 +6,10 @@ const itemHeaders = ['ID', 'Name', 'Theme', 'Status', 'Priority', 'Price (€)',
 export const legacyHeaders = [...itemHeaders, 'Change', 'Operation ID', 'Data'];
 const untaggedHeaders = [...itemHeaders, 'Added At', 'Price Condition', 'Price Retrieved At', 'Theme Source', 'Theme Retrieved At'];
 export const headers = [...untaggedHeaders, 'Tags'];
+export const setsHeaders = [
+  ...headers.slice(0, 4), headers[5], 'Price AVG BL', 'Price MIN EUR',
+  headers[6], 'Location', ...headers.slice(7)
+];
 const patterns = {
   minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/,
   sets: /^\d{1,8}(?:-\d{1,3})?$/
@@ -28,17 +32,25 @@ export function currentWishlist(tabs, state = {}) {
   const items = new Map(), rowIndices = new Map(), legacyTabs = new Set(), untaggedTabs = new Set();
   const known = new Set(state.removed), operations = new Set(state.operations), seeded = new Set(state.seeded);
   const historicalOperations = new Set();
+  let customSets = false;
   for (const [type, rows] of Object.entries(tabs)) {
     const header = JSON.stringify(rows[0]);
     const historical = header === JSON.stringify(legacyHeaders);
     if (historical) legacyTabs.add(type);
+    else if (type === 'sets' && [setsHeaders, setsHeaders.slice(0, -1)].some(layout => header === JSON.stringify(layout))) {
+      customSets = true;
+      if (rows[0].length < setsHeaders.length) untaggedTabs.add(type);
+    }
     else if (header === JSON.stringify(untaggedHeaders)) untaggedTabs.add(type);
     else if (header !== JSON.stringify(headers)) throw Error('A Wishlist tab has an unexpected header. No rows were changed.');
     for (const [index, row] of rows.entries()) {
       if (!index) continue;
       if (!row.length) continue;
       if (!historical) {
-        const item = itemFromRow(type, row);
+        const values = type === 'sets' && customSets
+          ? [...row.slice(0, 4), false, row[4], row[7], ...row.slice(9)]
+          : row;
+        const item = itemFromRow(type, values);
         const key = itemKey(type, item.id);
         if (items.has(key)) throw Error('A Wishlist tab contains a duplicate item ID. No rows were changed.');
         items.set(key, item);
@@ -63,7 +75,7 @@ export function currentWishlist(tabs, state = {}) {
       else items.delete(key);
     }
   }
-  return { items, rowIndices, legacyTabs, untaggedTabs, known, operations, seeded };
+  return { items, rowIndices, legacyTabs, untaggedTabs, customSets, known, operations, seeded };
 }
 
 export function pendingChanges(current, pending, legacy) {

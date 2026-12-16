@@ -1,10 +1,10 @@
-import { sheets, headers, currentWishlist, pendingChanges, itemKey, sheetRow, rowData } from './wishlist-sheets-data.mjs';
+import { sheets, headers, setsHeaders, currentWishlist, pendingChanges, itemKey, sheetRow, rowData } from './wishlist-sheets-data.mjs';
 
 const syncKey = 'cmcollector-wishlist';
 const metadataStartId = 1924500000;
 
-function updateRows(sheetId, rowIndex, rows) {
-  return { updateCells: { start: { sheetId, rowIndex, columnIndex: 0 }, rows: rows.map(rowData), fields: 'userEnteredValue' } };
+function updateRows(sheetId, rowIndex, rows, columnIndex = 0) {
+  return { updateCells: { start: { sheetId, rowIndex, columnIndex }, rows: rows.map(rowData), fields: 'userEnteredValue' } };
 }
 
 function deleteRows(sheetId, startIndex, endIndex) {
@@ -28,17 +28,34 @@ function sheetEdits(tab, rows, type, current, items, changes) {
   }
 
   const updates = [], removals = [], added = [];
+  const customSets = type === 'sets' && current.customSets;
+  const layout = customSets ? setsHeaders : headers;
   if (changes.size && current.untaggedTabs.has(type)) {
-    if (gridProperties.columnCount < headers.length) updates.push({
-      appendDimension: { sheetId, dimension: 'COLUMNS', length: headers.length - gridProperties.columnCount }
+    if (gridProperties.columnCount < layout.length) updates.push({
+      appendDimension: { sheetId, dimension: 'COLUMNS', length: layout.length - gridProperties.columnCount }
     });
-    updates.push(updateRows(sheetId, 0, [headers]));
+    updates.push(updateRows(sheetId, 0, [layout]));
   }
   for (const [key, item] of changes) {
     const rowIndex = current.rowIndices.get(key);
-    if (item && rowIndex === undefined) added.push(rowData(sheetRow(item)));
-    else if (item) updates.push(updateRows(sheetId, rowIndex, [sheetRow(item)]));
-    else if (rowIndex !== undefined) removals.push(rowIndex);
+    if (!item) {
+      if (rowIndex !== undefined) removals.push(rowIndex);
+      continue;
+    }
+    const row = sheetRow(item);
+    if (!customSets) {
+      if (rowIndex === undefined) added.push(rowData(row));
+      else updates.push(updateRows(sheetId, rowIndex, [row]));
+      continue;
+    }
+    const first = [...row.slice(0, 4), row[5]];
+    const last = row.slice(7);
+    if (rowIndex === undefined) added.push(rowData([...first, '', '', row[6], '', ...last]));
+    else updates.push(
+      updateRows(sheetId, rowIndex, [first]),
+      updateRows(sheetId, rowIndex, [[row[6]]], 7),
+      updateRows(sheetId, rowIndex, [last], 9)
+    );
   }
   removals.sort((a, b) => b - a);
   updates.push(...removals.map(index => deleteRows(sheetId, index, index + 1)));
