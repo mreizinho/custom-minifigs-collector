@@ -100,12 +100,13 @@ test('reads existing Wishlist rows and adds a Tags column on the first tagged ed
   assert.ok(edits.some(edit => edit.appendDimension?.dimension === 'COLUMNS'));
   const rows = edits.filter(edit => edit.updateCells?.start.sheetId === 10)
     .map(edit => edit.updateCells.rows[0].values.map(cell => Object.values(cell.userEnteredValue)[0]));
-  assert.deepEqual(rows[0], headers);
-  assert.deepEqual(currentWishlist({ minifigs: rows }).items.get('minifigs:sw1').tags, tagged.tags);
+  assert.deepEqual(rows[0], ['Tags']);
+  assert.deepEqual(currentWishlist({ minifigs: [[...oldHeaders, ...rows[0]], rows[1]] }).items.get('minifigs:sw1').tags, tagged.tags);
 });
 
 test('Wishlist Sets edits preserve the two price columns and Location', async () => {
   const layout = setsHeaders.slice(0, -1);
+  layout[4] = 'Price RRP';
   const rows = [layout, ['10300', 'Time Machine', 'Icons', 'priority', 120, 110, 100, 2, 'Shelf', 'Gift']];
   let edits;
   const request = async (path, body) => {
@@ -122,6 +123,9 @@ test('Wishlist Sets edits preserve the two price columns and Location', async ()
   assert.equal(set.quantity, 2);
   assert.equal(set.notes, 'Gift');
   await synchronizeWishlist(request, { pending: [change({ ...set, price: 115 }, 'set-price')], legacy: [] });
+  const headerEdit = edits.find(edit => edit.updateCells?.start.rowIndex === 0).updateCells;
+  assert.equal(headerEdit.start.columnIndex, layout.length);
+  assert.deepEqual(headerEdit.rows[0], rowData(['Tags']));
   const ranges = edits.flatMap(edit => edit.updateCells?.start.rowIndex === 1
     ? [[edit.updateCells.start.columnIndex, edit.updateCells.rows[0].values.length]] : []);
   assert.deepEqual(ranges, [[0, 5], [7, 1], [9, 8]]);

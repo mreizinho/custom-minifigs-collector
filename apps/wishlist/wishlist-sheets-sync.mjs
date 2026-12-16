@@ -34,7 +34,7 @@ function sheetEdits(tab, rows, type, current, items, changes) {
     if (gridProperties.columnCount < layout.length) updates.push({
       appendDimension: { sheetId, dimension: 'COLUMNS', length: layout.length - gridProperties.columnCount }
     });
-    updates.push(updateRows(sheetId, 0, [layout]));
+    updates.push(updateRows(sheetId, 0, [['Tags']], layout.length - 1));
   }
   for (const [key, item] of changes) {
     const rowIndex = current.rowIndices.get(key);

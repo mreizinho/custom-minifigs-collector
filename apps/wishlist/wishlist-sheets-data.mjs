@@ -60,7 +60,9 @@ export function currentWishlist(tabs, state = {}) {
   const historicalOperations = new Set();
   let customSets = false;
   for (const [type, rows] of Object.entries(tabs)) {
-    const header = JSON.stringify(rows[0]);
+    const header = JSON.stringify(type === 'sets' && rows[0]?.[4] === 'Price RRP'
+      ? rows[0].map((label, index) => index === 4 ? setsHeaders[4] : label)
+      : rows[0]);
     const historical = header === JSON.stringify(legacyHeaders);
     if (historical) legacyTabs.add(type);
     else if (type === 'sets' && [setsHeaders, setsHeaders.slice(0, -1)].some(layout => header === JSON.stringify(layout))) {
