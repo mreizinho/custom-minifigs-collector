@@ -803,7 +803,17 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .minifig-edit-dialog #editor-fields input[type="number"]::-webkit-inner-spin-button { appearance: none; }
 .minifig-edit-dialog .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
 .minifig-edit-dialog #theme-field { grid-column: span 2; }
-.minifig-edit-dialog #status-field { grid-column: 1 / -1; order: 1; }
+.minifig-edit-dialog #status-field:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.minifig-edit-dialog #editor-fields #status-field select {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding-block: 0;
+}
 .minifig-edit-dialog #notes-field textarea { height: 54px; }
 
 .bricklink-review-dialog {
