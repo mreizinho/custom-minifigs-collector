@@ -217,6 +217,10 @@ body, :host {
   background-color: transparent;
 }
 
+label:has(> #priority-filter) {
+  padding-block-end: 0.5lh;
+}
+
 :is(.filters .filter-brand, .filters .filter-collection, .filters .filter-condition, .catalogue-options) input[type="checkbox"] {
   appearance: none;
   position: relative;
