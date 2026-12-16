@@ -822,6 +822,7 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 }
 :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions { flex-shrink: 0; font-size: 16px; }
 .bricklink-review-dialog #notes-field { margin-bottom: 5px; }
+.bricklink-review-dialog #notes-field textarea { height: 40px; }
 .bricklink-review-dialog .editor-actions { margin-top: 0; }
 :is(.bricklink-review-dialog, .add-set-dialog) .editor-actions .primary { min-height: 42px; padding-inline: 16px; font-size: inherit; font-weight: 600; }
 .add-submit-label, :is(.bricklink-review-dialog, .add-set-dialog) .standard-submit-label { display: none; }
