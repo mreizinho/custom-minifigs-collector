@@ -1074,7 +1074,8 @@ function card(item, minifigs) {
   if (isMinifig) {
     result.dataset.minifigId = item.id;
     if ((editingEnabled || wishlistRole === 'owner') && !item.fromStorage) {
-      actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'), cardStatusAction(item, 'wishlist', 'favorite', 'Wishlist'));
+      actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'),
+        cardStatusAction(item, 'wishlist', item.collectionState === 'wishlist' ? 'favorite' : 'heart_plus', 'Wishlist'));
     }
     result.append(link);
   } else {

@@ -208,11 +208,12 @@ function render(){
     }
     const catalogueUrl=bricklinkCatalogueUrl(f.image);
     if(catalogueUrl){const link=document.createElement('a');link.className='collection-preorder-jump bricklink-catalogue-link';link.href=catalogueUrl;link.target='_blank';link.rel='noopener noreferrer';link.title=`Open ${f.character||f.name} on BrickLink`;link.setAttribute('aria-label',link.title);link.innerHTML='<span class="collection-preorder-jump-icon material-symbols-rounded" aria-hidden="true">exit_to_app</span>';link.addEventListener('click',event=>event.stopPropagation());root.append(link)}
-    const own=window.collectorCatalogue.statusButton('own','check'),wish=window.collectorCatalogue.statusButton('wish','favorite');
+    const wished=isWished(f);
+    const own=window.collectorCatalogue.statusButton('own','check'),wish=window.collectorCatalogue.statusButton('wish',wished?'favorite':'heart_plus');
     actions.append(own,wish);
-    const preordered=isPreordered(f),owned=isOwned(f);own.classList.toggle('selected',owned||preordered);own.classList.toggle('preordered',preordered);wish.classList.toggle('selected',isWished(f));
+    const preordered=isPreordered(f),owned=isOwned(f);own.classList.toggle('selected',owned||preordered);own.classList.toggle('preordered',preordered);wish.classList.toggle('selected',wished);
     own.querySelector('.material-symbols-rounded').textContent=preordered?'deployed_code_history':'check';own.title=preordered?'Pre-ordered':'Owned';own.setAttribute('aria-label',preordered?'Pre-ordered; click to mark as owned':'Toggle owned status');
-    const wished=isWished(f),wishLabel=wished?'Remove from wishlist':'Add to wishlist';wish.title=wishLabel;wish.setAttribute('aria-label',wishLabel);
+    const wishLabel=wished?'Remove from wishlist':'Add to wishlist';wish.title=wishLabel;wish.setAttribute('aria-label',wishLabel);
     own.setAttribute('aria-pressed',owned||preordered);wish.setAttribute('aria-pressed',wished);
     own.onclick=event=>{event.stopPropagation();toggleOwned(f)};
     wish.onclick=event=>{event.stopPropagation();toggleWished(f)};
