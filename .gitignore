@@ -7,6 +7,7 @@ output/stability-background-tests/
 __pycache__/
 *.pyc
 dist/
+/wishlist/
 .wrangler/
 tmp/
 output/pdf/
