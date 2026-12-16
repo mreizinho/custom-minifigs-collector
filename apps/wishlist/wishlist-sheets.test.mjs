@@ -131,8 +131,8 @@ test('Wishlist Sets edits preserve the two price columns and Location', async ()
   assert.deepEqual(ranges, [[0, 5], [7, 1], [9, 8]]);
 });
 
-test('moves newly owned minifigs and sets in one workbook update', async () => {
-  const minifig = item('sw1', 'One');
+test('moves newly owned minifigs and sets in one workbook update and clears Priority', async () => {
+  const minifig = { ...item('sw1', 'One'), priority: true };
   const set = { type: 'sets', id: '10300', name: 'Time Machine', status: 'wanted' };
   const titles = ['Wishlist Minifigs', 'Wishlist Sets', 'Storage Minifigs', 'Storage Sets'];
   let edits;
@@ -141,7 +141,7 @@ test('moves newly owned minifigs and sets in one workbook update', async () => {
       title, sheetId: i + 10, gridProperties: { columnCount: 20, rowCount: 20 }
     } })) };
     if (body) { edits = body.requests; return {}; }
-    if (path.includes('Storage')) return { valueRanges: [{ values: [['ID', 'Name', 'Status']] }] };
+    if (path.includes('Storage')) return { valueRanges: [{ values: [['ID', 'Name', 'Status', 'Priority']] }] };
     return { valueRanges: [minifig, set].map(entry => ({ values: [headers, sheetRow(entry)] })) };
   };
   const saved = await synchronizeWishlist(request, { legacy: [], pending: [
@@ -150,6 +150,8 @@ test('moves newly owned minifigs and sets in one workbook update', async () => {
   ] });
   assert.deepEqual(saved, []);
   assert.deepEqual(edits.flatMap(edit => edit.appendCells ? [edit.appendCells.sheetId] : []), [12, 13]);
+  assert.deepEqual(edits.find(edit => edit.appendCells?.sheetId === 12).appendCells.rows[0],
+    rowData(['sw1', 'One', 'owned', false]));
   assert.deepEqual(edits.flatMap(edit => edit.deleteDimension ? [edit.deleteDimension.range.sheetId] : []), [10, 11]);
 });
 

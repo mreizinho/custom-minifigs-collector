@@ -147,6 +147,7 @@ export async function synchronizeWishlist(request, { pending, legacy, readOnly =
         const values = new Map((rows[type]?.[0] || []).map((label, column) => [label, source[column]]));
         sheetRow(item).forEach((value, column) => values.set(headers[column], value));
         values.set('Status', 'owned');
+        values.set('Priority', false);
         values.set('Price RRP', item.price);
         items.delete(key);
         changesByType[type].set(key, null);
