@@ -164,7 +164,16 @@
       control.onclick = () => { if (target !== page) changePage(target - page); };
       return control;
     };
-    const controls = [button('Previous page', '‹', 'previous', page - 1, page === 0)];
+    const arrow = (label, glyph, key, target, disabled) => {
+      const control = button(label, '', key, target, disabled);
+      const symbol = doc.createElement('span');
+      symbol.className = 'material-symbols-rounded';
+      symbol.setAttribute('aria-hidden', 'true');
+      symbol.textContent = glyph;
+      control.append(symbol);
+      return control;
+    };
+    const controls = [arrow('Previous page', 'chevron_left', 'previous', page - 1, page === 0)];
     const pages = [...new Set([0, page - 1, page, page + 1, total - 1])]
       .filter(index => index >= 0 && index < total).sort((a, b) => a - b);
     for (const [position, index] of pages.entries()) {
@@ -178,7 +187,7 @@
       if (index === page) control.setAttribute('aria-current', 'page');
       controls.push(control);
     }
-    controls.push(button('Next page', '›', 'next', page + 1, page === total - 1));
+    controls.push(arrow('Next page', 'chevron_right', 'next', page + 1, page === total - 1));
     pager.replaceChildren(...controls);
     if (focused !== undefined) {
       const target = controls.find(control => control.dataset.pageControl === focused && !control.disabled);
@@ -198,7 +207,7 @@
     const doc = pager.ownerDocument;
     const control = doc.createElement('div');
     control.className = 'catalogue-page-size';
-    control.innerHTML = '<label>Items per page <select></select></label>';
+    control.innerHTML = '<label>Items per page <span class="catalogue-page-size-select"><select></select><span class="material-symbols-rounded select-arrow" aria-hidden="true">expand_more</span></span></label>';
     pager.before(control);
     const select = control.querySelector('select');
     for (const size of pageSizes) select.add(new Option(String(size)));

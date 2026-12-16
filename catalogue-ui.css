@@ -455,21 +455,37 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   font-size: 14px;
 }
 
-.catalogue-page-size select {
+.catalogue-page-size-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.catalogue-page-size-select > .select-arrow {
+  position: absolute;
+  inset-inline-end: 4px;
+  font-size: 20px;
+  pointer-events: none;
+}
+
+.catalogue-page-size .catalogue-page-size-select > select {
   height: 40px;
-  width: 58px;
+  width: calc(3ch + 32px);
+  appearance: none;
   border: 1px solid var(--line);
   border-radius: 0;
-  padding: 0 4px;
+  padding: 0 24px 0 6px;
+  padding-right: 24px !important;
   background: var(--paper);
+  background-image: none !important;
   color: var(--ink);
   font: inherit;
 }
 
 .catalogue-page-size:has(+ .catalogue-page-indicator:not([hidden])) { margin-inline-end: 0; }
 
-.wishlist-pagination > button:is([data-page-control="previous"], [data-page-control="next"]) {
-  font-size: 12px;
+.wishlist-pagination > button[data-page-control] > .material-symbols-rounded {
+  font-size: 22px;
   line-height: 1;
 }
 
