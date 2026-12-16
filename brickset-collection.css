@@ -28,6 +28,11 @@
 @media(max-width:850px){.brickset-pagination{order:3}.brickset-pagination-bottom{order:4}}
 
 @media (max-width: 600px), (max-width: 850px) and (pointer: coarse) {
+  html:has(body.brickset-collection-active > #detail[open]),
+  body.brickset-collection-active:has(> #detail[open]) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
   .brickset-collection-active #detail[open] {
     position: fixed;
     inset: 0;
@@ -49,6 +54,7 @@
   .brickset-collection-active #detail .detail-copy {
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 }
 @media(min-width:601px){.brickset-refresh .material-symbols-rounded{font-size:19px}}
