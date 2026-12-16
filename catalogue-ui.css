@@ -417,3 +417,17 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   :is(#catalogue, #items) .card[data-item-type] > :is(.batch-selection-toggle, .bricklink-catalogue-link) { display: none; }
   .card[data-item-type] .image-button { -webkit-touch-callout: none; user-select: none; }
 }
+.catalogue-page-indicator {
+  align-self: center;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+body:not(.wishlist-source):has(.brickset-pagination[hidden]) #cataloguePageIndicator {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .catalogue-page-indicator { display: none; }
+}

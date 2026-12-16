@@ -157,6 +157,9 @@ function paginateCollection(items) {
   const start = collectionPage * pageSize;
   const end = Math.min(start + pageSize, items.length);
   collectionPager.hidden = items.length <= pageSize;
+  const pageIndicator = $('#cataloguePageIndicator');
+  pageIndicator.hidden = collectionPager.hidden;
+  pageIndicator.textContent = `Page ${collectionPage + 1} of ${Math.ceil(items.length / pageSize)}`;
   previousCollectionPage.disabled = collectionPage === 0;
   nextCollectionPage.disabled = end >= items.length;
   collectionPager.querySelector('span').textContent = items.length

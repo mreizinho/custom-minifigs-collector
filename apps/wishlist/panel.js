@@ -174,7 +174,7 @@ function mountPanel() {
   stylesheet.rel = 'stylesheet';
   stylesheet.href = '/wishlist/style.css?v=125';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=22';
+  shared.href = '/catalogue-ui.css?v=23';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
@@ -201,7 +201,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=117');
+  mounted = import('/wishlist/app.js?v=118');
   return mounted;
 }
 
