@@ -357,19 +357,6 @@ body.dark[data-placeholder-style="outline"] .image-wrap.fallback-placeholder .pl
     transform:translate(var(--mobile-photo-x,0px),var(--mobile-photo-y,0px)) scale(var(--mobile-photo-scale,1));
     transform-origin:center;
   }
-  #detail.image-zoomed > #closeDetail { display:none; }
-  #detail.image-zoomed .mobile-zoom-close {
-    position:fixed;
-    top:max(16px,env(safe-area-inset-top));
-    right:max(16px,env(safe-area-inset-right));
-    z-index:10;
-    display:grid;
-    place-items:center;
-    width:38px;
-    height:38px;
-    border-radius:50%;
-  }
-  #detail.image-zoomed .mobile-zoom-close .material-symbols-rounded { font-size:21px; line-height:1; }
   #detail .detail-image:fullscreen,
   #detail .detail-image:-webkit-full-screen {
     inset:0;
