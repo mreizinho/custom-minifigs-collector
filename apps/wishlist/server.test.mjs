@@ -380,13 +380,13 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
   const lookup = app.slice(app.indexOf('async function lookup({'), app.indexOf('async function refreshPrice()'));
   const request = account.slice(account.indexOf('async function lookupBrickLink('), account.indexOf('export async function syncAccount'));
   const fields = { name: {}, price: {}, group: {} };
-  let backFocused = false;
+  let focused;
   const context = vm.createContext({
     importCode: { value: ' BAM006 ' },
     patterns: { minifigs: /^[a-z0-9][a-z0-9_-]{0,39}$/ },
     hasLocalCatalogue: false,
     importSubmit: {}, feedback: {}, idInput: {}, recentMinifigs: {}, editorFields: {},
-    backToAdd: { focus() { backFocused = true; } },
+    $: selector => ({ focus() { focused = selector; } }),
     importPreview: { hasAttribute() { return Boolean(this.src); } },
     importButton: { focus() {} }, setImportEntry(open, matchedId) {
       assert.equal(open, false);
@@ -419,7 +419,7 @@ test('hosted BrickLink import fills the current editor using its signed-in accou
   assert.equal(fields.price.value, '');
   assert.equal(context.editorFields.hidden, false);
   assert.equal(context.importPreview.hidden, false);
-  assert.equal(backFocused, true);
+  assert.equal(focused, '#editor-title');
   assert.equal(context.feedback.textContent, 'Details found. Review them and save when ready.');
 });
 

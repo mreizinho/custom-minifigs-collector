@@ -1824,7 +1824,7 @@ async function lookup({ fromImport = false, catalogueFallback = false, direct = 
       setImportEntry(false, code);
       importButton.disabled = false;
       editorFields.scrollTop = 0;
-      backToAdd.focus({ preventScroll: true });
+      $('#editor-title').focus({ preventScroll: true });
     } else if (editorType === 'sets' && !editing) {
       if (typeof item.image === 'string' && item.image.startsWith('https://')) importPreview.src = item.image;
       else importPreview.removeAttribute('src');
