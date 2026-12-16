@@ -26,6 +26,31 @@
 .brickset-pagination button:hover:not(:disabled){background:var(--ink);color:var(--paper)}
 .brickset-pagination button:disabled{opacity:.4;cursor:default}
 @media(max-width:850px){.brickset-pagination{order:3}.brickset-pagination-bottom{order:4}}
+
+@media (max-width: 600px), (max-width: 850px) and (pointer: coarse) {
+  .brickset-collection-active #detail[open] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .brickset-collection-active #detailContent { height: 100%; }
+  .brickset-collection-active #detail:not(.image-zoomed) .detail-grid {
+    height: 100%;
+    max-height: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min(42dvh, 360px) minmax(0, 1fr);
+  }
+  .brickset-collection-active #detail .detail-copy {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
 @media(min-width:601px){.brickset-refresh .material-symbols-rounded{font-size:19px}}
 @media(max-width:600px){.brickset-sync-bar{font-size:12px}.brickset-refresh{top:10px;right:10px}}
 #bricksetDefaultTagButton {
