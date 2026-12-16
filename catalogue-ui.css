@@ -483,12 +483,12 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 
 .catalogue-page-size .catalogue-page-size-select > select {
   height: 40px;
-  width: calc(3ch + 50px);
+  width: calc(3ch + 42px);
   appearance: none;
   border: 1px solid var(--line);
   border-radius: 0;
-  padding: 0 36px 0 12px;
-  padding-right: 36px !important;
+  padding: 0 28px 0 12px;
+  padding-right: 28px !important;
   background: var(--paper);
   background-image: none !important;
   color: var(--ink);
