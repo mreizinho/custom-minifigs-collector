@@ -197,6 +197,7 @@
 
   const pageSizeKey = 'catalogue-items-per-page';
   const pageSizes = [20, 40, 100];
+  const mobilePagination = window.matchMedia?.('(max-width: 600px)');
   let pageSize = 40;
   try {
     const saved = Number(localStorage.getItem(pageSizeKey));
@@ -217,8 +218,9 @@
       try { localStorage.setItem(pageSizeKey, select.value); } catch { /* Keep the in-memory preference. */ }
       render();
     };
+    mobilePagination?.addEventListener('change', render);
   }
 
-  window.collectorCatalogue = { get pageSize() { return pageSize; }, setupPageSize,
+  window.collectorCatalogue = { get pageSize() { return mobilePagination?.matches ? 40 : pageSize; }, setupPageSize,
     createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, renderPagination };
 })();
