@@ -108,9 +108,9 @@ body, :host {
   color: var(--control-filled-color);
 }
 
-:is(.sort-control, .recent-filter-control) .select-arrow {
+:is(.sort-control, .recent-filter-control, .catalogue-page-size-select) .select-arrow {
   position: absolute;
-  inset-inline-end: 12px;
+  inset-inline-end: var(--sort-chevron-inset, 12px);
   display: block;
   font-size: 20px;
   line-height: 1;
@@ -459,23 +459,22 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   position: relative;
   display: inline-flex;
   align-items: center;
+  color: var(--ink);
+  --sort-chevron-inset: 13px;
 }
 
 .catalogue-page-size-select > .select-arrow {
-  position: absolute;
-  inset-inline-end: 4px;
-  font-size: 20px;
   pointer-events: none;
 }
 
 .catalogue-page-size .catalogue-page-size-select > select {
   height: 40px;
-  width: calc(3ch + 32px);
+  width: calc(3ch + 41px);
   appearance: none;
   border: 1px solid var(--line);
   border-radius: 0;
-  padding: 0 24px 0 6px;
-  padding-right: 24px !important;
+  padding: 0 33px 0 6px;
+  padding-right: 33px !important;
   background: var(--paper);
   background-image: none !important;
   color: var(--ink);

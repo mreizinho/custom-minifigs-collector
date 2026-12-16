@@ -174,7 +174,7 @@ function mountPanel() {
   stylesheet.rel = 'stylesheet';
   stylesheet.href = '/wishlist/style.css?v=125';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=30';
+  shared.href = '/catalogue-ui.css?v=31';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
