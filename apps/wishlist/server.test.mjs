@@ -109,7 +109,7 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   const context = vm.createContext({
     $: selector => elements[selector], items, typeFilters: [minifigsFilter, setsFilter],
     pageSize: 48, resultsPage: 0, resultsKey: '', pager: {},
-    window: { collectorCatalogue: { renderPagination(pager, page, total) {
+    window: { collectorCatalogue: { pageSize: 48, renderPagination(pager, page, total) {
       if (pager) Object.assign(pager, { hidden: total <= 1, page, total });
     } } },
     storageMode: undefined,

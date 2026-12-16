@@ -70,7 +70,6 @@ const feedback = $('#feedback');
 let editorType = 'minifigs';
 const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
 let storageMode;
-const { pageSize } = window.collectorCatalogue;
 let resultsPage = 0;
 let resultsKey = '';
 const pager = node('nav', 'wishlist-pagination');
@@ -1112,6 +1111,8 @@ function changeResultsPage(direction, scroll = true) {
 }
 
 function pageResults(visible, key) {
+  const { pageSize, renderPagination } = window.collectorCatalogue;
+  key = JSON.stringify([key, pageSize]);
   if (key !== resultsKey) {
     resultsKey = key;
     resultsPage = 0;
@@ -1120,7 +1121,6 @@ function pageResults(visible, key) {
   resultsPage = Math.max(0, Math.min(resultsPage, pages - 1));
   const start = resultsPage * pageSize;
   const pageIndicator = integration ? document.getElementById('cataloguePageIndicator') : $('#cataloguePageIndicator');
-  const { renderPagination } = window.collectorCatalogue;
   renderPagination(pager, resultsPage, pages, changeResultsPage);
   renderPagination(pageIndicator, resultsPage, pages, step => changeResultsPage(step, false));
   return visible.slice(start, start + pageSize);
@@ -2302,5 +2302,8 @@ if (integration) integration.connect({
     for (const { selected } of storageMode?.tagFilters ?? []) selected.clear();
   }
 });
-else window.collectorCatalogue.setupFilterPin($('#theme-sidebar'));
+else {
+  window.collectorCatalogue.setupFilterPin($('#theme-sidebar'));
+  window.collectorCatalogue.setupPageSize($('#cataloguePageIndicator'), render);
+}
 switchSection();

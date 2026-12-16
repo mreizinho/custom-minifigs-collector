@@ -424,10 +424,10 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 .wishlist-pagination > :is(button[data-page-control], span) {
   display: grid;
   place-items: center;
-  min-inline-size: 32px;
-  min-block-size: 32px;
-  padding: 2px 6px;
-  border-radius: 4px;
+  min-inline-size: 40px;
+  min-block-size: 40px;
+  padding: 2px 8px;
+  border-radius: 0;
   font: inherit;
 }
 
@@ -437,12 +437,42 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   color: var(--paper);
 }
 
+.results-controls:has(> .catalogue-page-size) {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.catalogue-page-size,
+.catalogue-page-size label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.catalogue-page-size {
+  margin-inline-end: auto;
+  font-size: 14px;
+}
+
+.catalogue-page-size :is(select, input) {
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.catalogue-page-size input { width: 70px; }
+
 .wishlist-pagination.catalogue-page-indicator {
   align-self: center;
   margin-block: 0;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1200px) {
   :is(.results-head, .catalogue-layout > .toolbar):has(.catalogue-page-indicator) { position: relative; }
   .catalogue-page-indicator {
     position: absolute;
@@ -456,6 +486,10 @@ body:not(.wishlist-source):has(.brickset-pagination[hidden]) #cataloguePageIndic
 }
 
 @media (max-width: 600px) {
+  .results-controls > .catalogue-page-size {
+    grid-column: 1 / -1;
+    order: -2;
+  }
   .results-controls > .catalogue-page-indicator {
     grid-column: 1 / -1;
     order: -1;

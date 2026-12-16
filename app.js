@@ -138,6 +138,7 @@ collectionPager.setAttribute('aria-label', 'Collection pages');
 $('#catalogue').after(collectionPager);
 let collectionPage = 0, collectionResultKey = '', visibleCollectionItems = [];
 const topCollectionPager = $('#cataloguePageIndicator');
+window.collectorCatalogue.setupPageSize(topCollectionPager, () => render());
 function changeCollectionPage(step, scroll) {
     collectionPage += step;
     render();
@@ -145,7 +146,7 @@ function changeCollectionPage(step, scroll) {
 }
 function paginateCollection(items) {
   const pageSize = window.collectorCatalogue.pageSize;
-  const key = JSON.stringify([activeCollection, items.map(item => item.id)]);
+  const key = JSON.stringify([activeCollection, pageSize, items.map(item => item.id)]);
   if (key !== collectionResultKey) {
     collectionResultKey = key;
     collectionPage = 0;

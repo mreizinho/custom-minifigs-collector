@@ -186,5 +186,54 @@
     }
   }
 
-  window.collectorCatalogue = { pageSize: 40, createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, renderPagination };
+  const pageSizeKey = 'catalogue-items-per-page';
+  const validPageSize = value => Number.isSafeInteger(value) && value > 0;
+  let pageSize = 40;
+  try {
+    const saved = Number(localStorage.getItem(pageSizeKey));
+    if (validPageSize(saved)) pageSize = saved;
+  } catch { /* The preference still works for this visit. */ }
+
+  function setupPageSize(pager, render) {
+    const doc = pager.ownerDocument;
+    const control = doc.createElement('div');
+    control.className = 'catalogue-page-size';
+    control.innerHTML = '<label>Items per page <select><option>20</option><option>40</option><option>100</option><option value="custom">Custom</option></select></label><input type="number" min="1" step="1" aria-label="Custom items per page" hidden>';
+    pager.before(control);
+    const select = control.querySelector('select');
+    const input = control.querySelector('input');
+    const update = () => {
+      select.value = ['20', '40', '100'].includes(String(pageSize)) ? String(pageSize) : 'custom';
+      input.hidden = select.value !== 'custom';
+      input.value = pageSize;
+    };
+    const save = value => {
+      if (!validPageSize(value)) return;
+      pageSize = value;
+      try { localStorage.setItem(pageSizeKey, String(value)); } catch { /* Keep the in-memory preference. */ }
+      update();
+      render();
+    };
+    select.onchange = () => {
+      if (select.value !== 'custom') { save(Number(select.value)); return; }
+      input.hidden = false;
+      input.focus();
+      input.select();
+    };
+    const saveCustom = () => {
+      if (validPageSize(input.valueAsNumber)) save(input.valueAsNumber);
+      else input.reportValidity();
+    };
+    input.required = true;
+    input.onchange = saveCustom;
+    input.onkeydown = event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      saveCustom();
+    };
+    update();
+  }
+
+  window.collectorCatalogue = { get pageSize() { return pageSize; }, setupPageSize,
+    createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, renderPagination };
 })();
