@@ -524,7 +524,7 @@ function catalogueLink(item, className, useBrickLink = item.type === 'minifigs')
   link.setAttribute('aria-label', 'Open ' + item.name + ' on ' + site);
   link.title = 'Open on ' + site;
   const overlay = link.classList.contains('bricklink-catalogue-link');
-  const symbol = icon(overlay ? 'exit_to_app' : 'open_in_new');
+  const symbol = icon(overlay || (useBrickLink && className === 'detail-link') ? 'exit_to_app' : 'open_in_new');
   if (overlay && integration) symbol.classList.add('collection-preorder-jump-icon');
   link.append(symbol);
   return link;
