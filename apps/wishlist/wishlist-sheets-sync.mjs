@@ -1,4 +1,4 @@
-import { sheets, headers, setsHeaders, currentWishlist, pendingChanges, itemKey, sheetRow, rowData } from './wishlist-sheets-data.mjs';
+import { sheets, headers, setsHeaders, storageSheets, currentWishlist, pendingChanges, itemKey, sheetRow, rowData } from './wishlist-sheets-data.mjs';
 
 const syncKey = 'cmcollector-wishlist';
 const metadataStartId = 1924500000;
@@ -129,7 +129,32 @@ export async function synchronizeWishlist(request, { pending, legacy, readOnly =
       else items.delete(key);
       changesByType[change.type].set(key, item);
     }
-    const requests = [];
+    const storageMoves = [];
+    for (const [index, type] of ['minifigs', 'sets'].entries()) {
+      const owned = item => type === 'sets' ? item?.status === 'acquired' : item?.collectionState === 'owned';
+      const moves = [...changesByType[type]].filter(([key, item]) => owned(item) && !owned(current.items.get(key))
+        && changes.some(change => change.type === type && itemKey(type, change.id) === key && pending.includes(change)));
+      if (!moves.length) continue;
+      const title = storageSheets[index];
+      const tab = tabs.get(title);
+      if (!tab) throw Error(`The ${title} tab is missing. Ownership changes could not sync.`);
+      const query = new URLSearchParams({ ranges: `'${title}'!1:1` });
+      const data = await request('/values:batchGet?' + query);
+      const layout = data.valueRanges?.[0]?.values?.[0];
+      if (!layout?.includes('ID') || !layout.includes('Name')) throw Error(`The ${title} tab needs ID and Name headers.`);
+      const storageRows = moves.map(([key, item]) => {
+        const source = rows[type]?.[current.rowIndices.get(key)] || [];
+        const values = new Map((rows[type]?.[0] || []).map((label, column) => [label, source[column]]));
+        sheetRow(item).forEach((value, column) => values.set(headers[column], value));
+        values.set('Status', 'owned');
+        values.set('Price RRP', item.price);
+        items.delete(key);
+        changesByType[type].set(key, null);
+        return rowData(layout.map(label => values.get(label)));
+      });
+      storageMoves.push({ appendCells: { sheetId: tab.sheetId, rows: storageRows, fields: 'userEnteredValue' } });
+    }
+    const requests = [...storageMoves];
     const sheetIds = new Set([...tabs.values()].map(tab => tab.sheetId));
     for (const [type, title] of Object.entries(sheets)) {
       const tab = tabs.get(title);
