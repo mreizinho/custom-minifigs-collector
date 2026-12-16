@@ -4,13 +4,17 @@
   const CACHE_KEY = `collector-brickset-cache-v1-${OWNER}`;
   const PRICE_KEY = `collector-brickset-prices-v1-${OWNER}`;
   const DEFAULT_TAGS_KEY = `collector-brickset-default-tags-v1-${OWNER}`;
-  let defaultTags = new Set(), applyDefaultOnEntry = true;
+  const isOpeningTag = tag => typeof tag === 'string' && tag && tag.toLowerCase() !== 'vitrine';
+  function openingTags(tags) {
+    const allowed = tags.filter(isOpeningTag);
+    return new Set(tags.length && !allowed.length ? ['Star Wars'] : allowed);
+  }
+  let defaultTags = new Set(['Star Wars']), applyDefaultOnEntry = true;
   try {
     const saved = localStorage.getItem(DEFAULT_TAGS_KEY);
-    const tags = saved === null
-      ? [localStorage.getItem(`collector-brickset-default-tag-v1-${OWNER}`)]
-      : JSON.parse(saved);
-    if (Array.isArray(tags)) defaultTags = new Set(tags.filter(tag => typeof tag === 'string' && tag));
+    const legacy = localStorage.getItem(`collector-brickset-default-tag-v1-${OWNER}`);
+    const tags = saved === null ? (legacy ? [legacy] : ['Star Wars']) : JSON.parse(saved);
+    if (Array.isArray(tags)) defaultTags = openingTags(tags);
   } catch {}
   let prices = {};
   try { prices = JSON.parse(localStorage.getItem(PRICE_KEY) || '{}') || {}; } catch {}
@@ -89,7 +93,7 @@
   function syncPinnedTag() {
     defaultTagIcon.textContent = defaultTags.size ? 'sell' : 'loyalty';
     for (const input of tagFilters()) {
-      const pinned = defaultTags.has(input.value);
+      const pinned = input.checked && defaultTags.has(input.value);
       const chip = input.closest('label');
       chip.classList.toggle('brickset-tag-pinned', pinned);
       if (pinned) chip.setAttribute('title', 'Default Brickset tag');
@@ -98,7 +102,7 @@
   }
 
   window.addEventListener('collector-brickset-default-tags-synced', event => {
-    const next = new Set(event.detail);
+    const next = openingTags(event.detail);
     if (next.size === defaultTags.size && [...next].every(tag => defaultTags.has(tag))) return;
     const inputs = Array.from(tagFilters());
     const followDefault = inputs.every(input => input.checked === defaultTags.has(input.value));
@@ -116,7 +120,7 @@
     defaultTagButton.disabled = !tagFilters().length;
     if (applyDefaultOnEntry) {
       applyDefaultOnEntry = false;
-      if (defaultTags.size) for (const input of tagFilters()) input.checked = defaultTags.has(input.value);
+      for (const input of tagFilters()) input.checked = defaultTags.has(input.value);
     }
     syncPinnedTag();
   };
@@ -125,6 +129,7 @@
     if (!isBricksetCollection()) return;
     tagChoices.replaceChildren();
     for (const {value: tag} of tagFilters()) {
+      if (!isOpeningTag(tag)) continue;
       const label = document.createElement('label');
       const input = document.createElement('input');
       input.type = 'checkbox'; input.name = 'bricksetDefaultTag'; input.value = tag;
@@ -346,6 +351,7 @@
     let matches = [], visible = [];
     visiblePrices.clear();
     if (active) {
+      syncPinnedTag();
       matches = filtered();
       const key = matches.map(figure => figure.id).join('\n');
       if (key !== resultKey) { resultKey = key; page = 0; }
