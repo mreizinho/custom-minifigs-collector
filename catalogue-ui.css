@@ -453,3 +453,6 @@ body:not(.wishlist-source):has(.brickset-pagination[hidden]) #cataloguePageIndic
 @media (max-width: 600px) {
   .wishlist-pagination.catalogue-page-indicator:not([hidden]) { display: none; }
 }
+.card :is(.wish, [data-state="wishlist"])[aria-pressed="false"] > .material-symbols-rounded {
+  translate: 1px 0;
+}

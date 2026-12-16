@@ -18,7 +18,7 @@ main { padding-top: 28px; }
 .header-actions > #wishlistStorage > .material-symbols-rounded { font-size: 20px; transform: none; }
 .header-actions > #wishlistExit > .material-symbols-rounded { font-size: 23.1px; }
 @media (min-width: 601px) {
-  body:not(.wishlist-source) .header-actions > #wishlistLink > .material-symbols-rounded { translate: 1px 1px; }
+  body:not(.wishlist-source) .header-actions > #wishlistLink > .material-symbols-rounded { translate: -1px 1px; }
 }
 
 @media (max-width: 1050px) {
