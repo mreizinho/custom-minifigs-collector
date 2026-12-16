@@ -417,11 +417,24 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   :is(#catalogue, #items) .card[data-item-type] > :is(.batch-selection-toggle, .bricklink-catalogue-link) { display: none; }
   .card[data-item-type] .image-button { -webkit-touch-callout: none; user-select: none; }
 }
-.catalogue-page-indicator {
-  align-self: center;
+.wishlist-pagination:not([hidden]),
+body:not(.wishlist-source) .brickset-pagination-bottom:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  inline-size: min(100%, 22rem);
+  margin-inline: auto;
+  gap: 12px;
+}
+
+.wishlist-pagination > span,
+.brickset-pagination-bottom > span {
+  text-align: center;
   white-space: nowrap;
-  margin: 0 auto;
-  gap: 8px;
+}
+
+.wishlist-pagination.catalogue-page-indicator {
+  align-self: center;
+  margin-block: 0;
 }
 
 @media (min-width: 900px) {
@@ -438,5 +451,5 @@ body:not(.wishlist-source):has(.brickset-pagination[hidden]) #cataloguePageIndic
 }
 
 @media (max-width: 600px) {
-  .wishlist-pagination.catalogue-page-indicator { display: none; }
+  .wishlist-pagination.catalogue-page-indicator:not([hidden]) { display: none; }
 }
