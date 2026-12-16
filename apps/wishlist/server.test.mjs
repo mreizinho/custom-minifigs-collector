@@ -84,7 +84,7 @@ test('Wishlist catalogue filters can show one type or both and recognize priorit
   assert.equal(context.isPriority({ type: 'sets', status: 'wanted' }), false);
 });
 
-test('Wishlist sorts priority minifigs and Storage substitutes the Brickset collection', async () => {
+test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups', async () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const render = source.slice(source.indexOf('function selectedTypes()'), source.indexOf('function renderThemes('));
   const minifigsFilter = { value: 'minifigs', checked: false };
@@ -110,7 +110,11 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
     pageSize: 48, resultsPage: 0, resultsKey: '', pager: {},
     previousPage: {}, nextPage: {}, pageStatus: {},
     storageMode: undefined,
-    window: { collectorBricksetStorageFigures: async () => [{ code: 'sw001', name: 'Luke' }] },
+    accountApi: { syncAccount: async () => ({ items: [
+      { type: 'sets', id: '10300', name: 'Time Machine' },
+      { type: 'minifigs', id: 'sw001', name: 'Luke' }
+    ] }) },
+    accountUser: {}, clearWishlistSelection() {},
     integration: false, editingEnabled: true, selectedThemes: new Set(), renderThemes() {},
     sortField: 'name', sortDirection: 'desc', card: item => item.name
   });
@@ -128,11 +132,12 @@ test('Wishlist sorts priority minifigs and Storage substitutes the Brickset coll
   storage.setStorage(true);
   assert.equal(setsFilter.checked, true);
   assert.equal(minifigsFilter.checked, false);
-  assert.deepEqual(names, ['X-wing']);
-  minifigsFilter.checked = true;
-  setsFilter.checked = false;
+  assert.deepEqual(names, []);
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(names, ['Luke']);
+  assert.deepEqual(names, ['Time Machine']);
+  minifigsFilter.checked = true;
+  context.render();
+  assert.deepEqual(names, ['Luke', 'Time Machine']);
   storage.setStorage(false);
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
   assert.equal(context.pager.hidden, true);

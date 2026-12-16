@@ -19,6 +19,32 @@ export function itemKey(type, id) {
   return type + ':' + (type === 'sets' ? id.replace(/-1$/, '') : id);
 }
 
+export const storageSheets = ['Storage Minifigs', 'Storage Sets'];
+
+export function readStorageItems(tabs) {
+  return tabs.flatMap((rows, index) => {
+    const [header = [], ...entries] = rows;
+    const columns = new Map(header.map((label, column) => [label, column]));
+    const type = index === 0 ? 'minifigs' : 'sets';
+    const string = value => String(value ?? '').trim();
+    const number = value => value !== '' && value != null && Number.isFinite(Number(value)) ? Number(value) : null;
+    return entries.flatMap(row => {
+      const field = label => row[columns.get(label)];
+      const id = string(field('ID'));
+      if (!id) return [];
+      return [{
+        type, id, name: string(field('Name')) || id, group: string(field('Theme')),
+        notes: string(field('Notes')), image: string(field('Image')), location: string(field('Location')),
+        price: number(field(type === 'sets' ? 'Price RRP' : 'Price (€)')),
+        averageBrickLinkPrice: number(field('Price AVG BL')), minimumPriceEur: number(field('Price MIN EUR')),
+        quantity: number(field('Quantity')) ?? 1, priority: field('Priority') === true,
+        ...(type === 'sets' ? { status: string(field('Status')) } : { collectionState: 'owned' }),
+        fromStorage: true
+      }];
+    });
+  });
+}
+
 export function validChange(change) {
   if (!change || !Object.hasOwn(patterns, change.type) || typeof change.id !== 'string'
     || !patterns[change.type].test(change.id) || typeof change.operation !== 'string'

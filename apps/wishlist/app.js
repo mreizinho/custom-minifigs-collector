@@ -477,7 +477,7 @@ function accountChanged(user) {
 }
 function setEditingEnabled(enabled) {
   editingEnabled = enabled;
-  if (!integration || window.collectorCatalogue.source) $('#add').disabled = !enabled;
+  if (!integration || window.collectorCatalogue.source) $('#add').disabled = !enabled || Boolean(storageMode);
   updateWishlistSelectionCount();
 }
 
@@ -605,8 +605,16 @@ function openDetail(item, minifigs = []) {
   const fields = isSet ? [
     ['Status', statuses[item.status] || ''],
     ['Theme', item.group],
-    ['Unit price', item.price === null ? '' : formatPrice(item.price)],
+    [item.fromStorage ? 'Price RRP' : 'Unit price', item.price === null ? '' : formatPrice(item.price)],
+    ['Price AVG BL', item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice)],
+    ['Price MIN EUR', item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur)],
+    ['Location', item.location || ''],
     ['Quantity', item.quantity]
+  ] : item.fromStorage ? [
+    ['Theme', item.group],
+    ['Unit price', item.price === null ? '' : formatPrice(item.price)],
+    ['Quantity', item.quantity],
+    ['Location', item.location || '']
   ] : [['Theme', item.group]];
   $('#detail-fields').replaceChildren(...fields.filter(([, value]) => value !== '').map(([label, value]) => {
     const row = node('div');
@@ -634,7 +642,7 @@ function openDetail(item, minifigs = []) {
     if (isSet) edit();
     else transitionWishlistEdit(detail, '.detail-copy', editor, 'form', edit);
   };
-  $('#edit-detail').hidden = !editingEnabled || item.fromBrickset;
+  $('#edit-detail').hidden = !editingEnabled || item.fromStorage;
   if (!detail.open) detail.showModal();
   detail.querySelector('.detail-copy').scrollTop = 0;
 }
@@ -1030,15 +1038,17 @@ function card(item, minifigs) {
   });
   result.dataset.itemType = item.type;
   const key = identity(item);
-  const toggleSelection = () => {
-    if (selectedWishlistCards.has(key)) selectedWishlistCards.delete(key);
-    else selectedWishlistCards.add(key);
+  if (!item.fromStorage) {
+    const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, toggleSelection);
+    window.collectorCatalogue.installMobileCardLongPress(result, toggleSelection);
     updateSelection(selectedWishlistCards.has(key));
-    updateWishlistSelectionCount();
-  };
-  const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, toggleSelection);
-  window.collectorCatalogue.installMobileCardLongPress(result, toggleSelection);
-  updateSelection(selectedWishlistCards.has(key));
+    function toggleSelection() {
+      if (selectedWishlistCards.has(key)) selectedWishlistCards.delete(key);
+      else selectedWishlistCards.add(key);
+      updateSelection(selectedWishlistCards.has(key));
+      updateWishlistSelectionCount();
+    }
+  }
   title.title = item.name;
   if (!integration) description.className = 'card-meta';
   description.title = description.textContent;
@@ -1058,7 +1068,7 @@ function card(item, minifigs) {
   actions.classList.add('card-actions');
   if (isMinifig) {
     result.dataset.minifigId = item.id;
-    if ((editingEnabled || wishlistRole === 'owner') && !item.fromBrickset) {
+    if ((editingEnabled || wishlistRole === 'owner') && !item.fromStorage) {
       actions.append(cardStatusAction(item, 'owned', 'check', 'Owned'), cardStatusAction(item, 'wishlist', 'favorite', 'Wishlist'));
     }
     result.append(link);
@@ -1070,7 +1080,7 @@ function card(item, minifigs) {
     edit.append(icon('edit'));
     edit.setAttribute('aria-label', 'Edit ' + item.name);
     edit.addEventListener('click', () => openEditor(item));
-    if (editingEnabled) {
+    if (editingEnabled && !item.fromStorage) {
       const owned = cardStatusAction(item, 'owned', 'check', item.status === 'acquired' ? 'Owned' : 'Mark as owned');
       owned.classList.add('set-grid-action');
       actions.append(owned, edit);
@@ -1116,18 +1126,18 @@ function pageResults(visible, key) {
 function render() {
   if (integration && !window.collectorCatalogue.source) return;
   const types = selectedTypes();
-  const catalogue = storageMode ? [...items.filter(item => item.type === 'sets'), ...storageMode.figures] : items;
+  const catalogue = storageMode?.items ?? items;
   const all = catalogue.filter(item => types.includes(item.type));
   const addLabel = storageMode ? 'Add set' : types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
   $('#add').setAttribute('aria-label', addLabel);
   $('#add').title = addLabel;
-  $('#add').disabled = !editingEnabled;
+  $('#add').disabled = !editingEnabled || Boolean(storageMode);
   renderThemes(all);
   const query = $('#search').value.trim().toLowerCase();
   const priorityOnly = $('#priority-filter').checked;
   const visible = all.filter(item => (!selectedThemes.size || wishlistTagValues(item).some(tag => selectedThemes.has(themeKey(tag))))
     && (!priorityOnly || isPriority(item))
-    && [item.id, item.name, item.group, item.notes, ...(item.tags || [])].some(value => (value || '').toLowerCase().includes(query)));
+    && [item.id, item.name, item.group, item.notes, item.location, ...(item.tags || [])].some(value => (value || '').toLowerCase().includes(query)));
   const sorters = {
     id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
     name: (a, b) => a.name.localeCompare(b.name),
@@ -1147,15 +1157,15 @@ function render() {
   });
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
-  if (storageMode?.status && types.includes('minifigs')) $('#summary').textContent += ' · ' + storageMode.status;
+  if (storageMode?.status) $('#summary').textContent += ' · ' + storageMode.status;
   const minifigs = visible.filter(item => item.type === 'minifigs');
   const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, [...selectedThemes].sort(), sortField, sortDirection]);
   $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, minifigs)));
   $('#empty').hidden = visible.length !== 0;
-  const emptyTitle = all.length ? 'No items match these filters.' : 'Wishlist is empty';
+  const emptyTitle = all.length ? 'No items match these filters.' : storageMode ? 'No Storage items to display' : 'Wishlist is empty';
   if (integration) {
     $('#empty h2').textContent = emptyTitle;
-    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : editingEnabled ? 'Add an item to your wishlist.' : '';
+    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : editingEnabled && !storageMode ? 'Add an item to your wishlist.' : '';
     $('#resetEmpty').hidden = !all.length;
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
@@ -1189,10 +1199,9 @@ function renderThemes(itemsInSection) {
       input.dataset.key = key;
       label.append(input, title);
       label.addEventListener('click', event => {
-        if (!event.ctrlKey && !event.metaKey) return;
+        if (storageMode || (!event.ctrlKey && !event.metaKey)) return;
         event.preventDefault();
-        const catalogue = storageMode ? storageMode.figures : items;
-        for (const item of catalogue) {
+        for (const item of items) {
           if (item.type === 'minifigs' && wishlistTagValues(item).some(tag => themeKey(tag) === key)) {
             selectedWishlistCards.add(identity(item));
           }
@@ -1955,7 +1964,7 @@ $('#remove').addEventListener('click', () => {
   }
 });
 
-function showAddOptions(type = storageMode ? 'sets' : '') {
+function showAddOptions(type = '') {
   lookupRequest?.abort();
   priceRequest?.abort();
   catalogueRequest++;
@@ -1967,7 +1976,7 @@ function showAddOptions(type = storageMode ? 'sets' : '') {
   $('#bricklink-import').hidden = true;
   closeThemeOptions();
   addOptions.hidden = false;
-  backToAdd.hidden = !type || Boolean(storageMode);
+  backToAdd.hidden = !type;
   $('#editor-title').textContent = type === 'sets' ? 'Search sets' : 'Add to Wishlist';
   $('#add-set-manually').hidden = type !== 'sets';
   $('#add-options-actions').hidden = Boolean(type);
@@ -1980,7 +1989,7 @@ function showAddOptions(type = storageMode ? 'sets' : '') {
 }
 
 function addItem() {
-  if (!editingEnabled) return;
+  if (!editingEnabled || storageMode) return;
   form.reset();
   showAddOptions();
 }
@@ -2167,31 +2176,28 @@ if (integration) integration.connect({
   clearSelection: clearWishlistSelection,
   setStorage(active) {
     if (active === Boolean(storageMode)) return;
+    clearWishlistSelection();
     const inputs = [...typeFilters, $('#priority-filter')];
     if (active) {
       const session = {
         filters: inputs.map(input => input.checked),
         themes: [...selectedThemes],
         query: $('#search').value,
-        figures: [],
-        status: 'Loading Brickset minifigs…'
+        items: [],
+        status: 'Loading Storage…'
       };
       storageMode = session;
       inputs.forEach(input => { input.checked = input.value === 'sets'; });
       selectedThemes.clear();
       $('#search').value = '';
-      window.collectorBricksetStorageFigures().then(rows => {
+      accountApi.syncAccount(accountUser, { storage: true, pending: [], legacy: [] }).then(({ items }) => {
         if (storageMode !== session) return;
-        session.figures = rows.map(row => ({
-          type: 'minifigs', id: row.code, name: row.name, group: row.theme || '',
-          image: row.photoUrl, quantity: row.ownedTotal, notes: row.notes || '',
-          price: null, collectionState: 'owned', fromBrickset: true
-        }));
+        session.items = items;
         session.status = '';
         render();
       }).catch(() => {
         if (storageMode !== session) return;
-        session.status = 'Brickset minifigs couldn’t load';
+        session.status = 'Storage couldn’t load';
         render();
       });
     } else {

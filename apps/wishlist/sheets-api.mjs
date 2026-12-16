@@ -1,6 +1,6 @@
 import { refreshGoogleAccess, refreshWishlistOwnerAccess } from '../../worker/google-access.js';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
-import { validChange } from './wishlist-sheets-data.mjs';
+import { validChange, readStorageItems, storageSheets } from './wishlist-sheets-data.mjs';
 
 const guest = '1rDpFScTbHWIG3TEUatUNFVX7E68CoOmcgoDRQmrlwZE';
 const sharedWorkbookKey = env => 'wishlist:workbook:' + env.WISHLIST_OWNER_UID;
@@ -90,6 +90,9 @@ export async function wishlistResponse(request, env, user, origin, json, project
     const text = await request.text();
     if (text.length > 3_000_000) return reply({ error: 'The wishlist changes are too large to sync.' }, 413);
     const message = JSON.parse(text);
+    if (message.storage === true && user.localId !== env.WISHLIST_OWNER_UID) {
+      return reply({ error: 'Storage is available to the workbook owner.' }, 403);
+    }
     if (!Array.isArray(message.pending) || !Array.isArray(message.legacy)
       || message.pending.length + message.legacy.length > 2000
       || !message.pending.every(validChange) || !message.legacy.every(validChange)) {
@@ -114,7 +117,14 @@ export async function wishlistResponse(request, env, user, origin, json, project
     const drive = googleRequest('https://www.googleapis.com/drive/v3', connection.accessToken);
     const file = await drive('/files/' + id + '?fields=ownedByMe,trashed');
     if (!file.ownedByMe || file.trashed) return reply({ error: 'Only the spreadsheet owner can edit this wishlist.' }, 403);
-    const items = await synchronizeWishlist(googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, connection.accessToken), message);
+    const sheetsRequest = googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, connection.accessToken);
+    if (message.storage === true) {
+      const query = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
+      for (const title of storageSheets) query.append('ranges', "'" + title + "'");
+      const data = await sheetsRequest('/values:batchGet?' + query);
+      return reply({ items: readStorageItems(data.valueRanges.map(tab => tab.values || [])) }, 200);
+    }
+    const items = await synchronizeWishlist(sheetsRequest, message);
     if (user.localId === env.WISHLIST_OWNER_UID && await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env)) !== id) {
       await env.GOOGLE_CONNECTIONS.put(sharedWorkbookKey(env), id);
     }

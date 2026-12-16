@@ -266,13 +266,6 @@
     return data;
   }
 
-  window.collectorBricksetStorageFigures = async () => {
-    if (!canReadBricksetCollection()) throw Error('Brickset is unavailable for this account.');
-    const data = snapshot || readCache() || await fetchBricksetSnapshot(false);
-    if (!canReadBricksetCollection()) throw Error('Brickset is unavailable for this account.');
-    return data.figures;
-  };
-
   async function loadBricksetCollection(force = false) {
     if (!isBricksetCollection()) return;
     const revision = ++requestRevision;

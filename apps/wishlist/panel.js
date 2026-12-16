@@ -41,7 +41,7 @@ let storageActive = false;
 function updateAccess() {
   const { role, message, signIn, settings } = wishlistAccess;
   const exited = isWishlist() && history.state?.wishlistFarewell === true;
-  storage.disabled = role !== 'owner' || !canReadBricksetCollection();
+  storage.disabled = role !== 'owner';
   if (storage.disabled) setStorage(false);
   farewellSignOut.hidden = !exited || role !== 'viewer';
   document.documentElement.classList.toggle('wishlist-farewell', exited);
@@ -197,7 +197,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=108');
+  mounted = import('/wishlist/app.js?v=109');
   return mounted;
 }
 
