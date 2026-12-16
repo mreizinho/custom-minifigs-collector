@@ -115,6 +115,20 @@ body, :host {
   font-size: 20px;
   line-height: 1;
 }
+:root {
+  --settings-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill='%2320211e' d='M1 3.5h14L8 10.5z'/%3E%3C/svg%3E");
+}
+:is(.dark, :root[data-theme="dark"]) {
+  --settings-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath fill='%23f4f2ea' d='M1 3.5h14L8 10.5z'/%3E%3C/svg%3E");
+}
+:is(.sort-control, .catalogue-page-size-select) .select-arrow.material-symbols-rounded {
+  width: 14px;
+  height: 12px;
+  font-size: 0;
+  background: var(--settings-select-arrow) center / contain no-repeat;
+}
+.sort-control .select-arrow.material-symbols-rounded,
+#sort-toggle .select-arrow.material-symbols-rounded { inset-inline-end: 11px; }
 @media (hover: hover) {
   .sort-menu-toggle :is(.sort-icon, .select-arrow):hover,
   .recent-filter-control select:hover + .select-arrow { color: var(--accent); }
@@ -460,7 +474,7 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   display: inline-flex;
   align-items: center;
   color: var(--ink);
-  --sort-chevron-inset: 13px;
+  --sort-chevron-inset: 12px;
 }
 
 .catalogue-page-size-select > .select-arrow {
@@ -469,12 +483,12 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 
 .catalogue-page-size .catalogue-page-size-select > select {
   height: 40px;
-  width: calc(3ch + 41px);
+  width: calc(3ch + 50px);
   appearance: none;
   border: 1px solid var(--line);
   border-radius: 0;
-  padding: 0 33px 0 6px;
-  padding-right: 33px !important;
+  padding: 0 36px 0 12px;
+  padding-right: 36px !important;
   background: var(--paper);
   background-image: none !important;
   color: var(--ink);
