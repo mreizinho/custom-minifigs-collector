@@ -147,6 +147,7 @@ function setStorage(active) {
   storage.dataset.menuLabel = storage.title;
   storage.setAttribute('aria-pressed', String(active));
   title.textContent = active ? 'STORAGE' : 'WISHLIST';
+  accent.textContent = active ? 'LOCATIONS' : 'MANAGER';
   wishlistSource.setStorage(active);
 }
 
@@ -199,7 +200,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=116');
+  mounted = import('/wishlist/app.js?v=117');
   return mounted;
 }
 
@@ -218,7 +219,7 @@ function renderRoute({ scroll = false } = {}) {
     }
   }
   title.textContent = open ? (storageActive ? 'STORAGE' : 'WISHLIST') : originalTitle;
-  accent.textContent = open ? 'MANAGER' : originalAccent;
+  accent.textContent = open ? (storageActive ? 'LOCATIONS' : 'MANAGER') : originalAccent;
   accent.dataset.accentLabel = accent.textContent;
   document.body.classList.toggle('wishlist-source', open);
   if (open !== wasOpen) {

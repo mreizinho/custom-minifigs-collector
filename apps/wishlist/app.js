@@ -2264,7 +2264,7 @@ if (integration) integration.connect({
         query: $('#search').value,
         tagFilters: [
           { field: 'status', title: 'Status', selected: new Set() },
-          { field: 'location', title: 'Location', selected: new Set() }
+          { field: 'location', title: 'Locations', selected: new Set() }
         ],
         items: [],
         status: 'Loading Storage…'
