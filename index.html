@@ -52,7 +52,7 @@
   <link rel="stylesheet" href="styles.css?v=20261215-01" />
   <link rel="stylesheet" href="header.css?v=20261215-02" />
   <link rel="stylesheet" href="catalogue-ui.css?v=21" />
-  <link rel="stylesheet" href="palette.css?v=20261215-11" />
+  <link rel="stylesheet" href="palette.css?v=20261216-01" />
   <link rel="stylesheet" href="/desktop-scrollbars.css?v=20261120-01">
   <script src="/desktop-modal-chrome.js?v=20261120-03" defer></script>
   <link rel="stylesheet" href="release-calendar.css?v=20260911-05" />
@@ -138,7 +138,7 @@
   </section>
   <section id="collectorWishlist" aria-label="Wishlist" hidden></section>
   <dialog id="detail"><button class="close" id="closeDetail" aria-label="Close"><span class="material-symbols-rounded">close</span></button><div id="detailContent"></div></dialog>
-  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle"><div class="confirm-copy"><h2 id="confirmTitle">Confirm change</h2><p id="confirmMessage"></p><div class="confirm-actions"><button type="button" id="cancelConfirm">Cancel</button><button type="button" id="acceptConfirm">Confirm</button></div></div></dialog>
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle"><div class="confirm-copy"><h2 id="confirmTitle">Confirm change</h2><p id="confirmMessage"></p><div class="confirm-actions"><button type="button" id="cancelConfirm">Cancel</button><button type="button" id="alternateConfirm" hidden></button><button type="button" id="acceptConfirm">Confirm</button></div></div></dialog>
   <dialog id="photoFolderDialog" class="photo-folder-dialog" aria-labelledby="photoFolderTitle"><button type="button" class="close" id="closePhotoFolder" aria-label="Close"><span class="material-symbols-rounded">close</span></button><form id="photoFolderForm"><h2 id="photoFolderTitle">Choose photo folder</h2><p>Select a registered folder or add a Google Drive folder URL for <strong id="photoFolderCollection"></strong>.</p><div id="photoFolderChoices" class="photo-folder-choices"></div><label for="photoFolderUrl">Folder URL or ID</label><input id="photoFolderUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/…"><p id="photoFolderStatus" class="settings-status" role="status" aria-live="polite"></p><div class="photo-folder-actions"><button type="button" id="cancelPhotoFolder">Cancel</button><button type="submit" id="savePhotoFolder"><span class="material-symbols-rounded" aria-hidden="true">folder</span>Save and use</button></div></form></dialog>
   <dialog id="newCollectionDialog" class="new-collection-dialog" aria-labelledby="newCollectionTitle"><button type="button" class="close" id="closeNewCollection" aria-label="Close"><span class="material-symbols-rounded">close</span></button><form id="newCollectionForm"><h2 id="newCollectionTitle">New collection</h2><p>Create a spreadsheet tab and its matching Google Drive photo folder.</p><label for="newCollectionName">Collection name</label><input id="newCollectionName" type="text" maxlength="100" required autocomplete="off"><p id="newCollectionStatus" class="settings-status" role="status" aria-live="polite"></p><div class="new-collection-actions"><button type="button" id="cancelNewCollection">Cancel</button><button type="submit" id="createNewCollection"><span class="material-symbols-rounded" aria-hidden="true">create_new_folder</span>Create collection</button></div></form></dialog>
   <dialog id="collectionOnboardingDialog" class="new-collection-dialog collection-onboarding-dialog" aria-labelledby="collectionOnboardingTitle"><form id="collectionOnboardingForm"><h2 id="collectionOnboardingTitle">Create your collection</h2><p>Choose a name for your first collection. Its spreadsheet and photo folder will be created automatically in Google Drive.</p><label for="collectionOnboardingName">First collection name</label><input id="collectionOnboardingName" type="text" maxlength="100" required autocomplete="off" placeholder="My Collection"><p id="collectionOnboardingStatus" class="settings-status" role="status" aria-live="polite"></p><div class="new-collection-actions"><button type="submit" id="createFirstCollection"><span class="material-symbols-rounded" aria-hidden="true">create_new_folder</span>Create collection</button></div></form></dialog>
@@ -167,7 +167,7 @@
     </form>
   </dialog>
   <script src="catalogue-ui.js?v=5"></script>
-  <script src="app.js?v=20261216-02"></script>
+  <script src="app.js?v=20261216-03"></script>
   <script src="brickset-photo-recovery.js?v=20261120-01"></script>
   <script type="module" src="/grid-photo-cutout.mjs?v=20261215-02"></script>
   <script src="brickset-collection.js?v=20261216-03"></script>
@@ -177,5 +177,5 @@
   <script type="module" src="firebase-sync.js?v=20261215-01"></script>
   <script type="module" src="release-calendar.js?v=20261215-02"></script>
   <script type="module" src="date-time-picker.js?v=20260910-12"></script>
-  <script type="module" src="wishlist/panel.js?v=140"></script>
+  <script type="module" src="wishlist/panel.js?v=141"></script>
 </body></html>

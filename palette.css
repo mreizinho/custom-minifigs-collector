@@ -629,7 +629,7 @@ body .actions .wish.selected .material-symbols-rounded { color:inherit; }
 .confirm-copy { padding: 24px; }
 .confirm-copy h2 { margin: 0 0 8px; font-size: 20px; }
 .confirm-copy p { margin: 0; color: var(--muted); line-height: 1.45; }
-.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .confirm-actions button { border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 9px 15px; }
 .confirm-actions #acceptConfirm { border-color: var(--ink); background: var(--ink); color: var(--paper); font-weight: 600; }
 

@@ -85,7 +85,31 @@ function isPreordered(f){return['pre-ordered','preordered','pre ordered'].includ
 function isHidden(f){return f.hidden===true}
 function isWished(f){if(isOwned(f)||isPreordered(f))return false;if(window.collectorFirebaseUser)return f.collection==='wishlist';return wished.has(f.id)||(!removedWished.has(f.id)&&f.collection==='wishlist')}
 function statusLabel(f){return f.condition ? f.condition.replace(/\b\w/g,c=>c.toUpperCase()) : 'Unknown'}
-function askConfirmation(message,action='Confirm'){const dialog=$('#confirmDialog');$('#confirmMessage').textContent=message;$('#acceptConfirm').textContent=action;dialog.showModal();return new Promise(resolve=>{let settled=false;const finish=value=>{if(settled)return;settled=true;dialog.close();resolve(value)};$('#cancelConfirm').onclick=()=>finish(false);$('#acceptConfirm').onclick=()=>finish(true);dialog.oncancel=event=>{event.preventDefault();finish(false)}})}
+function askConfirmation(message, action = 'Confirm', alternative = '') {
+  const dialog = $('#confirmDialog');
+  const accept = $('#acceptConfirm');
+  $('#confirmMessage').textContent = message;
+  accept.textContent = action;
+  const alternate = $('#alternateConfirm');
+  alternate.hidden = !alternative;
+  alternate.textContent = alternative;
+  dialog.showModal();
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      alternate.hidden = true;
+      dialog.close();
+      resolve(value);
+    };
+    $('#cancelConfirm').onclick = () => finish(false);
+    accept.onclick = () => finish(true);
+    alternate.onclick = () => finish('alternative');
+    dialog.oncancel = event => { event.preventDefault(); finish(false); };
+    dialog.onclose = () => finish(false);
+  });
+}
 const statusUpdatesInFlight=new Set();
 const setMembership=(set,id,present)=>present?set.add(id):set.delete(id);
 function collectionStateSnapshot(f){const rawStatusKey=Object.keys(f.raw).find(key=>['owned','collectionstatus','collection','availability'].includes(normalizedHeader(key)));return{selected:selected.has(f.id),wished:wished.has(f.id),removedOwned:removedOwned.has(f.id),removedWished:removedWished.has(f.id),collection:f.collection,rawStatusKey,rawStatusValue:rawStatusKey?f.raw[rawStatusKey]:undefined}}

@@ -976,6 +976,7 @@ function cardStatusAction(item, state, symbol, label) {
   button.addEventListener('click', async () => {
     if (!editingEnabled || pendingBricksetOwnership.has(item.id)) return;
     let current = item;
+    let bricksetUpdated = false;
     const addToBrickset = integration && wishlistRole === 'owner' && accountUser
       && !isSet && state === 'owned' && !active;
     if (addToBrickset) {
@@ -987,15 +988,19 @@ function cardStatusAction(item, state, symbol, label) {
         if (accountUser?.uid !== owner.uid || !editingEnabled || !window.collectorCatalogue.source) return;
         const name = `${item.name} (${item.id})`;
         const message = ownedTotal
-          ? `Brickset already shows ${ownedTotal} owned (${ownedLoose} loose) for ${name}. Add one more loose copy and mark it as owned in Wishlist?`
-          : `Mark ${name} as owned in Wishlist and add it to Brickset as an owned loose minifig?`;
+          ? `Move ${name} to Storage? Brickset already shows ${ownedTotal} owned (${ownedLoose} loose). You can also add another loose copy to Brickset.`
+          : `Move ${name} to Storage? You can also add one owned loose copy to Brickset.`;
         const confirmed = await askConfirmation(
           message,
-          ownedTotal ? 'Add another copy' : 'Mark owned'
+          ownedTotal ? 'Move and add another copy' : 'Move and add to Brickset',
+          'Move to Storage only'
         );
         if (!confirmed || accountUser?.uid !== owner.uid || !editingEnabled) return;
-        await accountApi.markMinifigOwnedInBrickset(owner, item.id, ownedLoose);
-        window.collectorInvalidateBricksetSnapshot?.();
+        if (confirmed === true) {
+          await accountApi.markMinifigOwnedInBrickset(owner, item.id, ownedLoose);
+          bricksetUpdated = true;
+          window.collectorInvalidateBricksetSnapshot?.();
+        }
         if (accountUser?.uid !== owner.uid || !editingEnabled) return;
         current = items.find(entry => entry.type === item.type && entry.id === item.id);
         if (!current) return;
@@ -1013,7 +1018,7 @@ function cardStatusAction(item, state, symbol, label) {
     try {
       persist(items.map(entry => entry === current ? updated : entry));
     } catch {
-      $('#notice').textContent = addToBrickset
+      $('#notice').textContent = bricksetUpdated
         ? 'Brickset confirmed ownership, but your browser could not save the Wishlist. Try again.'
         : 'Your browser could not save the wishlist.';
       return;
