@@ -640,8 +640,7 @@ function openDetail(item, minifigs = []) {
       detail.close();
       openEditor(item, item.type, { returnToDetail: saved => openDetail(saved, minifigs.map(entry => entry === item ? saved : entry)) });
     };
-    if (isSet) edit();
-    else transitionWishlistEdit(detail, '.detail-copy', editor, 'form', edit);
+    transitionWishlistEdit(detail, '.detail-copy', editor, 'form', edit);
   };
   $('#edit-detail').hidden = !editingEnabled || item.fromStorage;
   if (!detail.open) detail.showModal();
@@ -1320,33 +1319,33 @@ function showImportReview(visible, code = '') {
   setEditorNamePrefix(code);
 }
 
-let returnFromMinifigEdit;
-let initialMinifigEdit;
+let returnFromItemEdit;
+let initialItemEdit;
 const editFooterCancel = $('#edit-footer-cancel');
 const editorSubmit = form.querySelector('[type="submit"]');
 
-function minifigEditState() {
+function itemEditState() {
   return JSON.stringify([[...new FormData(form)], draftPriceInfo]);
 }
 
-function updateMinifigEditFooter() {
+function updateItemEditFooter() {
   if (!editor.classList.contains('minifig-edit-dialog')) return;
-  const dirty = minifigEditState() !== initialMinifigEdit;
+  const dirty = itemEditState() !== initialItemEdit;
   form.classList.toggle('is-dirty', dirty);
   editorSubmit.disabled = !dirty;
   editFooterCancel.textContent = dirty ? 'Cancel' : 'Close';
 }
 
-function finishMinifigEdit(item) {
+function finishItemEdit(item) {
   editorSubmit.disabled = true;
   transitionWishlistEdit(editor, 'form', detail, '.detail-copy', () => {
     editor.close();
-    returnFromMinifigEdit?.(item);
+    returnFromItemEdit?.(item);
   }, true);
 }
-editFooterCancel.addEventListener('click', () => finishMinifigEdit(editing));
-form.addEventListener('input', updateMinifigEditFooter);
-form.addEventListener('change', updateMinifigEditFooter);
+editFooterCancel.addEventListener('click', () => finishItemEdit(editing));
+form.addEventListener('input', updateItemEditFooter);
+form.addEventListener('change', updateItemEditFooter);
 
 function openEditor(item = null, type = item?.type || 'minifigs', { code = '', fromOptions = false, returnToDetail } = {}) {
   if (!editingEnabled) return;
@@ -1361,12 +1360,12 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
   const addingSet = isSet && !item;
-  const editingMinifig = Boolean(item) && !isSet;
-  editor.classList.toggle('minifig-edit-dialog', editingMinifig);
+  const editingItem = Boolean(item);
+  editor.classList.toggle('minifig-edit-dialog', editingItem);
   const editorPhoto = $('#editor-photo');
-  editorPhoto.hidden = !editingMinifig;
+  editorPhoto.hidden = !editingItem;
   editorPhoto.replaceChildren();
-  if (editingMinifig) editorPhoto.append(itemPhoto(item, true), node('span', 'detail-id', item.id));
+  if (editingItem) editorPhoto.append(itemPhoto(item, true), node('span', 'detail-id', item.id));
   editor.classList.toggle('add-set-dialog', addingSet);
   const setPreview = addingSet && Boolean(code);
   const showImport = !item && !isSet;
@@ -1390,7 +1389,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   field('price').readOnly = !isSet;
   field('price').placeholder = !isSet && !hasLocalCatalogue && item ? 'Import a price from the local wishlist' : '';
   $('#refresh-price').hidden = isSet || !hasLocalCatalogue;
-  $('#editor-title').textContent = editingMinifig ? 'Edit Info' : (item ? 'Edit ' : 'Add ') + (isSet ? 'set' : 'minifig');
+  $('#editor-title').textContent = editingItem ? 'Edit Info' : (item ? 'Edit ' : 'Add ') + (isSet ? 'set' : 'minifig');
   const idLabel = $('#id-label');
   idLabel.textContent = isSet ? 'LEGO set ID' : 'BrickLink ID';
   idLabel.hidden = setPreview;
@@ -1401,12 +1400,12 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   if (setPreview) setEditorNamePrefix(normalizedId());
   field('status').value = values.status ?? 'wanted';
   field('priority').checked = Boolean(item?.priority);
-  returnFromMinifigEdit = editingMinifig ? returnToDetail : undefined;
-  editFooterCancel.hidden = !editingMinifig;
+  returnFromItemEdit = editingItem ? returnToDetail : undefined;
+  editFooterCancel.hidden = !editingItem;
   editorSubmit.hidden = editorSubmit.disabled = false;
-  if (editingMinifig) {
-    initialMinifigEdit = minifigEditState();
-    updateMinifigEditFooter();
+  if (editingItem) {
+    initialItemEdit = itemEditState();
+    updateItemEditFooter();
   }
   if (!editor.open) editor.showModal();
   editor.scrollTop = 0;
@@ -1418,7 +1417,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
     if (!directMinifigLookup) openCatalogueTab('recent');
   }
   const initialControl = showImport && !directMinifigLookup ? importButton : backToAdd;
-  (editingMinifig ? $('#cancel') : item ? field('name') : initialControl).focus({ preventScroll: true });
+  (editingItem ? $('#cancel') : item ? field('name') : initialControl).focus({ preventScroll: true });
   if (directMinifigLookup) {
     lookup({ fromImport: true, direct: true });
   } else if (code && isSet) {
@@ -1877,7 +1876,7 @@ async function refreshPrice() {
     if (request.signal.aborted) return;
     draftPriceInfo = { condition: result.priceCondition, retrievedAt: result.retrievedAt };
     field('price').value = result.averagePrice?.toFixed(2) ?? '';
-    updateMinifigEditFooter();
+    updateItemEditFooter();
     if (showFeedback) {
       feedback.textContent = result.averagePrice === null
         ? 'No BrickLink sales price found.'
@@ -2014,9 +2013,9 @@ form.addEventListener('submit', event => {
   });
   try {
     persist(editing ? items.map(old => old === editing ? item : old) : [item, ...items]);
-    if (returnFromMinifigEdit) {
+    if (returnFromItemEdit) {
       editorSubmit.disabled = true;
-      finishMinifigEdit(item);
+      finishItemEdit(item);
     } else editor.close();
     render();
     $('#notice').textContent = item.name + ' saved.';

@@ -795,7 +795,7 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 #editor:not(.minifig-edit-dialog) .qty-label,
 .minifig-edit-dialog :is(.quantity-label, #id-label, #id-label + .lookup, #feedback:empty) { display: none; }
 .minifig-edit-dialog #editor-fields label { color: var(--muted); font: 600 12px/1.45 Outfit, Arial, sans-serif; }
-.minifig-edit-dialog #editor-fields :is(input:not([type="checkbox"]), textarea) {
+.minifig-edit-dialog #editor-fields :is(input:not([type="checkbox"]), select, textarea) {
   width: 100%; min-width: 0; min-height: 40px; margin-top: 5px;
   padding: 8px 11px; background: var(--bg); color: var(--ink); font: inherit;
 }
@@ -803,6 +803,7 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .minifig-edit-dialog #editor-fields input[type="number"]::-webkit-inner-spin-button { appearance: none; }
 .minifig-edit-dialog .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
 .minifig-edit-dialog #theme-field { grid-column: span 2; }
+.minifig-edit-dialog #status-field { grid-column: 1 / -1; order: 1; }
 .minifig-edit-dialog #notes-field textarea { height: 54px; }
 
 .bricklink-review-dialog {
