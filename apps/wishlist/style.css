@@ -497,13 +497,6 @@ dialog::backdrop { background: #1617129c; }
   margin-inline-end: calc(18px - var(--detail-copy-padding));
 }
 .detail-link { width: 100%; }
-@media (hover: hover) {
-  #detail :is(.detail-link, #close-detail, #edit-detail, #close-parts):hover:not(:disabled, [aria-disabled="true"]) {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
-  }
-}
 .dialog-close:focus-visible:not(#close-detail, #edit-detail, #cancel, #back-to-add, #close-parts) {
   border-color: var(--ink); background: var(--ink); color: var(--paper);
 }

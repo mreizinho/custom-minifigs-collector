@@ -168,9 +168,9 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=124';
+  stylesheet.href = '/wishlist/style.css?v=125';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=21';
+  shared.href = '/catalogue-ui.css?v=22';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {

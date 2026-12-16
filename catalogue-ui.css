@@ -84,6 +84,12 @@ body, :host {
     background: var(--control-secondary-hover);
     color: var(--ink);
   }
+  #detail:is(dialog) :is(#closeDetail, #close-detail, #close-parts, #edit-detail, .detail-edit-button, .detail-link,
+    .detail-actions button:not([aria-pressed="true"])):hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
 }
 :is(#closeDetail, #closeAddFigure, #detail .detail-edit-button, #close-detail, #edit-detail, #editor #cancel, #back-to-add, #close-parts,
     .detail-actions .detail-secondary-action, .detail-link, #editor #wishlist-add-options [data-browse-type]):focus-visible:not(:disabled, [aria-disabled="true"]) {
