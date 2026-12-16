@@ -580,9 +580,10 @@ detail.addEventListener('cancel', event => {
 
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
+  const wishlistSet = isSet && !item.fromStorage;
   detail.classList.remove('photo-zoomed', 'part-photo-zoomed');
   $('#close-detail').setAttribute('aria-label', 'Close details');
-  detail.classList.toggle('wishlist-minifig-detail', !isSet);
+  detail.classList.toggle('wishlist-minifig-detail', !isSet || wishlistSet);
   const title = $('#detail-title .detail-figure-title');
   title.textContent = item.name;
   title.title = item.name;
@@ -602,7 +603,7 @@ function openDetail(item, minifigs = []) {
     addDetailNavigation(item, minifigs);
     addDetailSwipe(zoom, photo, item, minifigs);
   }
-  const fields = isSet ? [
+  const fields = isSet && item.fromStorage ? [
     ['Status', statuses[item.status] || ''],
     ['Theme', item.group],
     [item.fromStorage ? 'Price RRP' : 'Unit price', item.price === null ? '' : formatPrice(item.price)],
@@ -623,15 +624,15 @@ function openDetail(item, minifigs = []) {
   }));
   const notes = $('#detail-notes');
   const actions = detail.querySelector('.detail-actions');
-  if (isSet) actions.before(notes);
+  if (isSet && item.fromStorage) actions.before(notes);
   else actions.after(notes);
   notes.hidden = !item.notes;
   notes.textContent = item.notes;
   const tags = $('#detail-wishlist-tags');
   tags.replaceChildren(...(item.tags || []).map(tag => node('li', '', tag)));
   tags.hidden = !item.tags?.length;
-  const link = catalogueLink(item, 'detail-link');
-  link.append(isSet ? 'Open on Brickset' : 'Open in BrickLink');
+  const link = catalogueLink(item, 'detail-link', !isSet || wishlistSet);
+  link.append(isSet && item.fromStorage ? 'Open on Brickset' : 'Open in BrickLink');
   $('#detail-catalogue').replaceChildren(link);
   prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
