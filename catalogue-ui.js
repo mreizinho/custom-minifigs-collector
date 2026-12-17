@@ -200,7 +200,8 @@
   const mobilePagination = window.matchMedia?.('(max-width: 600px)');
 
   function installMobilePageSwipe(surface, getPager) {
-    let start;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let start, pageAnimation;
     surface.classList.add('catalogue-page-swipe');
     surface.addEventListener('touchstart', event => {
       start = undefined;
@@ -224,7 +225,17 @@
       if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
       event.preventDefault();
       const direction = dx < 0 ? 'next' : 'previous';
-      gesture.pager.querySelector(`[data-page-control="${direction}"]:enabled`)?.click();
+      const button = gesture.pager.querySelector(`[data-page-control="${direction}"]:enabled`);
+      if (!button) return;
+      pageAnimation?.cancel();
+      button.click();
+      if (!reducedMotion?.matches) {
+        const offset = direction === 'next' ? 14 : -14;
+        pageAnimation = surface.animate?.([
+          { translate: `${offset}px 0`, opacity: 0.72 },
+          { translate: '0px 0', opacity: 1 }
+        ], { duration: 200, easing: 'ease-out' });
+      }
     }, { passive: false });
   }
 
