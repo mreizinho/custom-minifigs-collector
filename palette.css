@@ -30,7 +30,7 @@ body.dark-white-photos .detail-image,
 body.dark {
   --bg: #181917;
   --paper: #2e2f31;
-  --filter-checkbox-background: #3a3b37;
+  --filter-checkbox-background: var(--paper);
   --ink: #f4f5f0;
   --muted: #b8bab2;
   --line: #4c4e48;

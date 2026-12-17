@@ -15,7 +15,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --filter-checkbox-background: #3a3b37;
+  --filter-checkbox-background: var(--paper);
   --bg: #181917;
   --paper: #2e2f31;
   --ink: #f4f5f0;
