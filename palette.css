@@ -1327,7 +1327,8 @@ body:not(.dark) .detail-actions button:not(.detail-secondary-action, [aria-press
 }
 @media(max-width:600px){
   .add-figure.is-floating,
-  #detail .detail-edit-button {
+  #detail #detailContent .detail-edit-button,
+  #detail #detailContent .detail-edit-button:hover:not(:disabled, [aria-disabled="true"]) {
     position: fixed;
     top: auto;
     right: max(8px, env(safe-area-inset-right));
