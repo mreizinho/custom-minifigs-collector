@@ -903,7 +903,14 @@ window.addEventListener('collector-google-auth',event=>{if(!event.detail?.access
 rebuildCollectionChoices();
 let collectionRefreshPromise=null,lastCollectionRefresh=0;
 function refreshCollectionsFromSpreadsheet(){if(collectionRefreshPromise)return collectionRefreshPromise;if(!sheetsAccessToken)return Promise.resolve();collectionRefreshPromise=(async()=>{await discoverSpreadsheetCollections();lastCollectionRefresh=Date.now()})().catch(error=>{console.warn('Could not refresh spreadsheet collections.',error);collectionManagerStatus.textContent=`Could not refresh collections: ${error.message}`}).finally(()=>{collectionRefreshPromise=null});return collectionRefreshPromise}
-$('#collectionToggle').onclick=async event=>{event.stopPropagation();const opening=$('#collectionMenu').hidden;if(opening&&sheetsAccessToken)await refreshCollectionsFromSpreadsheet();$('#collectionMenu').hidden=!opening;$('#collectionToggle').setAttribute('aria-expanded',String(opening))};
+$('#collectionToggle').onclick = event => {
+  event.stopPropagation();
+  const menu = $('#collectionMenu');
+  const opening = menu.hidden;
+  menu.hidden = !opening;
+  event.currentTarget.setAttribute('aria-expanded', String(opening));
+  if (opening && sheetsAccessToken) void refreshCollectionsFromSpreadsheet();
+};
 async function deleteCollection(collection,{onCancel}={}){
   if(COLLECTIONS.length<=1){collectionManagerStatus.textContent='The final collection cannot be deleted.';return}
   const confirmed=await askConfirmation(`Delete “${collection}”, its spreadsheet tab, and its photo folder if it is not shared with another collection? This is permanent and cannot be recovered.`,'Delete collection');
