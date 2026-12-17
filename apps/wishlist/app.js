@@ -614,7 +614,7 @@ function openDetail(item, minifigs = []) {
   const averagePrice = item.averageBrickLinkPrice;
   const setFields = storageSet ? [
     item.price == null && averagePrice != null
-      ? ['BL AVG Price', formatPrice(averagePrice), 'storage-set-price']
+      ? ['Price BL AVG', formatPrice(averagePrice), 'storage-set-price']
       : ['Price RRP', price, 'storage-set-price'],
     ['Location', item.location || '', 'storage-set-location'],
     ['Notes', item.notes || '', 'detail-field-notes']
