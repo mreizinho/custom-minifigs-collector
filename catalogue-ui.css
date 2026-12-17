@@ -1,4 +1,11 @@
 /* Shared control roles for the document and the Wishlist shadow root. */
+@media (min-width: 601px) {
+  :focus-visible,
+  .settings-switch input:focus-visible + .settings-switch-track {
+    outline: none !important;
+  }
+}
+
 body, :host {
   --control-filled-background: var(--ink);
   --control-filled-color: var(--paper);
