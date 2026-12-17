@@ -22,9 +22,6 @@
 .brickset-pagination{display:flex;align-items:center;justify-content:center;gap:16px;grid-column:1/-1;margin:0 0 16px;color:var(--muted);font-size:14px}
 .brickset-pagination[hidden],.wishlist-source .brickset-pagination{display:none}
 .brickset-pagination-bottom{margin:20px 0 0}
-.brickset-pagination button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 14px;font:inherit}
-.brickset-pagination button:hover:not(:disabled){background:var(--ink);color:var(--paper)}
-.brickset-pagination button:disabled{opacity:.4;cursor:default}
 @media(max-width:850px){.brickset-pagination{order:3}.brickset-pagination-bottom{order:4}}
 
 @media (max-width: 600px), (max-width: 850px) and (pointer: coarse) {
