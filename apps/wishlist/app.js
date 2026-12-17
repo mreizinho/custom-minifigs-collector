@@ -582,10 +582,10 @@ detail.addEventListener('cancel', event => {
 
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
-  const wishlistSet = isSet && !item.fromStorage;
+  const storageSet = isSet && item.fromStorage;
   detail.classList.remove('photo-zoomed', 'part-photo-zoomed');
   $('#close-detail').setAttribute('aria-label', 'Close details');
-  detail.classList.toggle('wishlist-minifig-detail', !isSet || wishlistSet);
+  detail.classList.add('wishlist-minifig-detail');
   const title = $('#detail-title .detail-figure-title');
   title.textContent = item.name;
   title.title = item.name;
@@ -605,36 +605,39 @@ function openDetail(item, minifigs = []) {
     addDetailNavigation(item, minifigs);
     addDetailSwipe(zoom, photo, item, minifigs);
   }
-  const fields = isSet && item.fromStorage ? [
+  const storageFields = storageSet ? [
     ['Status', statuses[item.status] || ''],
-    ['Theme', item.group],
-    [item.fromStorage ? 'Price RRP' : 'Unit price', item.price === null ? '' : formatPrice(item.price)],
+    ['Price RRP', item.price === null ? '' : formatPrice(item.price)],
     ['Price AVG BL', item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice)],
     ['Price MIN EUR', item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur)],
     ['Location', item.location || ''],
     ['Quantity', item.quantity]
-  ] : item.fromStorage ? [
+  ] : [];
+  const fields = item.fromStorage && !isSet ? [
     ['Theme', item.group],
     ['Unit price', item.price === null ? '' : formatPrice(item.price)],
     ['Quantity', item.quantity],
     ['Location', item.location || '']
   ] : [['Theme', item.group]];
-  $('#detail-fields').replaceChildren(...fields.filter(([, value]) => value !== '').map(([label, value]) => {
+  const fieldRows = entries => entries.filter(([, value]) => value !== '').map(([label, value]) => {
     const row = node('div');
     row.append(node('dt', '', label), node('dd', '', value));
     return row;
-  }));
+  });
+  $('#detail-fields').replaceChildren(...fieldRows(fields));
+  const storageDetails = $('#detail-storage-fields');
+  storageDetails.replaceChildren(...fieldRows(storageFields));
+  storageDetails.hidden = !storageSet;
   const notes = $('#detail-notes');
   const actions = detail.querySelector('.detail-actions');
-  if (isSet && item.fromStorage) actions.before(notes);
-  else actions.after(notes);
+  actions.after(notes);
   notes.hidden = !item.notes;
   notes.textContent = item.notes;
   const tags = $('#detail-wishlist-tags');
   tags.replaceChildren(...(item.tags || []).map(tag => node('li', '', tag)));
   tags.hidden = !item.tags?.length;
-  const link = catalogueLink(item, 'detail-link', !isSet || wishlistSet);
-  link.append(isSet && item.fromStorage ? 'Open on Brickset' : 'Open in BrickLink');
+  const link = catalogueLink(item, 'detail-link', !storageSet);
+  link.append(storageSet ? 'Open on Brickset' : 'Open in BrickLink');
   $('#detail-catalogue').replaceChildren(link);
   prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
