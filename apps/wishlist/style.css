@@ -323,7 +323,10 @@ dialog::backdrop { background: #1617129c; }
 }
 .minifig-edit-dialog form:not(.is-dirty) .editor-actions { column-gap: 0; }
 .minifig-edit-dialog .editor-actions button { min-height: 40px; padding: 0 13px; }
-#editor.minifig-edit-dialog #remove { grid-column: 1; }
+.editor-item-actions { display: flex; align-items: center; gap: 6px; grid-column: 1; }
+#editor #edit-scrapped { display: grid; place-items: center; width: 40px; padding: 0; }
+#edit-scrapped > .material-symbols-rounded { font-size: 19px; }
+#editor #edit-scrapped[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 #edit-footer-cancel { grid-column: 3; }
 .minifig-edit-dialog .editor-actions .primary {
   grid-column: 4; width: 87px; min-width: 0; overflow: hidden; white-space: nowrap;
@@ -498,7 +501,7 @@ dialog::backdrop { background: #1617129c; }
 .dialog-close:focus-visible:not(#close-detail, #edit-detail, #cancel, #back-to-add, #close-parts) {
   border-color: var(--ink); background: var(--ink); color: var(--paper);
 }
-#editor button:not(.dialog-close, .primary, .add-figure-actions > button, [data-browse-type], #cancel-add-options, #edit-footer-cancel):not(:disabled):is(:hover, :focus-visible) {
+#editor button:not(.dialog-close, .primary, .add-figure-actions > button, [data-browse-type], #cancel-add-options, #edit-footer-cancel, #edit-scrapped[aria-pressed="true"]):not(:disabled):is(:hover, :focus-visible) {
   border-color: var(--line); background: var(--dialog-hover); color: var(--ink);
 }
 @media (hover: hover) {
@@ -801,17 +804,6 @@ label > :is(input, select, textarea), .editor-name > input { width: 100%; displa
 .minifig-edit-dialog #editor-fields input[type="number"]::-webkit-inner-spin-button { appearance: none; }
 .minifig-edit-dialog .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
 .minifig-edit-dialog #theme-field { grid-column: span 2; }
-.minifig-edit-dialog #status-field:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.minifig-edit-dialog #editor-fields #status-field select {
-  width: auto;
-  min-height: 0;
-  margin: 0;
-  padding-block: 0;
-}
 .minifig-edit-dialog #notes-field textarea { height: 54px; }
 
 .bricklink-review-dialog {

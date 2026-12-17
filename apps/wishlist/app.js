@@ -288,10 +288,6 @@ function node(tag, className = '', content = '') {
   return element;
 }
 
-function options(select, choices) {
-  select.replaceChildren(...choices.map(([value, name]) => new Option(name, value)));
-}
-
 function icon(name) {
   const symbol = node('span', 'material-symbols-rounded', name);
   symbol.setAttribute('aria-hidden', 'true');
@@ -1331,6 +1327,7 @@ function showImportReview(visible, code = '') {
 let returnFromItemEdit;
 let initialItemEdit;
 const editFooterCancel = $('#edit-footer-cancel');
+const editScrapped = $('#edit-scrapped');
 const editorSubmit = form.querySelector('[type="submit"]');
 
 function itemEditState() {
@@ -1353,6 +1350,14 @@ function finishItemEdit(item) {
   }, true);
 }
 editFooterCancel.addEventListener('click', () => finishItemEdit(editing));
+editScrapped.addEventListener('click', () => {
+  if (editing?.type !== 'sets') return;
+  const status = field('status');
+  const scrapped = status.value !== 'scrapped';
+  status.value = scrapped ? 'scrapped' : editing.status === 'scrapped' ? 'wanted' : editing.status;
+  editScrapped.setAttribute('aria-pressed', String(scrapped));
+  updateItemEditFooter();
+});
 form.addEventListener('input', updateItemEditFooter);
 form.addEventListener('change', updateItemEditFooter);
 
@@ -1391,8 +1396,9 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   importPreview.removeAttribute('src');
   lookupButton.hidden = !item || isSet || !hasLocalCatalogue;
   lookupButton.textContent = 'Get BrickLink theme';
-  $('#remove').hidden = !item;
-  $('#status-field').hidden = !isSet || addingSet;
+  editScrapped.parentElement.hidden = !editingItem;
+  editScrapped.hidden = !editingItem || !isSet;
+  editScrapped.setAttribute('aria-pressed', String(item?.status === 'scrapped'));
   $('#quantity-field').hidden = addingSet;
   $('#priority-field').hidden = isSet;
   field('price').readOnly = !isSet;
@@ -2201,7 +2207,6 @@ $('#theme')?.addEventListener('click', () => {
   setTheme(theme);
   try { localStorage.setItem('lego-wishlist-theme', theme); } catch { /* Theme still applies for this visit. */ }
 });
-options($('#edit-status'), Object.entries(statuses));
 
 if (!integration) $('#add').disabled = true;
 try {
