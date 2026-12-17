@@ -237,6 +237,13 @@ body, :host {
   object-position: center;
   transform: none;
 }
+:is(#catalogue.list, #items[data-view="list"]) .card[data-item-type="sets"] .image-wrap img {
+  box-sizing: border-box;
+  padding: 3px;
+  object-fit: contain;
+  background-color: transparent;
+  transform: none;
+}
 
 .grid-photo-cutouts-enabled body.dark:not(.dark-white-photos) #catalogue:not(.list) .image-wrap:has(> img[style*="--grid-photo-cutout:"]),
 .grid-photo-cutouts-enabled[data-theme="dark"] #items:not([data-view="list"]) .image-wrap:has(> img[style*="--grid-photo-cutout:"]) {
