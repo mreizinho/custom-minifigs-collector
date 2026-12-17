@@ -215,6 +215,13 @@ body, :host {
 }
 
 .card[data-item-type="sets"] .image-wrap { background-color: #fff; }
+:is(#catalogue:not(.list), #items:not([data-view="list"])) .card[data-item-type="sets"] :is(.brand, .card-meta) {
+  min-width: 0;
+  padding-inline-end: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 :is(body.dark, :root[data-theme="dark"]) :is(#catalogue:not(.list), #items:not([data-view="list"])) .card[data-item-type="sets"] {
   --photo-background: #fff;
   --photo: var(--photo-background);
