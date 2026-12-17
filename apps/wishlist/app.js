@@ -76,6 +76,7 @@ const pager = node('nav', 'wishlist-pagination');
 pager.hidden = true;
 pager.setAttribute('aria-label', 'Wishlist result pages');
 if (!integration) $('#items').after(pager);
+window.collectorCatalogue.installMobilePageSwipe($('#items'), () => integration && !window.collectorCatalogue.source ? null : pager);
 const addOptions = $('#wishlist-add-options');
 const backToAdd = $('#back-to-add');
 const addOptionSections = [...addOptions.querySelectorAll('[data-add-option]')];

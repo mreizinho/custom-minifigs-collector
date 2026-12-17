@@ -136,6 +136,7 @@ collectionPager.className = 'brickset-pagination brickset-pagination-bottom wish
 collectionPager.hidden = true;
 collectionPager.setAttribute('aria-label', 'Collection pages');
 $('#catalogue').after(collectionPager);
+window.collectorCatalogue.installMobilePageSwipe($('#catalogue'), () => window.collectorCatalogue.source ? null : collectionPager);
 let collectionPage = 0, collectionResultKey = '', visibleCollectionItems = [];
 const topCollectionPager = $('#cataloguePageIndicator');
 window.collectorCatalogue.setupPageSize(topCollectionPager, () => render());

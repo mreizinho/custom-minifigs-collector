@@ -198,6 +198,36 @@
   const pageSizeKey = 'catalogue-items-per-page';
   const pageSizes = [20, 40, 100];
   const mobilePagination = window.matchMedia?.('(max-width: 600px)');
+
+  function installMobilePageSwipe(surface, getPager) {
+    let start;
+    surface.classList.add('catalogue-page-swipe');
+    surface.addEventListener('touchstart', event => {
+      start = undefined;
+      if (!mobilePagination?.matches || event.touches.length !== 1
+          || event.target.closest('a, input, select, textarea, button:not(.image-button)')) return;
+      const pager = getPager();
+      if (!pager || pager.hidden) return;
+      const touch = event.touches[0];
+      start = { pager, id: touch.identifier, x: touch.clientX, y: touch.clientY, time: event.timeStamp };
+    }, { passive: true });
+    surface.addEventListener('touchcancel', () => { start = undefined; }, { passive: true });
+    surface.addEventListener('touchend', event => {
+      const gesture = start;
+      start = undefined;
+      if (!gesture || event.touches.length || event.timeStamp - gesture.time > 500
+          || gesture.pager !== getPager() || gesture.pager.hidden) return;
+      const touch = Array.from(event.changedTouches).find(point => point.identifier === gesture.id);
+      if (!touch) return;
+      const dx = touch.clientX - gesture.x;
+      const dy = touch.clientY - gesture.y;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+      event.preventDefault();
+      const direction = dx < 0 ? 'next' : 'previous';
+      gesture.pager.querySelector(`[data-page-control="${direction}"]:enabled`)?.click();
+    }, { passive: false });
+  }
+
   let pageSize = 40;
   try {
     const saved = Number(localStorage.getItem(pageSizeKey));
@@ -287,5 +317,5 @@
   }
 
   window.collectorCatalogue = { get pageSize() { return mobilePagination?.matches ? 40 : pageSize; }, setupPageSize,
-    createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, renderPagination };
+    createCard, statusButton, setupFilterPin, selectionButton, installMobileCardLongPress, installMobilePageSwipe, renderPagination };
 })();

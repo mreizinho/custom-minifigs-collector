@@ -503,6 +503,10 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 
 .catalogue-page-size:has(+ .catalogue-page-indicator:not([hidden])) { margin-inline-end: 0; }
 
+@media (max-width: 600px) {
+  .catalogue-page-swipe { touch-action: pan-y pinch-zoom; }
+}
+
 .wishlist-pagination > button[data-page-control] > .material-symbols-rounded {
   font-size: 22px;
   line-height: 1;
