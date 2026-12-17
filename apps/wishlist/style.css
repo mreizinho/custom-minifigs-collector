@@ -439,6 +439,7 @@ dialog::backdrop { background: #1617129c; }
 :is(#detail-fields, #detail-storage-fields) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
 :is(#detail-fields, #detail-storage-fields) dt { color: var(--muted); font-size: 13px; }
 :is(#detail-fields, #detail-storage-fields) dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.detail-field-notes { white-space: pre-wrap; }
 #detail-notes { margin-bottom: 16px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 #detail-wishlist-tags:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
 #detail-wishlist-tags li { padding: 4px 8px; border: 1px solid var(--line); color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }

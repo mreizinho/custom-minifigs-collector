@@ -608,7 +608,7 @@ function openDetail(item, minifigs = []) {
     ['Price AVG BL', item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice)],
     ['Price MIN EUR', item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur)],
     ['Location', item.location || ''],
-    ['Quantity', item.quantity]
+    ['Notes', item.notes || '']
   ] : isSet ? [['Price', price]] : [];
   const fields = item.fromStorage && !isSet ? [
     ['Theme', item.group],
@@ -618,7 +618,7 @@ function openDetail(item, minifigs = []) {
   ] : [['Theme', item.group]];
   const fieldRows = entries => entries.filter(([, value]) => value !== '').map(([label, value]) => {
     const row = node('div');
-    row.append(node('dt', '', label), node('dd', '', value));
+    row.append(node('dt', '', label), node('dd', label === 'Notes' ? 'detail-field-notes' : '', value));
     return row;
   });
   $('#detail-fields').replaceChildren(...fieldRows(fields));
@@ -629,7 +629,7 @@ function openDetail(item, minifigs = []) {
   const notes = $('#detail-notes');
   const actions = detail.querySelector('.detail-actions');
   (isSet && !storageSet ? setDetails : actions).after(notes);
-  notes.hidden = !item.notes;
+  notes.hidden = storageSet || !item.notes;
   notes.textContent = item.notes;
   const tags = $('#detail-wishlist-tags');
   tags.replaceChildren(...(item.tags || []).map(tag => node('li', '', tag)));
