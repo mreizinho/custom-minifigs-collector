@@ -218,30 +218,33 @@
 
   function installMobilePageSwipe(surface, getPager) {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    let start, pageAnimation;
-    const resetPosition = () => { surface.style.removeProperty('translate'); };
-    const slideIntoPlace = offset => {
+    let start, pageAnimation, leaving = false;
+    const resetPosition = () => {
+      surface.style.removeProperty('translate');
+      surface.style.removeProperty('opacity');
+    };
+    const slideIntoPlace = (offset, opacity) => {
       if (!offset || reducedMotion?.matches) return;
       pageAnimation = surface.animate?.([
-        { translate: `${offset}px 0` },
-        { translate: '0px 0' }
+        { translate: `${offset}px 0`, opacity },
+        { translate: '0px 0', opacity: 1 }
       ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     };
     const settle = () => {
-      const offset = start?.offset;
+      const { offset, opacity } = start || {};
       start = undefined;
       resetPosition();
-      slideIntoPlace(offset);
+      slideIntoPlace(offset, opacity);
     };
     surface.classList.add('catalogue-page-swipe');
     surface.addEventListener('touchstart', event => {
       if (start) settle();
-      if (!mobilePagination?.matches || event.touches.length !== 1
+      if (leaving || !mobilePagination?.matches || event.touches.length !== 1
           || event.target.closest('a, input, select, textarea, button:not(.image-button)')) return;
       const pager = getPager();
       if (!pager || pager.hidden) return;
       const touch = event.touches[0];
-      start = { pager, id: touch.identifier, x: touch.clientX, y: touch.clientY, time: event.timeStamp, offset: 0 };
+      start = { pager, id: touch.identifier, x: touch.clientX, y: touch.clientY, time: event.timeStamp, offset: 0, opacity: 1 };
     }, { passive: true });
     surface.addEventListener('touchmove', event => {
       if (!start) return;
@@ -265,8 +268,11 @@
       if (reducedMotion?.matches) return;
       const direction = dx < 0 ? 'next' : 'previous';
       const canChange = start.pager.querySelector(`[data-page-control="${direction}"]:enabled`);
-      start.offset = Math.sign(dx) * Math.min(Math.abs(dx) * (canChange ? 0.7 : 0.2), 64);
+      const travel = surface.clientWidth * 0.65;
+      start.offset = Math.sign(dx) * Math.min(Math.abs(dx) * (canChange ? 0.92 : 0.18), canChange ? travel : 36);
+      start.opacity = canChange && travel ? 1 - 0.38 * Math.abs(start.offset) / travel : 1;
       surface.style.translate = `${start.offset}px 0`;
+      surface.style.opacity = String(start.opacity);
     }, { passive: true });
     surface.addEventListener('touchcancel', settle, { passive: true });
     surface.addEventListener('touchend', event => {
@@ -287,9 +293,24 @@
       start = undefined;
       pageAnimation?.cancel();
       resetPosition();
-      button.click();
-      const distance = Math.max(24, Math.abs(gesture.offset));
-      slideIntoPlace(direction === 'next' ? distance : -distance);
+      if (reducedMotion?.matches || !surface.animate) {
+        button.click();
+        return;
+      }
+      const sign = Math.sign(dx);
+      const distance = Math.max(surface.clientWidth * 0.55, Math.abs(gesture.offset) + 32);
+      leaving = true;
+      pageAnimation = surface.animate([
+        { translate: `${gesture.offset}px 0`, opacity: gesture.opacity },
+        { translate: `${sign * distance}px 0`, opacity: 0.12 }
+      ], { duration: 130, easing: 'ease-in', fill: 'forwards' });
+      pageAnimation.onfinish = () => {
+        leaving = false;
+        pageAnimation.cancel();
+        if (gesture.pager !== getPager() || gesture.pager.hidden || !button.isConnected) return;
+        button.click();
+        slideIntoPlace(-sign * distance, 0.12);
+      };
     }, { passive: false });
   }
 

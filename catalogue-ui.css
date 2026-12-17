@@ -504,6 +504,7 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 .catalogue-page-size:has(+ .catalogue-page-indicator:not([hidden])) { margin-inline-end: 0; }
 
 @media (max-width: 600px) {
+  body:has(.catalogue-page-swipe) { overflow-x: clip; }
   .catalogue-page-swipe { touch-action: pan-y pinch-zoom; }
 }
 
