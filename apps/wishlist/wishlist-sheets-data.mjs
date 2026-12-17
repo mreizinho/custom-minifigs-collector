@@ -21,6 +21,39 @@ export function itemKey(type, id) {
 
 export const storageSheets = ['Storage Minifigs', 'Storage Sets'];
 
+const storageSetFields = { price: 'Price RRP', location: 'Location', notes: 'Notes' };
+
+export async function updateStorageSet(request, rows, { id, before, after }) {
+  const validFields = fields => fields && (fields.price === null
+    || (typeof fields.price === 'number' && Number.isFinite(fields.price) && fields.price >= 0))
+    && typeof fields.location === 'string' && fields.location.length <= 500
+    && typeof fields.notes === 'string' && fields.notes.length <= 2000;
+  if (typeof id !== 'string' || !patterns.sets.test(id) || !validFields(before) || !validFields(after)) {
+    throw Object.assign(Error('Invalid Storage set details.'), { status: 400 });
+  }
+  const columns = new Map((rows[0] || []).map((label, index) => [label, index]));
+  if (!['ID', ...Object.values(storageSetFields)].every(label => columns.has(label))) {
+    throw Object.assign(Error('The Storage Sets sheet is missing a required column.'), { status: 409 });
+  }
+  const items = readStorageItems([[], rows]);
+  const matchingRows = rows.slice(1).map((row, index) => ({ row, number: index + 2 }))
+    .filter(({ row }) => String(row[columns.get('ID')] ?? '').trim() === id);
+  const matchingItems = items.filter(item => item.id === id);
+  const matches = matchingRows.filter((_, index) =>
+    Object.keys(storageSetFields).every(field => matchingItems[index]?.[field] === before[field]));
+  if (matches.length !== 1) {
+    throw Object.assign(Error('This Storage set changed or has duplicate rows. Reopen Storage and try again.'), { status: 409 });
+  }
+  const data = Object.entries(storageSetFields).filter(([field]) => after[field] !== before[field]).map(([field, label]) => {
+    let column = '';
+    for (let index = columns.get(label) + 1; index; index = Math.floor((index - 1) / 26)) {
+      column = String.fromCharCode(65 + (index - 1) % 26) + column;
+    }
+    return { range: `'Storage Sets'!${column}${matches[0].number}`, values: [[after[field] ?? '']] };
+  });
+  if (data.length) await request('/values:batchUpdate', { valueInputOption: 'RAW', data });
+}
+
 export function readStorageItems(tabs) {
   return tabs.flatMap((rows, index) => {
     const [header = [], ...entries] = rows;

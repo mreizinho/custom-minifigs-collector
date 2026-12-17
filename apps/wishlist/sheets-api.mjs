@@ -1,6 +1,6 @@
 import { refreshGoogleAccess, refreshWishlistOwnerAccess } from '../../worker/google-access.js';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
-import { validChange, readStorageItems, storageSheets } from './wishlist-sheets-data.mjs';
+import { validChange, readStorageItems, storageSheets, updateStorageSet } from './wishlist-sheets-data.mjs';
 
 const guest = '1rDpFScTbHWIG3TEUatUNFVX7E68CoOmcgoDRQmrlwZE';
 const sharedWorkbookKey = env => 'wishlist:workbook:' + env.WISHLIST_OWNER_UID;
@@ -121,8 +121,13 @@ export async function wishlistResponse(request, env, user, origin, json, project
     if (message.storage === true) {
       const query = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
       for (const title of storageSheets) query.append('ranges', "'" + title + "'");
-      const data = await sheetsRequest('/values:batchGet?' + query);
-      return reply({ items: readStorageItems(data.valueRanges.map(tab => tab.values || [])) }, 200);
+      const readTabs = async () => (await sheetsRequest('/values:batchGet?' + query)).valueRanges.map(tab => tab.values || []);
+      let tabs = await readTabs();
+      if (message.storageSetEdit) {
+        await updateStorageSet(sheetsRequest, tabs[1] || [], message.storageSetEdit);
+        tabs = await readTabs();
+      }
+      return reply({ items: readStorageItems(tabs), storageSetUpdated: Boolean(message.storageSetEdit) }, 200);
     }
     const items = await synchronizeWishlist(sheetsRequest, message);
     if (user.localId === env.WISHLIST_OWNER_UID && await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env)) !== id) {

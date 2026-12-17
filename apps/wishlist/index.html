@@ -12,9 +12,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/catalogue-ui.css?v=47">
   <script type="module" src="/grid-photo-cutout.mjs?v=20261215-02"></script>
-  <link rel="stylesheet" href="./style.css?v=133">
+  <link rel="stylesheet" href="./style.css?v=134">
   <script src="/catalogue-ui.js?v=19"></script>
-  <script type="module" src="./app.js?v=130"></script>
+  <script type="module" src="./app.js?v=131"></script>
 </head>
 <body>
   <header class="masthead">
@@ -99,6 +99,20 @@
           <dl id="detail-storage-fields" hidden></dl>
           <button id="edit-detail" class="dialog-close icon-button" type="button" aria-label="Edit item" title="Edit item"><span class="material-symbols-rounded" aria-hidden="true">edit</span></button>
         </div>
+        <form id="storage-set-editor" hidden>
+          <h3>Edit Info</h3>
+          <div class="detail-edit-fields">
+            <label>Price RRP (€)<input name="price" type="number" min="0" step="0.01"></label>
+            <label>Location<input name="location" maxlength="500"></label>
+            <label>Notes<textarea name="notes" rows="3" maxlength="2000"></textarea></label>
+          </div>
+          <dl id="storage-set-extra"></dl>
+          <p id="storage-set-feedback" role="status"></p>
+          <div class="dialog-actions add-figure-actions">
+            <button type="button" data-detail-edit-cancel>Cancel</button>
+            <button type="submit" class="primary">Save</button>
+          </div>
+        </form>
         <section id="minifig-parts" class="detail-parts" aria-labelledby="parts-title" hidden>
           <div class="parts-gallery">
             <button id="previous-part" class="dialog-close icon-button" type="button" aria-label="Previous part" disabled><span class="material-symbols-rounded" aria-hidden="true">chevron_left</span></button>

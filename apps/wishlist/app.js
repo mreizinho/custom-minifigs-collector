@@ -576,9 +576,69 @@ detail.addEventListener('cancel', event => {
   setDetailPhotoZoom(false);
 });
 
+function detailFieldRows(entries) {
+  return entries.filter(([, value]) => value !== '').map(([label, value, className = '']) => {
+    const row = node('div', className);
+    row.append(node('dt', '', label), node('dd', '', value));
+    return row;
+  });
+}
+
+function openStorageSetEditor(item) {
+  const session = storageMode;
+  const editorForm = $('#storage-set-editor');
+  const details = $('#minifig-details');
+  const feedback = $('#storage-set-feedback');
+  const saveButton = editorForm.querySelector('[type="submit"]');
+  const cancel = editorForm.querySelector('[data-detail-edit-cancel]');
+  const fields = editorForm.elements;
+  const before = { price: item.price ?? null, location: item.location || '', notes: item.notes || '' };
+  for (const [name, value] of Object.entries(before)) fields.namedItem(name).value = value ?? '';
+  $('#storage-set-extra').replaceChildren(...detailFieldRows([
+    ['Status', statuses[item.status] || item.status || ''],
+    ['Price AVG BL', item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice)],
+    ['Price MIN EUR', item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur)],
+    ['Quantity', item.quantity]
+  ]));
+  feedback.textContent = '';
+  saveButton.disabled = cancel.disabled = false;
+  details.hidden = true;
+  editorForm.hidden = false;
+  cancel.onclick = () => openDetail(item);
+  const save = async event => {
+    event.preventDefault();
+    if (!session || storageMode !== session || saveButton.disabled) return;
+    saveButton.disabled = cancel.disabled = true;
+    feedback.textContent = 'Saving…';
+    const after = {
+      price: fields.price.value === '' ? null : fields.price.valueAsNumber,
+      location: fields.location.value.trim(),
+      notes: fields.notes.value.trim()
+    };
+    const stillOpen = () => detail.open && !editorForm.hidden && editorForm.onsubmit === save;
+    try {
+      const saved = await accountApi.syncAccount(accountUser, {
+        storage: true, pending: [], legacy: [], storageSetEdit: { id: item.id, before, after }
+      });
+      if (!saved.storageSetUpdated) throw Error('Storage editing is temporarily unavailable.');
+      if (storageMode !== session) return;
+      session.items = saved.items;
+      render();
+      if (stillOpen()) openDetail({ ...item, ...after });
+    } catch (error) {
+      if (stillOpen()) feedback.textContent = error.message || 'The Storage set could not be saved.';
+    } finally {
+      if (stillOpen()) saveButton.disabled = cancel.disabled = false;
+    }
+  };
+  editorForm.onsubmit = save;
+  fields.price.focus({ preventScroll: true });
+}
+
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
   const storageSet = isSet && item.fromStorage;
+  $('#storage-set-editor').hidden = true;
   detail.classList.remove('photo-zoomed', 'part-photo-zoomed');
   $('#close-detail').setAttribute('aria-label', 'Close details');
   detail.classList.add('wishlist-minifig-detail');
@@ -603,12 +663,9 @@ function openDetail(item, minifigs = []) {
   }
   const price = item.price == null ? '' : formatPrice(item.price);
   const setFields = storageSet ? [
-    ['Status', statuses[item.status] || ''],
-    ['Price RRP', price],
-    ['Price AVG BL', item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice)],
-    ['Price MIN EUR', item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur)],
-    ['Location', item.location || ''],
-    ['Notes', item.notes || '']
+    ['Price RRP', price, 'storage-set-price'],
+    ['Location', item.location || '', 'storage-set-location'],
+    ['Notes', item.notes || '', 'detail-field-notes']
   ] : isSet ? [['Price', price]] : [];
   const fields = item.fromStorage && !isSet ? [
     ['Theme', item.group],
@@ -616,14 +673,9 @@ function openDetail(item, minifigs = []) {
     ['Quantity', item.quantity],
     ['Location', item.location || '']
   ] : [['Theme', item.group]];
-  const fieldRows = entries => entries.filter(([, value]) => value !== '').map(([label, value]) => {
-    const row = node('div');
-    row.append(node('dt', '', label), node('dd', label === 'Notes' ? 'detail-field-notes' : '', value));
-    return row;
-  });
-  $('#detail-fields').replaceChildren(...fieldRows(fields));
+  $('#detail-fields').replaceChildren(...detailFieldRows(fields));
   const setDetails = $('#detail-storage-fields');
-  const setDetailRows = fieldRows(setFields);
+  const setDetailRows = detailFieldRows(setFields);
   setDetails.replaceChildren(...setDetailRows);
   setDetails.hidden = !setDetailRows.length;
   const notes = $('#detail-notes');
@@ -639,13 +691,17 @@ function openDetail(item, minifigs = []) {
   $('#detail-catalogue').replaceChildren(link);
   prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
+    if (storageSet) {
+      openStorageSetEditor(item);
+      return;
+    }
     const edit = () => {
       detail.close();
       openEditor(item, item.type, { returnToDetail: saved => openDetail(saved, minifigs.map(entry => entry === item ? saved : entry)) });
     };
     transitionWishlistEdit(detail, '.detail-copy', editor, 'form', edit);
   };
-  $('#edit-detail').hidden = !editingEnabled || item.fromStorage;
+  $('#edit-detail').hidden = !editingEnabled || (item.fromStorage && !storageSet);
   if (!detail.open) detail.showModal();
   detail.querySelector('.detail-copy').scrollTop = 0;
 }
