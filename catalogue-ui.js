@@ -1,5 +1,20 @@
 (() => {
   const template = document.createElement('template');
+  const recentCardPhotos = new Map();
+  const maxRecentCardPhotos = 200;
+
+  function rememberCardPhoto(event) {
+    const image = event.currentTarget;
+    const url = image.currentSrc;
+    if (!url.startsWith('https://') || image.classList.contains('fallback')) return;
+    // Keep the loaded image resource reachable while the catalogue cards are rebuilt.
+    recentCardPhotos.delete(url);
+    recentCardPhotos.set(url, image);
+    if (recentCardPhotos.size > maxRecentCardPhotos) {
+      recentCardPhotos.delete(recentCardPhotos.keys().next().value);
+    }
+  }
+
   template.innerHTML = `
     <article class="card">
       <button type="button" class="image-button">
@@ -21,6 +36,8 @@
     const title = card.querySelector('h2');
     const description = card.querySelector('.brand');
     const imageButton = card.querySelector('.image-button');
+    const image = card.querySelector('img');
+    image.addEventListener('load', rememberCardPhoto);
     title.textContent = name;
     description.textContent = metadata;
     card.querySelectorAll('.condition').forEach(element => {
@@ -30,7 +47,7 @@
     imageButton.setAttribute('aria-label', 'View details for ' + name);
     imageButton.onclick = open;
     return {
-      card, title, description, imageButton, image: card.querySelector('img'),
+      card, title, description, imageButton, image,
       imageWrap: card.querySelector('.image-wrap'), actions: card.querySelector('.actions')
     };
   }
