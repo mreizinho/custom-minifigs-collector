@@ -10,7 +10,7 @@
 }
 
 body { --photo-background: #fdfdfd; }
-body.dark { --photo-background: #383934; }
+body.dark { --photo-background: #48494b; }
 body.dark-white-photos { --photo-background: #fff; }
 body.dark-white-photos.wishlist-source #catalogue .card[data-item-type] :is(.image-button, .image-wrap, .image-wrap img) {
   background-color: var(--photo-background);
