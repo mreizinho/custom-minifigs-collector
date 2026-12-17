@@ -216,7 +216,7 @@
   const pageSizes = [20, 40, 100];
   const mobilePagination = window.matchMedia?.('(max-width: 600px)');
 
-  function installMobilePageSwipe(surface, getPager, renderPreview) {
+  function installMobilePageSwipe(surface, getPager, renderPreview, changePage) {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let start, pageAnimation, leaving = false;
     let preview, previewStep;
@@ -309,14 +309,19 @@
       const direction = dx < 0 ? 'next' : 'previous';
       const button = gesture.pager.querySelector(`[data-page-control="${direction}"]:enabled`);
       if (!button) return settle();
+      const step = dx < 0 ? 1 : -1;
+      const finishPageChange = () => {
+        const top = window.scrollY;
+        changePage(step);
+        window.scrollTo({ top, behavior: 'instant' });
+      };
       start = undefined;
       pageAnimation?.cancel();
       if (reducedMotion?.matches || !surface.animate) {
         clearPreview();
-        button.click();
+        finishPageChange();
         return;
       }
-      const step = dx < 0 ? 1 : -1;
       showPreview(step, gesture.distance);
       leaving = true;
       const animation = animatePosition(gesture.offset, -step * gesture.distance, 260);
@@ -325,7 +330,7 @@
         animation.cancel();
         clearPreview();
         if (gesture.pager !== getPager() || gesture.pager.hidden || !button.isConnected) return;
-        button.click();
+        finishPageChange();
       };
     }, { passive: false });
   }

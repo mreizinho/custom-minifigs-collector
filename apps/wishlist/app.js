@@ -82,7 +82,7 @@ window.collectorCatalogue.installMobilePageSwipe($('#items'), () => integration 
   const size = window.collectorCatalogue.pageSize;
   const start = (resultsPage + step) * size;
   return pagedResults.slice(start, start + size).map(item => card(item, detailMinifigs));
-});
+}, step => changeResultsPage(step, false));
 const addOptions = $('#wishlist-add-options');
 const backToAdd = $('#back-to-add');
 const addOptionSections = [...addOptions.querySelectorAll('[data-add-option]')];

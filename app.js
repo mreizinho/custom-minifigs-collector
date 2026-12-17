@@ -140,7 +140,7 @@ window.collectorCatalogue.installMobilePageSwipe($('#catalogue'), () => window.c
   const size = window.collectorCatalogue.pageSize;
   const start = (collectionPage + step) * size;
   return filtered().slice(start, start + size).map(collectionCard);
-});
+}, step => changeCollectionPage(step, false));
 let collectionPage = 0, collectionResultKey = '', visibleCollectionItems = [];
 const topCollectionPager = $('#cataloguePageIndicator');
 window.collectorCatalogue.setupPageSize(topCollectionPager, () => render());
