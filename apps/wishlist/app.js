@@ -611,8 +611,11 @@ function openDetail(item, minifigs = []) {
     addDetailSwipe(zoom, photo, item, minifigs);
   }
   const price = item.price == null ? '' : formatPrice(item.price);
+  const averagePrice = item.averageBrickLinkPrice;
   const setFields = storageSet ? [
-    ['Price RRP', price, 'storage-set-price'],
+    item.price == null && averagePrice != null
+      ? ['BL AVG Price', formatPrice(averagePrice), 'storage-set-price']
+      : ['Price RRP', price, 'storage-set-price'],
     ['Location', item.location || '', 'storage-set-location'],
     ['Notes', item.notes || '', 'detail-field-notes']
   ] : isSet ? [['Price', price]] : [];
