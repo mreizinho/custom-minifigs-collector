@@ -54,7 +54,7 @@ main {
 .admin-brand-accent { color: var(--accent); }
 
 .admin-topbar #authButton {
-  --auth-button-background: #282925;
+  --auth-button-background: #2e2f31;
   --auth-button-border: #4c4e48;
   display: inline-flex;
   align-items: center;
