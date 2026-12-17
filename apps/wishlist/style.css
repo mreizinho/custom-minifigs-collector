@@ -309,7 +309,6 @@ dialog::backdrop { background: #1617129c; }
 .minifig-edit-dialog #cancel {
   position: absolute; top: max(12px, env(safe-area-inset-top));
   inset-inline-end: max(14px, env(safe-area-inset-right)); z-index: 1;
-  border-color: var(--line); background: #fff; color: #242522;
 }
 .minifig-edit-dialog > form {
   display: flex; flex-direction: column; min-width: 0; min-height: 0;
@@ -326,7 +325,7 @@ dialog::backdrop { background: #1617129c; }
 .minifig-edit-dialog .editor-actions button { min-height: 40px; padding: 0 13px; }
 #editor.minifig-edit-dialog #remove { grid-column: 1; width: 40px; }
 #editor.minifig-edit-dialog #remove .material-symbols-rounded { font-size: 19px; }
-#edit-footer-cancel { grid-column: 3; background: var(--paper); border: 1px solid var(--line); }
+#edit-footer-cancel { grid-column: 3; }
 .minifig-edit-dialog .editor-actions .primary {
   grid-column: 4; width: 87px; min-width: 0; overflow: hidden; white-space: nowrap;
   padding: 0 15px 0 10px; background: var(--ink); color: var(--paper); border-color: var(--ink);
@@ -500,7 +499,7 @@ dialog::backdrop { background: #1617129c; }
 .dialog-close:focus-visible:not(#close-detail, #edit-detail, #cancel, #back-to-add, #close-parts) {
   border-color: var(--ink); background: var(--ink); color: var(--paper);
 }
-#editor button:not(.dialog-close, .primary, .add-figure-actions > button, [data-browse-type]):not(:disabled):is(:hover, :focus-visible) {
+#editor button:not(.dialog-close, .primary, .add-figure-actions > button, [data-browse-type], #cancel-add-options, #edit-footer-cancel):not(:disabled):is(:hover, :focus-visible) {
   border-color: var(--line); background: var(--dialog-hover); color: var(--ink);
 }
 @media (hover: hover) {

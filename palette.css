@@ -915,7 +915,6 @@ body.dark { color-scheme: dark; }
 .dark .detail-actions #detailWish[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
 .dark .detail-actions #detailOwn[aria-pressed="false"] { border-color:var(--line); background:var(--bg); color:var(--ink); }
 .dark .close,
-body.dark #detail #closeDetail { background: var(--bg); color: var(--ink); }
 .dark .detail-tags > span::before,
 .dark .detail-custom-tag-label::before,
 .dark .detail-custom-tag button,
@@ -1010,7 +1009,6 @@ html { scrollbar-gutter: stable; }
 }
 
 @media (max-width: 850px) {
-  body:not(.dark) #detail .close { background: var(--paper); }
   .content { display: flex; flex-direction: column; gap: 0; }
   .results { display: contents; }
   .results-head { order: 1; }
@@ -1141,7 +1139,6 @@ html { scrollbar-gutter: stable; }
 }
 .close:hover,
 .close:focus-visible,
-body.dark #detail #closeDetail:is(:hover, :focus-visible),
 .detail-tag-suggestions-close:hover,
 .detail-tag-suggestions-close:focus-visible,
 .brand-suggestions-close:hover,
@@ -1294,13 +1291,9 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
 .detail-edit-icon-actions .material-symbols-rounded { font-size:19px; }
 .detail-edit-actions .detail-delete-figure { color:var(--accent); }
 .detail-edit-icon-actions :is(.detail-delete-figure,.detail-hide-figure):hover,
-.detail-edit-icon-actions :is(.detail-delete-figure,.detail-hide-figure):focus-visible,
-.detail-edit-actions [data-detail-edit-cancel]:hover,
-.detail-edit-actions [data-detail-edit-cancel]:focus-visible { background:color-mix(in srgb,var(--ink) 8%,var(--paper)); }
+.detail-edit-icon-actions :is(.detail-delete-figure,.detail-hide-figure):focus-visible { background:color-mix(in srgb,var(--ink) 8%,var(--paper)); }
 @media(prefers-reduced-motion:reduce){.detail-edit-status-actions button,.detail-edit-actions button[type="submit"]{transition:none}.detail-edit-status-actions button:hover{transform:none}}
-body.dark .detail-actions button:not(.detail-secondary-action, [aria-pressed="true"]):focus-visible,
-body.dark .detail-edit-actions [data-detail-edit-cancel]:hover,
-body.dark .detail-edit-actions [data-detail-edit-cancel]:focus-visible {
+body.dark .detail-actions button:not(.detail-secondary-action, [aria-pressed="true"]):focus-visible {
   border-color:var(--line);
   background:color-mix(in srgb,var(--bg) 88%,var(--ink)) !important;
   color:var(--ink);
