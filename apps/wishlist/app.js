@@ -587,6 +587,7 @@ function detailFieldRows(entries) {
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
   const storageSet = isSet && item.fromStorage;
+  detail.classList.toggle('storage-set-detail', storageSet);
   detail.classList.remove('photo-zoomed', 'part-photo-zoomed');
   $('#close-detail').setAttribute('aria-label', 'Close details');
   detail.classList.add('wishlist-minifig-detail');
@@ -634,8 +635,8 @@ function openDetail(item, minifigs = []) {
   const tags = $('#detail-wishlist-tags');
   tags.replaceChildren(...(item.tags || []).map(tag => node('li', '', tag)));
   tags.hidden = !item.tags?.length;
-  const link = catalogueLink(item, 'detail-link', !storageSet);
-  link.append(storageSet ? 'Open on Brickset' : 'Open in BrickLink');
+  const link = catalogueLink(item, 'detail-link', true);
+  link.append(storageSet ? 'Open on BrickLink' : 'Open in BrickLink');
   $('#detail-catalogue').replaceChildren(link);
   prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
