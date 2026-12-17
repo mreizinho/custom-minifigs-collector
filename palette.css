@@ -1332,8 +1332,8 @@ body:not(.dark) .detail-actions button:not(.detail-secondary-action, [aria-press
     top: auto;
     right: max(14px, env(safe-area-inset-right));
     bottom: max(26px, env(safe-area-inset-bottom));
-    width: 48px;
-    height: 48px;
+    width: 58px;
+    height: 58px;
     z-index: 3;
     box-shadow: 0 3px 8px #0004;
   }
