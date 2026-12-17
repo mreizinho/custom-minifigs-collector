@@ -215,6 +215,10 @@ body, :host {
 }
 
 .card[data-item-type="sets"] .image-wrap { background-color: #fff; }
+:is(body.dark, :root[data-theme="dark"]) :is(#catalogue:not(.list), #items:not([data-view="list"])) .card[data-item-type="sets"] {
+  --photo-background: #fff;
+  --photo: var(--photo-background);
+}
 :is(#catalogue:not(.list), #items:not([data-view="list"])) .card[data-item-type="sets"] .image-wrap img:not(.fallback) {
   position: absolute;
   inset: 5px;
