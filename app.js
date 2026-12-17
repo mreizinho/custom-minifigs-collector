@@ -136,7 +136,11 @@ collectionPager.className = 'brickset-pagination brickset-pagination-bottom wish
 collectionPager.hidden = true;
 collectionPager.setAttribute('aria-label', 'Collection pages');
 $('#catalogue').after(collectionPager);
-window.collectorCatalogue.installMobilePageSwipe($('#catalogue'), () => window.collectorCatalogue.source ? null : collectionPager);
+window.collectorCatalogue.installMobilePageSwipe($('#catalogue'), () => window.collectorCatalogue.source ? null : collectionPager, step => {
+  const size = window.collectorCatalogue.pageSize;
+  const start = (collectionPage + step) * size;
+  return filtered().slice(start, start + size).map(collectionCard);
+});
 let collectionPage = 0, collectionResultKey = '', visibleCollectionItems = [];
 const topCollectionPager = $('#cataloguePageIndicator');
 window.collectorCatalogue.setupPageSize(topCollectionPager, () => render());
@@ -160,11 +164,7 @@ function paginateCollection(items) {
   renderPagination(topCollectionPager, collectionPage, pages, step => changeCollectionPage(step, false));
   return items.slice(start, end);
 }
-function render(){
-  const items=filtered(),catalogue=$('#catalogue');
-  catalogue.replaceChildren();
-  visibleCollectionItems = paginateCollection(items);
-  visibleCollectionItems.forEach(f=>{
+function collectionCard(f) {
     const {card:root,image,imageWrap,imageButton,actions}=window.collectorCatalogue.createCard({
       name:f.name,metadata:f.brand,badge:f.condition?statusLabel(f):'',open:()=>openDetail(f)
     });
@@ -211,8 +211,13 @@ function render(){
     own.setAttribute('aria-pressed',owned||preordered);wish.setAttribute('aria-pressed',wished);
     own.onclick=event=>{event.stopPropagation();toggleOwned(f)};
     wish.onclick=event=>{event.stopPropagation();toggleWished(f)};
-    catalogue.append(root);
-  });
+    return root;
+}
+function render(){
+  const items=filtered(),catalogue=$('#catalogue');
+  catalogue.replaceChildren();
+  visibleCollectionItems = paginateCollection(items);
+  catalogue.append(...visibleCollectionItems.map(collectionCard));
   const hiddenView=$('#search').value.toLowerCase().trim().split(/\s+/).includes('hide'),catalogueTotal=figures.filter(figure=>hiddenView?isHidden(figure):!isHidden(figure)).length;
   $('#resultCount').textContent=`${activeCollection.toUpperCase()}: Showing ${formatFigureCount(items.length)} of ${formatFigureCount(catalogueTotal)} minifigs`;
   const emptyState=$('#empty'),emptyAction=$('#resetEmpty'),emptyCollection=figures.length===0;

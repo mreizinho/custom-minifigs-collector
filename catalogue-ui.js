@@ -216,25 +216,45 @@
   const pageSizes = [20, 40, 100];
   const mobilePagination = window.matchMedia?.('(max-width: 600px)');
 
-  function installMobilePageSwipe(surface, getPager) {
+  function installMobilePageSwipe(surface, getPager, renderPreview) {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let start, pageAnimation, leaving = false;
-    const resetPosition = () => {
+    let preview, previewStep;
+    const clearPreview = () => {
+      preview?.remove();
+      preview = undefined;
+      previewStep = undefined;
       surface.style.removeProperty('translate');
-      surface.style.removeProperty('opacity');
     };
-    const slideIntoPlace = (offset, opacity) => {
-      if (!offset || reducedMotion?.matches) return;
+    const showPreview = (step, distance) => {
+      if (previewStep === step && preview?.isConnected) return;
+      preview?.remove();
+      previewStep = step;
+      preview = surface.ownerDocument.createElement('div');
+      preview.className = 'catalogue-swipe-preview';
+      preview.inert = true;
+      preview.setAttribute('aria-hidden', 'true');
+      preview.style.left = `${step * distance}px`;
+      preview.append(...renderPreview(step));
+      surface.append(preview);
+    };
+    const animatePosition = (from, to, duration) => {
       pageAnimation = surface.animate?.([
-        { translate: `${offset}px 0`, opacity },
-        { translate: '0px 0', opacity: 1 }
-      ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        { translate: `${from}px 0` },
+        { translate: `${to}px 0` }
+      ], { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+      return pageAnimation;
     };
     const settle = () => {
-      const { offset, opacity } = start || {};
+      if (!start) return;
+      const { offset } = start;
       start = undefined;
-      resetPosition();
-      slideIntoPlace(offset, opacity);
+      const animation = offset && !reducedMotion?.matches && animatePosition(offset, 0, 220);
+      if (!animation) return clearPreview();
+      animation.onfinish = () => {
+        animation.cancel();
+        clearPreview();
+      };
     };
     surface.classList.add('catalogue-page-swipe');
     surface.addEventListener('touchstart', event => {
@@ -244,7 +264,7 @@
       const pager = getPager();
       if (!pager || pager.hidden) return;
       const touch = event.touches[0];
-      start = { pager, id: touch.identifier, x: touch.clientX, y: touch.clientY, time: event.timeStamp, offset: 0, opacity: 1 };
+      start = { pager, id: touch.identifier, x: touch.clientX, y: touch.clientY, time: event.timeStamp, offset: 0, distance: surface.clientWidth + 12 };
     }, { passive: true });
     surface.addEventListener('touchmove', event => {
       if (!start) return;
@@ -268,11 +288,10 @@
       if (reducedMotion?.matches) return;
       const direction = dx < 0 ? 'next' : 'previous';
       const canChange = start.pager.querySelector(`[data-page-control="${direction}"]:enabled`);
-      const travel = surface.clientWidth * 0.65;
-      start.offset = Math.sign(dx) * Math.min(Math.abs(dx) * (canChange ? 0.92 : 0.18), canChange ? travel : 36);
-      start.opacity = canChange && travel ? 1 - 0.38 * Math.abs(start.offset) / travel : 1;
+      if (canChange) showPreview(dx < 0 ? 1 : -1, start.distance);
+      else clearPreview();
+      start.offset = Math.sign(dx) * Math.min(Math.abs(dx) * (canChange ? 1 : 0.18), canChange ? start.distance : 36);
       surface.style.translate = `${start.offset}px 0`;
-      surface.style.opacity = String(start.opacity);
     }, { passive: true });
     surface.addEventListener('touchcancel', settle, { passive: true });
     surface.addEventListener('touchend', event => {
@@ -292,24 +311,21 @@
       if (!button) return settle();
       start = undefined;
       pageAnimation?.cancel();
-      resetPosition();
       if (reducedMotion?.matches || !surface.animate) {
+        clearPreview();
         button.click();
         return;
       }
-      const sign = Math.sign(dx);
-      const distance = Math.max(surface.clientWidth * 0.55, Math.abs(gesture.offset) + 32);
+      const step = dx < 0 ? 1 : -1;
+      showPreview(step, gesture.distance);
       leaving = true;
-      pageAnimation = surface.animate([
-        { translate: `${gesture.offset}px 0`, opacity: gesture.opacity },
-        { translate: `${sign * distance}px 0`, opacity: 0.12 }
-      ], { duration: 130, easing: 'ease-in', fill: 'forwards' });
-      pageAnimation.onfinish = () => {
+      const animation = animatePosition(gesture.offset, -step * gesture.distance, 260);
+      animation.onfinish = () => {
         leaving = false;
-        pageAnimation.cancel();
+        animation.cancel();
+        clearPreview();
         if (gesture.pager !== getPager() || gesture.pager.hidden || !button.isConnected) return;
         button.click();
-        slideIntoPlace(-sign * distance, 0.12);
       };
     }, { passive: false });
   }

@@ -72,11 +72,17 @@ const typeFilters = [$('#minifigs-filter'), $('#sets-filter')];
 let storageMode;
 let resultsPage = 0;
 let resultsKey = '';
+let pagedResults = [];
+let detailMinifigs = [];
 const pager = node('nav', 'wishlist-pagination');
 pager.hidden = true;
 pager.setAttribute('aria-label', 'Wishlist result pages');
 if (!integration) $('#items').after(pager);
-window.collectorCatalogue.installMobilePageSwipe($('#items'), () => integration && !window.collectorCatalogue.source ? null : pager);
+window.collectorCatalogue.installMobilePageSwipe($('#items'), () => integration && !window.collectorCatalogue.source ? null : pager, step => {
+  const size = window.collectorCatalogue.pageSize;
+  const start = (resultsPage + step) * size;
+  return pagedResults.slice(start, start + size).map(item => card(item, detailMinifigs));
+});
 const addOptions = $('#wishlist-add-options');
 const backToAdd = $('#back-to-add');
 const addOptionSections = [...addOptions.querySelectorAll('[data-add-option]')];
@@ -1173,10 +1179,11 @@ function render() {
   const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
   $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
   if (storageMode?.status) $('#summary').textContent += ' · ' + storageMode.status;
-  const minifigs = visible.filter(item => item.type === 'minifigs');
+  pagedResults = visible;
+  detailMinifigs = visible.filter(item => item.type === 'minifigs');
   const selectedStorageTags = storageFilters.map(({ selected }) => [...selected].sort());
   const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, forSale, [...selectedThemes].sort(), selectedStorageTags, sortField, sortDirection]);
-  $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, minifigs)));
+  $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, detailMinifigs)));
   $('#empty').hidden = visible.length !== 0;
   const emptyTitle = all.length ? 'No items match these filters.' : storageMode ? 'No Storage items to display' : 'Wishlist is empty';
   if (integration) {

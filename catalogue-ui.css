@@ -505,7 +505,16 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 
 @media (max-width: 600px) {
   body:has(.catalogue-page-swipe) { overflow-x: clip; }
-  .catalogue-page-swipe { touch-action: pan-y pinch-zoom; }
+  .catalogue-page-swipe { position: relative; touch-action: pan-y pinch-zoom; }
+  .catalogue-swipe-preview {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    display: inherit;
+    grid-template-columns: inherit;
+    gap: inherit;
+    pointer-events: none;
+  }
 }
 
 .wishlist-pagination > button[data-page-control] > .material-symbols-rounded {
