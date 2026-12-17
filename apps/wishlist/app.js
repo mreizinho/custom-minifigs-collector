@@ -601,17 +601,18 @@ function openDetail(item, minifigs = []) {
     addDetailNavigation(item, minifigs);
     addDetailSwipe(zoom, photo, item, minifigs);
   }
-  const storageFields = storageSet ? [
+  const price = item.price == null ? '' : formatPrice(item.price);
+  const setFields = storageSet ? [
     ['Status', statuses[item.status] || ''],
-    ['Price RRP', item.price === null ? '' : formatPrice(item.price)],
+    ['Price RRP', price],
     ['Price AVG BL', item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice)],
     ['Price MIN EUR', item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur)],
     ['Location', item.location || ''],
     ['Quantity', item.quantity]
-  ] : [];
+  ] : isSet ? [['Price', price]] : [];
   const fields = item.fromStorage && !isSet ? [
     ['Theme', item.group],
-    ['Unit price', item.price === null ? '' : formatPrice(item.price)],
+    ['Unit price', price],
     ['Quantity', item.quantity],
     ['Location', item.location || '']
   ] : [['Theme', item.group]];
@@ -621,12 +622,13 @@ function openDetail(item, minifigs = []) {
     return row;
   });
   $('#detail-fields').replaceChildren(...fieldRows(fields));
-  const storageDetails = $('#detail-storage-fields');
-  storageDetails.replaceChildren(...fieldRows(storageFields));
-  storageDetails.hidden = !storageSet;
+  const setDetails = $('#detail-storage-fields');
+  const setDetailRows = fieldRows(setFields);
+  setDetails.replaceChildren(...setDetailRows);
+  setDetails.hidden = !setDetailRows.length;
   const notes = $('#detail-notes');
   const actions = detail.querySelector('.detail-actions');
-  actions.after(notes);
+  (isSet && !storageSet ? setDetails : actions).after(notes);
   notes.hidden = !item.notes;
   notes.textContent = item.notes;
   const tags = $('#detail-wishlist-tags');
