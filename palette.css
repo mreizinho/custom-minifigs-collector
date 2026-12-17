@@ -1060,7 +1060,6 @@ html { scrollbar-gutter: stable; }
   .toolbar { display:grid; grid-template-columns:minmax(0,1fr) 48px; width:100%; }
   .toolbar .search { display:flex; width:100%; min-width:0; }
   .add-figure { position:static; width:48px; height:48px; margin:0; border-radius:0; box-shadow:none; }
-  .add-figure.is-floating { top:auto; right:max(8px,env(safe-area-inset-right)); bottom:max(20px,env(safe-area-inset-bottom)); width:49px; height:49px; }
   .quick-search.is-visible { top:auto; right:max(8px,env(safe-area-inset-right)); bottom:max(81px,calc(env(safe-area-inset-bottom) + 61px)); }
   .quick-search.is-visible { border:0; outline:1px solid var(--line); outline-offset:-1px; }
   .quick-search input { height:51px; }
@@ -1327,17 +1326,22 @@ body:not(.dark) .detail-actions button:not(.detail-secondary-action, [aria-press
   .detail-edit-form{min-height:auto}.detail-edit-name-row,.detail-edit-brand-origin{grid-template-columns:1fr}.detail-edit-value{grid-template-columns:68px 89px minmax(100px,1fr)}.detail-edit-actions{grid-template-columns:auto 1fr auto auto}
 }
 @media(max-width:600px){
+  .add-figure.is-floating,
   #detail .detail-edit-button {
     position: fixed;
     top: auto;
-    right: max(14px, env(safe-area-inset-right));
-    bottom: max(26px, env(safe-area-inset-bottom));
-    width: 58px;
-    height: 58px;
-    z-index: 3;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    width: 49px;
+    height: 49px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--accent);
+    color: #fff;
     box-shadow: 0 3px 8px #0004;
   }
-  #detail .detail-edit-button .material-symbols-rounded { font-size: 25px; }
+  #detail .detail-edit-button { z-index: 3; }
+  #detail .detail-edit-button .material-symbols-rounded { font-size: 27px; }
   #detail.image-zoomed .detail-edit-button{display:none}
 }
 
