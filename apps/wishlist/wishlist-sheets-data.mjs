@@ -23,12 +23,13 @@ export const storageSheets = ['Storage Minifigs', 'Storage Sets'];
 
 const storageSetFields = { price: 'Price RRP', location: 'Location', notes: 'Notes' };
 
-export async function updateStorageSet(request, rows, { id, before, after }) {
-  const validFields = fields => fields && (fields.price === null
-    || (typeof fields.price === 'number' && Number.isFinite(fields.price) && fields.price >= 0))
-    && typeof fields.location === 'string' && fields.location.length <= 500
-    && typeof fields.notes === 'string' && fields.notes.length <= 2000;
-  if (typeof id !== 'string' || !patterns.sets.test(id) || !validFields(before) || !validFields(after)) {
+export async function updateStorageSet(request, rows, { id, before, after }, sheetId) {
+  const deleting = after === null;
+  const validFields = fields => fields && (fields.price === null || Number.isFinite(fields.price))
+    && typeof fields.location === 'string' && typeof fields.notes === 'string';
+  if (typeof id !== 'string' || !patterns.sets.test(id) || !validFields(before)
+    || (deleting ? !Number.isInteger(sheetId) : !validFields(after)
+      || after.price < 0 || after.location.length > 500 || after.notes.length > 2000)) {
     throw Object.assign(Error('Invalid Storage set details.'), { status: 400 });
   }
   const columns = new Map((rows[0] || []).map((label, index) => [label, index]));
@@ -39,10 +40,19 @@ export async function updateStorageSet(request, rows, { id, before, after }) {
   const matchingRows = rows.slice(1).map((row, index) => ({ row, number: index + 2 }))
     .filter(({ row }) => String(row[columns.get('ID')] ?? '').trim() === id);
   const matchingItems = items.filter(item => item.id === id);
+  const matchFields = Object.keys(storageSetFields);
+  if (deleting) matchFields.push('name', 'group', 'quantity', 'status', 'image', 'averageBrickLinkPrice', 'minimumPriceEur');
   const matches = matchingRows.filter((_, index) =>
-    Object.keys(storageSetFields).every(field => matchingItems[index]?.[field] === before[field]));
+    matchFields.every(field => matchingItems[index]?.[field] === before[field]));
   if (matches.length !== 1) {
     throw Object.assign(Error('This Storage set changed or has duplicate rows. Reopen Storage and try again.'), { status: 409 });
+  }
+  if (deleting) {
+    const startIndex = matches[0].number - 1;
+    await request(':batchUpdate', { requests: [
+      { deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex, endIndex: startIndex + 1 } } }
+    ] });
+    return;
   }
   const data = Object.entries(storageSetFields).filter(([field]) => after[field] !== before[field]).map(([field, label]) => {
     let column = '';

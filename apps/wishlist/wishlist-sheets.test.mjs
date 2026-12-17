@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { headers, setsHeaders, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow } from './wishlist-sheets-data.mjs';
+import { headers, setsHeaders, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow, readStorageItems, updateStorageSet } from './wishlist-sheets-data.mjs';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
 import { hasWishlistShare, wishlistOwnerProfile } from './sheets-api.mjs';
 import worker from '../../worker/reminder-api.js';
@@ -9,6 +9,23 @@ const item = (id, name, type = 'minifigs') => ({ id, name, type, notes: '=litera
 const change = (item, operation) => ({ id: item.id, type: item.type, item, operation });
 const historyRow = ({ id, item, operation }, action = item ? 'Saved' : 'Removed') =>
   [id, ...Array(8).fill(''), action, operation, item ? JSON.stringify(item) : ''];
+
+test('Storage deletion targets the confirmed row and rejects stale or identical duplicates', async () => {
+  const header = ['ID', 'Name', 'Price RRP', 'Location', 'Notes', 'Quantity'];
+  const other = [3836, 'Magikus', 20, 'Attic', '', 1];
+  const target = [3836, 'Magikus', 20, 'Attic', '', 2];
+  const rows = [header, other, target];
+  const before = readStorageItems([[], rows])[1];
+  const edit = { id: '3836', before, after: null };
+  const requests = [];
+  await updateStorageSet((...args) => requests.push(args), rows, edit, 17);
+  assert.deepEqual(requests, [[':batchUpdate', { requests: [
+    { deleteDimension: { range: { sheetId: 17, dimension: 'ROWS', startIndex: 2, endIndex: 3 } } }
+  ] }]]);
+  const shouldNotWrite = () => assert.fail('Unexpected Storage write');
+  await assert.rejects(() => updateStorageSet(shouldNotWrite, [header, other], edit, 17), { status: 409 });
+  await assert.rejects(() => updateStorageSet(shouldNotWrite, [...rows, target], edit, 17), { status: 409 });
+});
 
 test('invitation identifies the owner of the linked spreadsheet', async () => {
   const photoLink = 'https://lh3.googleusercontent.com/owner-photo';

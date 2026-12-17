@@ -122,12 +122,20 @@ export async function wishlistResponse(request, env, user, origin, json, project
       const query = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
       for (const title of storageSheets) query.append('ranges', "'" + title + "'");
       const readTabs = async () => (await sheetsRequest('/values:batchGet?' + query)).valueRanges.map(tab => tab.values || []);
+      const setEdit = message.storageSetEdit;
+      const deletingSet = setEdit?.after === null;
+      let sheetId;
+      if (deletingSet) {
+        if (!message.scope) return reply({ error: 'Reopen Storage before deleting a set.' }, 409);
+        const workbook = await sheetsRequest('?fields=sheets.properties(sheetId,title)');
+        sheetId = workbook.sheets?.find(sheet => sheet.properties?.title === storageSheets[1])?.properties.sheetId;
+      }
       let tabs = await readTabs();
-      if (message.storageSetEdit) {
-        await updateStorageSet(sheetsRequest, tabs[1] || [], message.storageSetEdit);
+      if (setEdit) {
+        await updateStorageSet(sheetsRequest, tabs[1] || [], setEdit, sheetId);
         tabs = await readTabs();
       }
-      return reply({ items: readStorageItems(tabs), storageSetUpdated: Boolean(message.storageSetEdit) }, 200);
+      return reply({ scope, items: readStorageItems(tabs), storageSetUpdated: Boolean(setEdit), storageSetDeleted: deletingSet }, 200);
     }
     const items = await synchronizeWishlist(sheetsRequest, message);
     if (user.localId === env.WISHLIST_OWNER_UID && await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env)) !== id) {

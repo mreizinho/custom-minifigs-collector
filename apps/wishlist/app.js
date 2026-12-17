@@ -1331,6 +1331,7 @@ let initialItemEdit;
 let savingStorageSet;
 const editFooterCancel = $('#edit-footer-cancel');
 const editScrapped = $('#edit-scrapped');
+const removeItemButton = $('#remove');
 const editorSubmit = form.querySelector('[type="submit"]');
 
 function itemEditState() {
@@ -1352,32 +1353,38 @@ function finishItemEdit(item) {
     returnFromItemEdit?.(item);
   }, true);
 }
-async function saveStorageSet(item) {
+async function changeStorageSet(item, after) {
   const session = storageMode;
   if (!session || savingStorageSet === item) return;
+  const deleting = after === null;
   savingStorageSet = item;
-  editorSubmit.disabled = true;
-  feedback.textContent = 'Saving…';
-  const before = { price: item.price ?? null, location: item.location || '', notes: item.notes || '' };
-  const after = {
-    price: field('price').value === '' ? null : field('price').valueAsNumber,
-    location: field('location').value.trim(),
-    notes: field('notes').value.trim()
-  };
+  editorSubmit.disabled = removeItemButton.disabled = true;
+  feedback.textContent = deleting ? 'Deleting…' : 'Saving…';
+  const before = { ...item, price: item.price ?? null, location: item.location || '', notes: item.notes || '' };
   try {
     const saved = await accountApi.syncAccount(accountUser, {
-      storage: true, pending: [], legacy: [], storageSetEdit: { id: item.id, before, after }
+      storage: true, scope: session.scope, pending: [], legacy: [], storageSetEdit: { id: item.id, before, after }
     });
-    if (!saved.storageSetUpdated) throw Error('Storage editing is temporarily unavailable.');
+    if (!saved.storageSetUpdated || (deleting && !saved.storageSetDeleted)) {
+      throw Error('Storage changes are temporarily unavailable.');
+    }
     if (storageMode !== session) return;
     session.items = saved.items;
     render();
-    if (editor.open && editing === item) finishItemEdit({ ...item, ...after });
+    if (editor.open && editing === item) {
+      if (deleting) editor.close();
+      else finishItemEdit({ ...item, ...after });
+    }
   } catch (error) {
-    if (editor.open && editing === item) feedback.textContent = error.message || 'The Storage set could not be saved.';
+    if (editor.open && editing === item) {
+      feedback.textContent = error.message || (deleting ? 'The Storage set could not be deleted.' : 'The Storage set could not be saved.');
+    }
   } finally {
     if (savingStorageSet === item) savingStorageSet = undefined;
-    if (editor.open && editing === item && feedback.textContent !== 'Saving…') updateItemEditFooter();
+    if (editor.open && editing === item) {
+      removeItemButton.disabled = false;
+      if (feedback.textContent !== 'Saving…') updateItemEditFooter();
+    }
   }
 }
 editFooterCancel.addEventListener('click', () => finishItemEdit(editing));
@@ -1428,8 +1435,12 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   importPreview.removeAttribute('src');
   lookupButton.hidden = !item || isSet || !hasLocalCatalogue;
   lookupButton.textContent = 'Get BrickLink theme';
-  editScrapped.parentElement.hidden = !editingItem || storageSet;
-  editScrapped.hidden = !editingItem || !isSet;
+  editScrapped.parentElement.hidden = !editingItem;
+  removeItemButton.disabled = Boolean(item && savingStorageSet === item);
+  const removeLabel = storageSet ? 'Delete from Storage' : 'Remove from Wishlist';
+  removeItemButton.title = removeLabel;
+  removeItemButton.setAttribute('aria-label', removeLabel);
+  editScrapped.hidden = !editingItem || !isSet || storageSet;
   editScrapped.setAttribute('aria-pressed', String(item?.status === 'scrapped'));
   $('#quantity-field').hidden = addingSet;
   $('#priority-field').hidden = isSet;
@@ -2044,7 +2055,11 @@ form.addEventListener('submit', event => {
   if (editorFields.hidden) return;
   if (editor.classList.contains('minifig-edit-dialog') && editorSubmit.disabled) return;
   if (editing?.fromStorage) {
-    void saveStorageSet(editing);
+    void changeStorageSet(editing, {
+      price: field('price').value === '' ? null : field('price').valueAsNumber,
+      location: field('location').value.trim(),
+      notes: field('notes').value.trim()
+    });
     return;
   }
   if (!validateId()) return;
@@ -2084,8 +2099,13 @@ form.addEventListener('submit', event => {
   }
 });
 
-$('#remove').addEventListener('click', () => {
-  if (!editing || editing.fromStorage || !confirm('Remove ' + editing.name + ' from your wishlist?')) return;
+removeItemButton.addEventListener('click', () => {
+  if (!editing) return;
+  if (editing.fromStorage) {
+    if (confirm(`Delete “${editing.name}” (${editing.id}) from Storage Sets?`)) void changeStorageSet(editing, null);
+    return;
+  }
+  if (!confirm('Remove ' + editing.name + ' from your wishlist?')) return;
   try {
     persist(items.filter(item => item !== editing));
     editor.close();
@@ -2332,9 +2352,10 @@ if (integration) integration.connect({
       inputs.forEach(input => { input.checked = input.value === 'sets'; });
       selectedThemes.clear();
       $('#search').value = '';
-      accountApi.syncAccount(accountUser, { storage: true, pending: [], legacy: [] }).then(({ items }) => {
+      accountApi.syncAccount(accountUser, { storage: true, pending: [], legacy: [] }).then(({ items, scope }) => {
         if (storageMode !== session) return;
         session.items = items;
+        session.scope = scope;
         session.status = '';
         render();
       }).catch(() => {
