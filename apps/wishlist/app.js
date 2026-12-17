@@ -584,61 +584,9 @@ function detailFieldRows(entries) {
   });
 }
 
-function openStorageSetEditor(item) {
-  const session = storageMode;
-  const editorForm = $('#storage-set-editor');
-  const details = $('#minifig-details');
-  const feedback = $('#storage-set-feedback');
-  const saveButton = editorForm.querySelector('[type="submit"]');
-  const cancel = editorForm.querySelector('[data-detail-edit-cancel]');
-  const fields = editorForm.elements;
-  const before = { price: item.price ?? null, location: item.location || '', notes: item.notes || '' };
-  for (const [name, value] of Object.entries(before)) fields.namedItem(name).value = value ?? '';
-  $('#storage-set-extra').replaceChildren(...detailFieldRows([
-    ['Status', statuses[item.status] || item.status || ''],
-    ['Price AVG BL', item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice)],
-    ['Price MIN EUR', item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur)],
-    ['Quantity', item.quantity]
-  ]));
-  feedback.textContent = '';
-  saveButton.disabled = cancel.disabled = false;
-  details.hidden = true;
-  editorForm.hidden = false;
-  cancel.onclick = () => openDetail(item);
-  const save = async event => {
-    event.preventDefault();
-    if (!session || storageMode !== session || saveButton.disabled) return;
-    saveButton.disabled = cancel.disabled = true;
-    feedback.textContent = 'Saving…';
-    const after = {
-      price: fields.price.value === '' ? null : fields.price.valueAsNumber,
-      location: fields.location.value.trim(),
-      notes: fields.notes.value.trim()
-    };
-    const stillOpen = () => detail.open && !editorForm.hidden && editorForm.onsubmit === save;
-    try {
-      const saved = await accountApi.syncAccount(accountUser, {
-        storage: true, pending: [], legacy: [], storageSetEdit: { id: item.id, before, after }
-      });
-      if (!saved.storageSetUpdated) throw Error('Storage editing is temporarily unavailable.');
-      if (storageMode !== session) return;
-      session.items = saved.items;
-      render();
-      if (stillOpen()) openDetail({ ...item, ...after });
-    } catch (error) {
-      if (stillOpen()) feedback.textContent = error.message || 'The Storage set could not be saved.';
-    } finally {
-      if (stillOpen()) saveButton.disabled = cancel.disabled = false;
-    }
-  };
-  editorForm.onsubmit = save;
-  fields.price.focus({ preventScroll: true });
-}
-
 function openDetail(item, minifigs = []) {
   const isSet = item.type === 'sets';
   const storageSet = isSet && item.fromStorage;
-  $('#storage-set-editor').hidden = true;
   detail.classList.remove('photo-zoomed', 'part-photo-zoomed');
   $('#close-detail').setAttribute('aria-label', 'Close details');
   detail.classList.add('wishlist-minifig-detail');
@@ -691,10 +639,6 @@ function openDetail(item, minifigs = []) {
   $('#detail-catalogue').replaceChildren(link);
   prepareDetailParts(item);
   $('#edit-detail').onclick = () => {
-    if (storageSet) {
-      openStorageSetEditor(item);
-      return;
-    }
     const edit = () => {
       detail.close();
       openEditor(item, item.type, { returnToDetail: saved => openDetail(saved, minifigs.map(entry => entry === item ? saved : entry)) });
@@ -1384,6 +1328,7 @@ function showImportReview(visible, code = '') {
 
 let returnFromItemEdit;
 let initialItemEdit;
+let savingStorageSet;
 const editFooterCancel = $('#edit-footer-cancel');
 const editScrapped = $('#edit-scrapped');
 const editorSubmit = form.querySelector('[type="submit"]');
@@ -1396,7 +1341,7 @@ function updateItemEditFooter() {
   if (!editor.classList.contains('minifig-edit-dialog')) return;
   const dirty = itemEditState() !== initialItemEdit;
   form.classList.toggle('is-dirty', dirty);
-  editorSubmit.disabled = !dirty;
+  editorSubmit.disabled = !dirty || Boolean(savingStorageSet && savingStorageSet === editing);
   editFooterCancel.textContent = dirty ? 'Cancel' : 'Close';
 }
 
@@ -1407,9 +1352,37 @@ function finishItemEdit(item) {
     returnFromItemEdit?.(item);
   }, true);
 }
+async function saveStorageSet(item) {
+  const session = storageMode;
+  if (!session || savingStorageSet === item) return;
+  savingStorageSet = item;
+  editorSubmit.disabled = true;
+  feedback.textContent = 'Saving…';
+  const before = { price: item.price ?? null, location: item.location || '', notes: item.notes || '' };
+  const after = {
+    price: field('price').value === '' ? null : field('price').valueAsNumber,
+    location: field('location').value.trim(),
+    notes: field('notes').value.trim()
+  };
+  try {
+    const saved = await accountApi.syncAccount(accountUser, {
+      storage: true, pending: [], legacy: [], storageSetEdit: { id: item.id, before, after }
+    });
+    if (!saved.storageSetUpdated) throw Error('Storage editing is temporarily unavailable.');
+    if (storageMode !== session) return;
+    session.items = saved.items;
+    render();
+    if (editor.open && editing === item) finishItemEdit({ ...item, ...after });
+  } catch (error) {
+    if (editor.open && editing === item) feedback.textContent = error.message || 'The Storage set could not be saved.';
+  } finally {
+    if (savingStorageSet === item) savingStorageSet = undefined;
+    if (editor.open && editing === item && feedback.textContent !== 'Saving…') updateItemEditFooter();
+  }
+}
 editFooterCancel.addEventListener('click', () => finishItemEdit(editing));
 editScrapped.addEventListener('click', () => {
-  if (editing?.type !== 'sets') return;
+  if (editing?.type !== 'sets' || editing.fromStorage) return;
   const status = field('status');
   const scrapped = status.value !== 'scrapped';
   status.value = scrapped ? 'scrapped' : editing.status === 'scrapped' ? 'wanted' : editing.status;
@@ -1431,6 +1404,7 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   feedback.textContent = '';
   idInput.readOnly = Boolean(item);
   const isSet = editorType === 'sets';
+  const storageSet = isSet && Boolean(item?.fromStorage);
   const addingSet = isSet && !item;
   const editingItem = Boolean(item);
   editor.classList.toggle('minifig-edit-dialog', editingItem);
@@ -1454,12 +1428,21 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   importPreview.removeAttribute('src');
   lookupButton.hidden = !item || isSet || !hasLocalCatalogue;
   lookupButton.textContent = 'Get BrickLink theme';
-  editScrapped.parentElement.hidden = !editingItem;
+  editScrapped.parentElement.hidden = !editingItem || storageSet;
   editScrapped.hidden = !editingItem || !isSet;
   editScrapped.setAttribute('aria-pressed', String(item?.status === 'scrapped'));
   $('#quantity-field').hidden = addingSet;
   $('#priority-field').hidden = isSet;
   field('price').readOnly = !isSet;
+  $('#editor-price-label').textContent = storageSet ? 'Price RRP (€)' : 'Price (€)';
+  $('#storage-editor-fields').hidden = !storageSet;
+  for (const name of ['name', 'group', 'quantity']) field(name).readOnly = storageSet;
+  if (storageSet) {
+    field('location').value = item.location || '';
+    field('storageStatus').value = statuses[item.status] || item.status || '';
+    field('storageAverage').value = item.averageBrickLinkPrice == null ? '' : formatPrice(item.averageBrickLinkPrice);
+    field('storageMinimum').value = item.minimumPriceEur == null ? '' : formatPrice(item.minimumPriceEur);
+  }
   field('price').placeholder = !isSet && !hasLocalCatalogue && item ? 'Import a price from the local wishlist' : '';
   $('#refresh-price').hidden = isSet || !hasLocalCatalogue;
   $('#editor-title').textContent = editingItem ? 'Edit Info' : (item ? 'Edit ' : 'Add ') + (isSet ? 'set' : 'minifig');
@@ -2060,6 +2043,10 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   if (editorFields.hidden) return;
   if (editor.classList.contains('minifig-edit-dialog') && editorSubmit.disabled) return;
+  if (editing?.fromStorage) {
+    void saveStorageSet(editing);
+    return;
+  }
   if (!validateId()) return;
   const id = normalizedId();
   const name = field('name').value.trim();
@@ -2098,7 +2085,7 @@ form.addEventListener('submit', event => {
 });
 
 $('#remove').addEventListener('click', () => {
-  if (!editing || !confirm('Remove ' + editing.name + ' from your wishlist?')) return;
+  if (!editing || editing.fromStorage || !confirm('Remove ' + editing.name + ' from your wishlist?')) return;
   try {
     persist(items.filter(item => item !== editing));
     editor.close();
