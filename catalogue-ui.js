@@ -208,16 +208,81 @@
     const doc = pager.ownerDocument;
     const control = doc.createElement('div');
     control.className = 'catalogue-page-size';
-    control.innerHTML = '<label>Items per page <span class="catalogue-page-size-select"><select></select><span class="material-symbols-rounded select-arrow" aria-hidden="true">expand_more</span></span></label>';
+    const menuId = `${pager.id}-page-size-menu`;
+    control.innerHTML = `
+      <span>Items per page</span>
+      <div class="catalogue-page-size-select">
+        <button type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}">
+          <span class="catalogue-page-size-value"></span>
+          <span class="material-symbols-rounded select-arrow" aria-hidden="true">expand_more</span>
+        </button>
+        <div id="${menuId}" class="sort-menu" role="menu" aria-label="Items per page" hidden></div>
+      </div>`;
     pager.before(control);
-    const select = control.querySelector('select');
-    for (const size of pageSizes) select.add(new Option(String(size)));
-    select.value = String(pageSize);
-    select.onchange = () => {
-      pageSize = Number(select.value);
-      try { localStorage.setItem(pageSizeKey, select.value); } catch { /* Keep the in-memory preference. */ }
-      render();
+    const toggle = control.querySelector('button');
+    const menu = control.querySelector('.sort-menu');
+    const options = pageSizes.map(size => {
+      const option = doc.createElement('button');
+      option.type = 'button';
+      option.tabIndex = -1;
+      option.setAttribute('role', 'menuitemradio');
+      option.textContent = String(size);
+      option.onclick = () => {
+        pageSize = size;
+        try { localStorage.setItem(pageSizeKey, String(size)); } catch { /* Keep the in-memory preference. */ }
+        syncMenu();
+        closeMenu();
+        toggle.focus();
+        render();
+      };
+      return option;
+    });
+    menu.append(...options);
+    const syncMenu = () => {
+      toggle.querySelector('.catalogue-page-size-value').textContent = String(pageSize);
+      toggle.setAttribute('aria-label', `Items per page, ${pageSize}`);
+      options.forEach((option, index) => {
+        const selected = pageSizes[index] === pageSize;
+        option.classList.toggle('active', selected);
+        option.setAttribute('aria-checked', String(selected));
+      });
     };
+    const closeMenu = () => {
+      menu.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    };
+    const openMenu = () => {
+      syncMenu();
+      menu.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      options[pageSizes.indexOf(pageSize)].focus();
+    };
+    syncMenu();
+    toggle.onclick = () => menu.hidden ? openMenu() : closeMenu();
+    control.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !menu.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu();
+        toggle.focus();
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (menu.hidden) {
+          openMenu();
+          return;
+        }
+        const direction = event.key === 'ArrowDown' ? 1 : -1;
+        const index = options.indexOf(doc.activeElement);
+        options[(index + direction + options.length) % options.length].focus();
+      }
+    });
+    control.addEventListener('focusout', event => {
+      if (!control.contains(event.relatedTarget)) closeMenu();
+    });
+    doc.addEventListener('click', event => {
+      if (!control.contains(event.target)) closeMenu();
+    });
     mobilePagination?.addEventListener('change', render);
   }
 

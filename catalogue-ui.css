@@ -456,8 +456,7 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   justify-content: flex-end;
 }
 
-.catalogue-page-size,
-.catalogue-page-size label {
+.catalogue-page-size {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -477,22 +476,29 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   --sort-chevron-inset: 12px;
 }
 
-.catalogue-page-size-select > .select-arrow {
+.catalogue-page-size-select .select-arrow {
   pointer-events: none;
 }
 
-.catalogue-page-size .catalogue-page-size-select > select {
+.catalogue-page-size-select > button {
+  display: flex;
+  align-items: center;
   height: 40px;
   width: calc(3ch + 42px);
-  appearance: none;
   border: 1px solid var(--line);
   border-radius: 0;
   padding: 0 28px 0 12px;
-  padding-right: 28px !important;
   background: var(--paper);
-  background-image: none !important;
   color: var(--ink);
   font: inherit;
+}
+
+.catalogue-page-size-select > .sort-menu {
+  min-width: max-content;
+}
+
+.catalogue-page-size-select .sort-menu button:focus-visible {
+  background: var(--bg);
 }
 
 .catalogue-page-size:has(+ .catalogue-page-indicator:not([hidden])) { margin-inline-end: 0; }
