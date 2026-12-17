@@ -1327,7 +1327,17 @@ body:not(.dark) .detail-actions button:not(.detail-secondary-action, [aria-press
   .detail-edit-form{min-height:auto}.detail-edit-name-row,.detail-edit-brand-origin{grid-template-columns:1fr}.detail-edit-value{grid-template-columns:68px 89px minmax(100px,1fr)}.detail-edit-actions{grid-template-columns:auto 1fr auto auto}
 }
 @media(max-width:600px){
-  #detail .detail-edit-button{position:fixed;top:auto;right:max(8px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:3;box-shadow:0 3px 8px #0004}
+  #detail .detail-edit-button {
+    position: fixed;
+    top: auto;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(26px, env(safe-area-inset-bottom));
+    width: 48px;
+    height: 48px;
+    z-index: 3;
+    box-shadow: 0 3px 8px #0004;
+  }
+  #detail .detail-edit-button .material-symbols-rounded { font-size: 25px; }
   #detail.image-zoomed .detail-edit-button{display:none}
 }
 
