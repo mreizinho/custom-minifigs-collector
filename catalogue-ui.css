@@ -413,6 +413,14 @@ label[hidden]:has(> :is(#priority-filter, #for-sale-filter)) {
 .batch-tag-bar[hidden] { display:none; }
 .batch-tag-bar strong { padding:0 8px; white-space:nowrap; }
 .batch-tag-bar button { display:inline-flex; align-items:center; gap:5px; min-height:38px; border:1px solid var(--line); background:var(--paper); color:var(--ink); padding:0 12px; font-weight:600; }
+.batch-tag-bar button:not(:disabled, [data-batch-add], [aria-pressed="true"]):focus-visible {
+  background: var(--control-secondary-hover);
+}
+@media (hover: hover) {
+  .batch-tag-bar button:not(:disabled, [data-batch-add], [aria-pressed="true"]):hover {
+    background: var(--control-secondary-hover);
+  }
+}
 
 .wishlist-source .batch-tag-bar:not(.wishlist-selection-bar),
 :root.wishlist-locked .wishlist-selection-bar,
