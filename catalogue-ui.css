@@ -515,6 +515,14 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
   min-width: max-content;
 }
 
+.catalogue-page-size-select .sort-menu button {
+  grid-template-columns: minmax(max-content, 1fr) 16px;
+}
+
+.catalogue-page-size-select .sort-menu button::before {
+  order: 1;
+}
+
 .catalogue-page-size-select .sort-menu button:focus-visible {
   background: var(--bg);
 }
