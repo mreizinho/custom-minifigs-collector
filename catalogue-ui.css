@@ -180,6 +180,27 @@ body, :host {
   min-height: 40px;
   padding-inline: 13px;
 }
+:is(.detail-edit-actions .detail-delete-figure, #editor.minifig-edit-dialog #remove) {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--accent);
+}
+:is(.detail-edit-actions .detail-delete-figure, #editor.minifig-edit-dialog #remove) > .material-symbols-rounded {
+  font-size: 19px;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+:is(.detail-edit-actions .detail-delete-figure, #editor.minifig-edit-dialog #remove):focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+}
+@media (hover: hover) {
+  :is(.detail-edit-actions .detail-delete-figure, #editor.minifig-edit-dialog #remove):hover:not(:disabled) {
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  }
+}
 @media (max-width: 420px) {
   :is(#cancelAddFigure, #cancel-add-options) { padding-inline: 11px; }
 }

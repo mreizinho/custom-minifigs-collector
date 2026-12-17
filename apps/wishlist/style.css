@@ -323,8 +323,7 @@ dialog::backdrop { background: #1617129c; }
 }
 .minifig-edit-dialog form:not(.is-dirty) .editor-actions { column-gap: 0; }
 .minifig-edit-dialog .editor-actions button { min-height: 40px; padding: 0 13px; }
-#editor.minifig-edit-dialog #remove { grid-column: 1; width: 40px; }
-#editor.minifig-edit-dialog #remove .material-symbols-rounded { font-size: 19px; }
+#editor.minifig-edit-dialog #remove { grid-column: 1; }
 #edit-footer-cancel { grid-column: 3; }
 .minifig-edit-dialog .editor-actions .primary {
   grid-column: 4; width: 87px; min-width: 0; overflow: hidden; white-space: nowrap;

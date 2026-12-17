@@ -1289,9 +1289,7 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
 .detail-edit-icon-actions { display:flex; gap:6px; }
 .detail-edit-icon-actions button { width:40px; padding:0; }
 .detail-edit-icon-actions .material-symbols-rounded { font-size:19px; }
-.detail-edit-actions .detail-delete-figure { color:var(--accent); }
-.detail-edit-icon-actions :is(.detail-delete-figure,.detail-hide-figure):hover,
-.detail-edit-icon-actions :is(.detail-delete-figure,.detail-hide-figure):focus-visible { background:color-mix(in srgb,var(--ink) 8%,var(--paper)); }
+.detail-edit-icon-actions .detail-hide-figure:is(:hover, :focus-visible) { background:color-mix(in srgb,var(--ink) 8%,var(--paper)); }
 @media(prefers-reduced-motion:reduce){.detail-edit-status-actions button,.detail-edit-actions button[type="submit"]{transition:none}.detail-edit-status-actions button:hover{transform:none}}
 body.dark .detail-actions button:not(.detail-secondary-action, [aria-pressed="true"]):focus-visible {
   border-color:var(--line);
