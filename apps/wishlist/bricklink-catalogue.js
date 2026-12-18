@@ -63,18 +63,29 @@ export async function catalogueRange(readChunk, start, count) {
   return chunks.flat().slice(offset, offset + count);
 }
 
-export function recentCataloguePage(items, theme, size, requestedPage) {
+function sortCatalogueEntries(entries, sortBy, descending) {
+  if (!sortBy && !descending) return entries;
+  const sorted = [...entries];
+  if (sortBy) {
+    const compare = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+    sorted.sort((a, b) => compare(a[sortBy], b[sortBy]) || compare(a.id, b.id));
+  }
+  return descending ? sorted.reverse() : sorted;
+}
+
+export function recentCataloguePage(items, theme, size, requestedPage, sortBy = '', descending = false) {
   const filtered = theme ? items.filter(item => item.group === theme) : items;
   const pages = Math.ceil(filtered.length / size);
   const page = Math.max(1, Math.min(requestedPage, pages));
   const start = (page - 1) * size;
-  return { page, pages, items: filtered.slice(start, start + size) };
+  return { page, pages, items: sortCatalogueEntries(filtered, sortBy, descending).slice(start, start + size) };
 }
 
-export async function allCataloguePage(catalogue, theme, query, page, size, isCurrent) {
+export async function allCataloguePage(catalogue, theme, query, page, size, isCurrent, sortBy = '', descending = false) {
   const range = catalogue.themes.find(entry => entry.name === theme) || { start: 0, count: catalogue.count };
   const start = (page - 1) * size;
-  if (!query) {
+  const needsSort = Boolean(sortBy || descending);
+  if (!query && !needsSort) {
     const entries = await catalogueRange(catalogue.readChunk, range.start + start, Math.max(0, Math.min(size, range.count - start)));
     return { entries, pages: Math.ceil(range.count / size) };
   }
@@ -84,7 +95,7 @@ export async function allCataloguePage(catalogue, theme, query, page, size, isCu
   const matches = [];
   const windowSize = 400;
   let scanned = 0;
-  while (scanned < range.count && matches.length <= end && isCurrent()) {
+  while (scanned < range.count && (needsSort || matches.length <= end) && isCurrent()) {
     const count = Math.min(windowSize, range.count - scanned);
     const entries = await catalogueRange(catalogue.readChunk, range.start + scanned, count);
     matches.push(...entries.filter(entry => {
@@ -94,5 +105,5 @@ export async function allCataloguePage(catalogue, theme, query, page, size, isCu
     scanned += count;
   }
   const pages = scanned === range.count ? Math.ceil(matches.length / size) : null;
-  return { entries: matches.slice(start, end), pages };
+  return { entries: sortCatalogueEntries(matches, sortBy, descending).slice(start, end), pages };
 }

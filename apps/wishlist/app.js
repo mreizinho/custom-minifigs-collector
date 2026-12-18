@@ -1,4 +1,4 @@
-import { allCataloguePage, maxCatalogueFileSize, parseMinifigureExport, recentCataloguePage } from './bricklink-catalogue.js?v=2';
+import { allCataloguePage, maxCatalogueFileSize, parseMinifigureExport, recentCataloguePage } from './bricklink-catalogue.js?v=3';
 
 const panel = document.getElementById('collectorWishlist');
 const root = panel?.shadowRoot || document;
@@ -51,6 +51,8 @@ const recentTheme = $('#recent-theme');
 const themeOptions = $('#recent-theme-options');
 const themeToggle = $('#recent-theme-toggle');
 const recentPageSize = $('#recent-page-size');
+const recentSort = $('#recent-sort');
+const recentSortDirection = $('#recent-sort-direction');
 const catalogueSelection = new Map();
 const catalogueTabs = [$('#recent-tab'), $('#all-tab')];
 const catalogueUpdate = $('#update-minifig-catalogue');
@@ -1484,7 +1486,9 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   if (code) addIdInputs[type].value = code;
   if (showImport) {
     catalogueSelection.clear();
-    catalogueSession = { tab: 'recent', page: 1, query: '', returnToOptions: directMinifigLookup };
+    catalogueSession = { tab: 'recent', page: 1, query: '', sortBy: '', descending: false, returnToOptions: directMinifigLookup };
+    recentSort.value = '';
+    updateCatalogueSortDirection();
     if (!directMinifigLookup) openCatalogueTab('recent');
   }
   const initialControl = showImport && !directMinifigLookup ? importButton : backToAdd;
@@ -1593,7 +1597,7 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
   const isCurrent = () => request === catalogueRequest && editor.open && !recentMinifigs.hidden;
   const page = session.page;
   const size = Number(recentPageSize.value);
-  const { theme } = session;
+  const { theme, sortBy, descending } = session;
   const { query, lookupError } = session;
   const all = session.tab === 'all';
   const uid = accountUser?.uid;
@@ -1620,7 +1624,7 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
       }
       const themeNames = catalogue.themes.map(entry => entry.name);
       showCatalogueFilters(themeNames, theme);
-      const { entries, pages } = await allCataloguePage(catalogue, theme, query, page, size, isCurrent);
+      const { entries, pages } = await allCataloguePage(catalogue, theme, query, page, size, isCurrent, sortBy, descending);
       if (!isCurrent()) return;
       catalogueStatus.replaceChildren(`Uploaded ${catalogueDate.format(new Date(catalogue.uploadedAt))} · `,
         catalogueLinkForSource(brickLinkMinifigureExport, 'BrickLink Minifig Catalogue'));
@@ -1631,7 +1635,7 @@ async function renderCataloguePage({ reloadRecent = false, retry = true } = {}) 
       if (!isCurrent()) return;
       const themes = [...new Set(entries.map(item => item.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
       showCatalogueFilters(themes, theme);
-      const result = recentCataloguePage(entries, theme, size, page);
+      const result = recentCataloguePage(entries, theme, size, page, sortBy, descending);
       session.page = result.page;
       catalogueStatus.replaceChildren(`Checked ${checkedOn} · `,
         catalogueLinkForSource('https://www.bricklink.com/catalogList.asp?catType=M&pg=1&sortAsc=D&sortBy=D&v=2', 'BrickLink Newest Items'));
@@ -1763,6 +1767,24 @@ for (const tab of catalogueTabs) {
     next.focus();
   });
 }
+function updateCatalogueSortDirection() {
+  const descending = catalogueSession.descending;
+  recentSortDirection.setAttribute('aria-pressed', String(descending));
+  recentSortDirection.querySelector('.material-symbols-rounded').textContent = descending ? 'arrow_downward' : 'arrow_upward';
+  recentSortDirection.title = descending ? 'Sort ascending' : 'Sort descending';
+  recentSortDirection.setAttribute('aria-label', recentSortDirection.title);
+}
+recentSort.addEventListener('change', () => {
+  catalogueSession.sortBy = recentSort.value;
+  catalogueSession.page = 1;
+  renderCataloguePage();
+});
+recentSortDirection.addEventListener('click', () => {
+  catalogueSession.descending = !catalogueSession.descending;
+  updateCatalogueSortDirection();
+  catalogueSession.page = 1;
+  renderCataloguePage();
+});
 recentPageSize.addEventListener('change', () => {
   catalogueSession.page = 1;
   renderCataloguePage();

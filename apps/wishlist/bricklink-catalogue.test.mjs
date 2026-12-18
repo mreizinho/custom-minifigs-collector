@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { allCataloguePage, packCatalogue, parseMinifigureExport } from './bricklink-catalogue.js';
+import { allCataloguePage, packCatalogue, parseMinifigureExport, recentCataloguePage } from './bricklink-catalogue.js';
 
 const encode = value => new TextEncoder().encode(value);
 const header = 'Category ID\tCategory Name\tNumber\tName\tYear Released';
@@ -19,6 +19,19 @@ test('BrickLink tab-delimited import keeps ID, name and main category only', () 
   assert.throws(() => parseMinifigureExport(encode([header, rows[0], rows[0]].join('\n'))), /more than once/);
   const windowsText = Buffer.from(header + '\n93\tLEGO Brand\tbam006\tCafé\t', 'latin1');
   assert.equal(parseMinifigureExport(windowsText)[0].name, 'Café');
+});
+
+test('browse sorts all matching results before pagination in either direction', async () => {
+  const entries = Array.from({ length: 205 }, (_, i) => ({ id: `fig${205 - i}`, name: `Figure ${i + 1}`, theme: 'Town', group: 'Town' }));
+  const { themes, chunks } = packCatalogue(entries);
+  const catalogue = { count: entries.length, themes, readChunk: async index => chunks[index] };
+  const first = await allCataloguePage(catalogue, 'Town', '', 1, 5, () => true, 'id');
+  assert.deepEqual(first.entries.map(item => item.id), ['fig1', 'fig2', 'fig3', 'fig4', 'fig5']);
+  const second = await allCataloguePage(catalogue, 'Town', 'figure', 2, 5, () => true, 'name', true);
+  assert.deepEqual(second.entries.map(item => item.name), ['Figure 200', 'Figure 199', 'Figure 198', 'Figure 197', 'Figure 196']);
+  assert.equal(second.pages, 41);
+  const recent = recentCataloguePage(entries, 'Town', 5, 1, 'id', true);
+  assert.deepEqual(recent.items.map(item => item.id), ['fig205', 'fig204', 'fig203', 'fig202', 'fig201']);
 });
 
 test('All catalogue pages read only the chunks needed by the selected theme', async () => {

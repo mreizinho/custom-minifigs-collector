@@ -12,9 +12,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/catalogue-ui.css?v=47">
   <script type="module" src="/grid-photo-cutout.mjs?v=20261215-02"></script>
-  <link rel="stylesheet" href="./style.css?v=137">
+  <link rel="stylesheet" href="./style.css?v=138">
   <script src="/catalogue-ui.js?v=19"></script>
-  <script type="module" src="./app.js?v=137"></script>
+  <script type="module" src="./app.js?v=138"></script>
 </head>
 <body>
   <header class="masthead">
@@ -185,6 +185,20 @@
               <span class="material-symbols-rounded select-arrow" aria-hidden="true">expand_more</span>
             </span>
           </label>
+          <div class="recent-sort-field">
+            <label for="recent-sort">Sort by</label>
+            <div class="recent-sort-controls">
+              <span class="recent-filter-control">
+                <select id="recent-sort">
+                  <option value="">Catalogue order</option>
+                  <option value="id">ID</option>
+                  <option value="name">Name</option>
+                </select>
+                <span class="material-symbols-rounded select-arrow" aria-hidden="true">expand_more</span>
+              </span>
+              <button id="recent-sort-direction" type="button" aria-label="Reverse sort order" aria-pressed="false" title="Reverse sort order"><span class="material-symbols-rounded" aria-hidden="true">arrow_upward</span></button>
+            </div>
+          </div>
         </div>
         <div id="recent-list"></div>
         <div class="dialog-actions add-figure-actions recent-actions">

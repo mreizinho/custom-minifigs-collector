@@ -660,6 +660,11 @@ dialog::backdrop { background: #1617129c; }
 #minifig-upload-feedback:empty { display: none; }
 #recent-source { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
 #recent-filters { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; }
+.recent-sort-field { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px; margin-bottom: 9px; }
+.recent-sort-field > label { margin-bottom: 0; }
+.recent-sort-controls { display: grid; grid-template-columns: minmax(0, 1fr) 42px; align-items: end; gap: 8px; }
+.recent-sort-controls .recent-filter-control { margin-top: 0; }
+.recent-sort-controls #recent-sort-direction { display: grid; place-items: center; height: 42px; padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
 .recent-filter-control {
   position: relative;
   display: grid;
