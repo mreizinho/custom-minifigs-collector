@@ -1,5 +1,6 @@
 import { refreshGoogleAccess, refreshWishlistOwnerAccess } from '../../worker/google-access.js';
 import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
+import { lookupStorageSetAverage } from '../../worker/bricklink.js';
 import { validChange, readStorageItems, storageSheets, updateStorageSet } from './wishlist-sheets-data.mjs';
 
 const guest = '1rDpFScTbHWIG3TEUatUNFVX7E68CoOmcgoDRQmrlwZE';
@@ -137,7 +138,13 @@ export async function wishlistResponse(request, env, user, origin, json, project
       }
       return reply({ scope, items: readStorageItems(tabs), storageSetUpdated: Boolean(setEdit), storageSetDeleted: deletingSet }, 200);
     }
-    const items = await synchronizeWishlist(sheetsRequest, message);
+    const credentials = {
+      consumerKey: env.BRICKLINK_CONSUMER_KEY, consumerSecret: env.BRICKLINK_CONSUMER_SECRET,
+      token: env.BRICKLINK_TOKEN, tokenSecret: env.BRICKLINK_TOKEN_SECRET
+    };
+    const getSetAverage = env.BRICKLINK_ALLOWED_UID && user.localId === env.BRICKLINK_ALLOWED_UID
+      ? code => lookupStorageSetAverage(code, credentials) : undefined;
+    const items = await synchronizeWishlist(sheetsRequest, message, getSetAverage);
     if (user.localId === env.WISHLIST_OWNER_UID && await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env)) !== id) {
       await env.GOOGLE_CONNECTIONS.put(sharedWorkbookKey(env), id);
     }

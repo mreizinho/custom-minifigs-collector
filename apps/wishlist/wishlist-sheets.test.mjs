@@ -152,23 +152,37 @@ test('moves newly owned minifigs and sets in one workbook update and clears Prio
   const minifig = { ...item('sw1', 'One'), priority: true };
   const set = { type: 'sets', id: '10300', name: 'Time Machine', status: 'wanted' };
   const titles = ['Wishlist Minifigs', 'Wishlist Sets', 'Storage Minifigs', 'Storage Sets'];
+  const format = { horizontalAlignment: 'RIGHT', numberFormat: { type: 'NUMBER', pattern: '0' } };
+  const layout = ['ID', 'Name', 'Theme', 'Status', 'Price RRP', 'Price AVG BL'];
   let edits;
   const request = async (path, body) => {
     if (path.startsWith('?fields=')) return { sheets: titles.map((title, i) => ({ properties: {
       title, sheetId: i + 10, gridProperties: { columnCount: 20, rowCount: 20 }
     } })) };
     if (body) { edits = body.requests; return {}; }
+    if (path.startsWith('?ranges=')) return { sheets: [{ data: [
+      { rowData: [rowData(layout)] },
+      { rowData: [{ values: [{ userEnteredValue: { numberValue: 10200 }, userEnteredFormat: format }] }, rowData(['10201'])] }
+    ] }] };
     if (path.includes('Storage')) return { valueRanges: [{ values: [['ID', 'Name', 'Status', 'Priority']] }] };
     return { valueRanges: [minifig, set].map(entry => ({ values: [headers, sheetRow(entry)] })) };
   };
   const saved = await synchronizeWishlist(request, { legacy: [], pending: [
     change({ ...minifig, collectionState: 'owned' }, 'own-fig'),
-    change({ ...set, status: 'acquired' }, 'own-set')
-  ] });
+    change({ ...set, status: 'acquired', price: 199.99 }, 'own-set')
+  ] }, async id => {
+    assert.equal(id, '10300');
+    return 183.12;
+  });
   assert.deepEqual(saved, []);
   assert.deepEqual(edits.flatMap(edit => edit.appendCells ? [edit.appendCells.sheetId] : []), [12, 13]);
   assert.deepEqual(edits.find(edit => edit.appendCells?.sheetId === 12).appendCells.rows[0],
     rowData(['sw1', 'One', 'owned', false]));
+  const storage = edits.find(edit => edit.appendCells?.sheetId === 13).appendCells;
+  assert.equal(storage.fields, 'userEnteredValue,userEnteredFormat');
+  const expected = rowData([10300, 'Time Machine', '', '', 199.99, 183.12]);
+  expected.values[0].userEnteredFormat = format;
+  assert.deepEqual(storage.rows, [expected]);
   assert.deepEqual(edits.flatMap(edit => edit.deleteDimension ? [edit.deleteDimension.range.sheetId] : []), [10, 11]);
 });
 

@@ -1,7 +1,27 @@
 import { test } from 'node:test';
+import { lookupStorageSetAverage } from '../worker/bricklink.js';
 import assert from 'node:assert/strict';
 import { authorization, lookup } from './bricklink-lookup.mjs';
 const credentials={consumerKey:'key',consumerSecret:'secret',token:'token',tokenSecret:'token-secret'};
+test('Storage sets use the EUR average of current new listings, preserving variants', async () => {
+  for (const [id, code] of [['10316', '10316-1'], ['10316-2', '10316-2']]) {
+    const price = await lookupStorageSetAverage(id, credentials, async url => {
+      assert.equal(url, `https://api.bricklink.com/api/store/v1/items/SET/${code}/price?guide_type=stock&new_or_used=N&currency_code=EUR`);
+      return Response.json({ meta: { code: 200 }, data: {
+        currency_code: 'EUR', new_or_used: 'N', total_quantity: 240, avg_price: '542.534', qty_avg_price: '539.28'
+      } });
+    });
+    assert.equal(price, 542.53);
+  }
+});
+test('Storage sets with no listings have a blank price and temporary failures can be retried', async () => {
+  const empty = await lookupStorageSetAverage('123', credentials, async () => Response.json({
+    meta: { code: 200 }, data: { currency_code: 'EUR', new_or_used: 'N', total_quantity: 0, avg_price: '0' }
+  }));
+  assert.equal(empty, null);
+  await assert.rejects(lookupStorageSetAverage('123', credentials, async () =>
+    Response.json({ meta: { code: 503 } }, { status: 503 })), /BrickLink request failed/);
+});
 test('signs requests and fetches new sold prices in EUR',async()=>{
   const calls=[];
   const result=await lookup('SW0001',credentials,async(url,options)=>{

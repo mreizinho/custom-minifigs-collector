@@ -97,7 +97,24 @@ function syncMetadata(existing, metadata, current, items) {
 const metadataFields = 'metadataId,metadataKey,metadataValue';
 const workbookFields = '?fields=sheets.properties(sheetId,title,gridProperties(columnCount,rowCount)),developerMetadata(' + metadataFields + ')';
 
-export async function synchronizeWishlist(request, { pending, legacy, readOnly = false }) {
+async function storageLayout(request, title, type) {
+  const query = new URLSearchParams({ ranges: `'${title}'!1:1` });
+  if (type !== 'sets') {
+    const data = await request('/values:batchGet?' + query);
+    return { layout: data.valueRanges?.[0]?.values?.[0] };
+  }
+  // Read only the header and ID column. The last transfer may have stored the ID as text.
+  query.append('ranges', `'${title}'!A2:A`);
+  query.set('fields', 'sheets(data(rowData(values(userEnteredValue,userEnteredFormat))))');
+  const data = await request('?' + query);
+  const [header, ids] = data.sheets[0].data;
+  const layout = header.rowData?.[0]?.values?.map(cell => cell.userEnteredValue?.stringValue);
+  const previous = ids?.rowData?.findLast(row => row.values?.[0]?.userEnteredValue?.numberValue != null);
+  return { layout, idFormat: previous?.values[0].userEnteredFormat };
+}
+
+export async function synchronizeWishlist(request, { pending, legacy, readOnly = false }, getSetAverage) {
+  const averages = new Map();
   for (let attempt = 0; ; attempt++) {
     const workbook = await request(workbookFields);
     const tabs = new Map((workbook.sheets || []).map(({ properties }) => [properties.title, properties]));
@@ -138,22 +155,31 @@ export async function synchronizeWishlist(request, { pending, legacy, readOnly =
       const title = storageSheets[index];
       const tab = tabs.get(title);
       if (!tab) throw Error(`The ${title} tab is missing. Ownership changes could not sync.`);
-      const query = new URLSearchParams({ ranges: `'${title}'!1:1` });
-      const data = await request('/values:batchGet?' + query);
-      const layout = data.valueRanges?.[0]?.values?.[0];
+      const { layout, idFormat } = await storageLayout(request, title, type);
       if (!layout?.includes('ID') || !layout.includes('Name')) throw Error(`The ${title} tab needs ID and Name headers.`);
-      const storageRows = moves.map(([key, item]) => {
+      const storageRows = [];
+      for (const [key, item] of moves) {
         const source = rows[type]?.[current.rowIndices.get(key)] || [];
         const values = new Map((rows[type]?.[0] || []).map((label, column) => [label, source[column]]));
         sheetRow(item).forEach((value, column) => values.set(headers[column], value));
-        values.set('Status', 'owned');
+        values.set('Status', type === 'sets' ? '' : 'owned');
+        if (type === 'sets') {
+          if (/^[1-9][0-9]*$/.test(item.id)) values.set('ID', Number(item.id));
+          if (getSetAverage && layout.includes('Price AVG BL')) {
+            if (!averages.has(key)) averages.set(key, await getSetAverage(item.id));
+            values.set('Price AVG BL', averages.get(key));
+          }
+        }
         values.set('Priority', false);
         values.set('Price RRP', item.price);
         items.delete(key);
         changesByType[type].set(key, null);
-        return rowData(layout.map(label => values.get(label)));
-      });
-      storageMoves.push({ appendCells: { sheetId: tab.sheetId, rows: storageRows, fields: 'userEnteredValue' } });
+        const row = rowData(layout.map(label => values.get(label)));
+        if (idFormat && layout[0] === 'ID') row.values[0].userEnteredFormat = idFormat;
+        storageRows.push(row);
+      }
+      const fields = idFormat && layout[0] === 'ID' ? 'userEnteredValue,userEnteredFormat' : 'userEnteredValue';
+      storageMoves.push({ appendCells: { sheetId: tab.sheetId, rows: storageRows, fields } });
     }
     const requests = [...storageMoves];
     const sheetIds = new Set([...tabs.values()].map(tab => tab.sheetId));

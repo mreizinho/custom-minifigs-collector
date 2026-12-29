@@ -12,15 +12,28 @@ export function authorization(url,credentials,{nonce=randomUUID(),timestamp=Math
 
 export const isMinifigureCode = code => typeof code === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/i.test(code);
 
-async function getBrickLink(url, credentials, fetcher) {
+async function getBrickLink(url, credentials, fetcher, { allowMissing = false } = {}) {
   const response = await fetcher(url, { headers: { Authorization: authorization(url, credentials) }, signal: AbortSignal.timeout(12000) });
   let result;
   try { result = await response.json(); }
   catch { throw Error(`BrickLink returned a non-JSON response (HTTP ${response.status}).`); }
+  if (allowMissing && (response.status === 404 || Number(result.meta?.code) === 404)) return null;
   if (!response.ok || Number(result.meta?.code) !== 200) {
     throw Error(`BrickLink request failed (HTTP ${response.status}, API ${result.meta?.code ?? 'unknown'}).`);
   }
   return result.data;
+}
+
+export async function lookupStorageSetAverage(id, credentials, fetcher = fetch) {
+  const number = id.includes('-') ? id : id + '-1';
+  const url = `https://api.bricklink.com/api/store/v1/items/SET/${encode(number)}/price?guide_type=stock&new_or_used=N&currency_code=EUR`;
+  const guide = await getBrickLink(url, credentials, fetcher, { allowMissing: true });
+  if (guide === null) return null;
+  if (guide?.currency_code !== 'EUR' || guide.new_or_used !== 'N') throw Error('Invalid BrickLink set price guide.');
+  if (Number(guide.total_quantity) === 0) return null;
+  const average = Number(guide.avg_price);
+  if (!(Number(guide.total_quantity) > 0 && Number.isFinite(average) && average > 0)) throw Error('Invalid BrickLink set average.');
+  return Math.round(average * 100) / 100;
 }
 
 export async function lookupMinifigureTheme(categoryId, credentials, fetcher = fetch) {
