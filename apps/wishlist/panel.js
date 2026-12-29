@@ -201,7 +201,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=138');
+  mounted = import('/wishlist/app.js?v=139');
   return mounted;
 }
 

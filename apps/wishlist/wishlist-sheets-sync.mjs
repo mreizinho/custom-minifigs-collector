@@ -113,6 +113,52 @@ async function storageLayout(request, title, type) {
   return { layout, idFormat: previous?.values[0].userEnteredFormat };
 }
 
+async function storageAppend(request, tab, type, entries, getSetAverage, averages = new Map()) {
+  const { layout, idFormat } = await storageLayout(request, tab.title, type);
+  if (!layout?.includes('ID') || !layout.includes('Name')) throw Error(`The ${tab.title} tab needs ID and Name headers.`);
+  const rows = [];
+  for (const { item, values = new Map() } of entries) {
+    sheetRow(item).forEach((value, column) => values.set(headers[column], value));
+    values.set('Status', type === 'sets' ? '' : 'owned');
+    values.set('Priority', false);
+    values.set('Price RRP', item.price);
+    if (type === 'sets') {
+      if (/^[1-9][0-9]*$/.test(item.id)) values.set('ID', Number(item.id));
+      if (getSetAverage && layout.includes('Price AVG BL')) {
+        const key = itemKey(type, item.id);
+        if (!averages.has(key)) averages.set(key, await getSetAverage(item.id));
+        values.set('Price AVG BL', averages.get(key));
+      }
+    }
+    const row = rowData(layout.map(label => values.get(label)));
+    if (idFormat && layout[0] === 'ID') row.values[0].userEnteredFormat = idFormat;
+    rows.push(row);
+  }
+  const fields = idFormat && layout[0] === 'ID' ? 'userEnteredValue,userEnteredFormat' : 'userEnteredValue';
+  return { appendCells: { sheetId: tab.sheetId, rows, fields } };
+}
+
+export async function addStorageItems(request, existing, additions, getSetAverage) {
+  const type = additions[0]?.type;
+  const keys = new Set(existing.map(item => itemKey(item.type, item.id)));
+  const entries = [];
+  for (const item of additions) {
+    if (item.type !== type) throw Object.assign(Error('Add one Storage category at a time.'), { status: 400 });
+    const key = itemKey(type, item.id);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    entries.push({ item });
+  }
+  if (!entries.length) return 0;
+  const title = storageSheets[type === 'sets' ? 1 : 0];
+  const workbook = await request('?fields=sheets.properties(sheetId,title)');
+  const tab = workbook.sheets?.find(sheet => sheet.properties.title === title)?.properties;
+  if (!tab) throw Error(`The ${title} tab is missing.`);
+  const append = await storageAppend(request, tab, type, entries, getSetAverage);
+  await request(':batchUpdate', { requests: [append] });
+  return entries.length;
+}
+
 export async function synchronizeWishlist(request, { pending, legacy, readOnly = false }, getSetAverage) {
   const averages = new Map();
   for (let attempt = 0; ; attempt++) {
@@ -155,31 +201,14 @@ export async function synchronizeWishlist(request, { pending, legacy, readOnly =
       const title = storageSheets[index];
       const tab = tabs.get(title);
       if (!tab) throw Error(`The ${title} tab is missing. Ownership changes could not sync.`);
-      const { layout, idFormat } = await storageLayout(request, title, type);
-      if (!layout?.includes('ID') || !layout.includes('Name')) throw Error(`The ${title} tab needs ID and Name headers.`);
-      const storageRows = [];
-      for (const [key, item] of moves) {
+      const entries = moves.map(([key, item]) => {
         const source = rows[type]?.[current.rowIndices.get(key)] || [];
         const values = new Map((rows[type]?.[0] || []).map((label, column) => [label, source[column]]));
-        sheetRow(item).forEach((value, column) => values.set(headers[column], value));
-        values.set('Status', type === 'sets' ? '' : 'owned');
-        if (type === 'sets') {
-          if (/^[1-9][0-9]*$/.test(item.id)) values.set('ID', Number(item.id));
-          if (getSetAverage && layout.includes('Price AVG BL')) {
-            if (!averages.has(key)) averages.set(key, await getSetAverage(item.id));
-            values.set('Price AVG BL', averages.get(key));
-          }
-        }
-        values.set('Priority', false);
-        values.set('Price RRP', item.price);
         items.delete(key);
         changesByType[type].set(key, null);
-        const row = rowData(layout.map(label => values.get(label)));
-        if (idFormat && layout[0] === 'ID') row.values[0].userEnteredFormat = idFormat;
-        storageRows.push(row);
-      }
-      const fields = idFormat && layout[0] === 'ID' ? 'userEnteredValue,userEnteredFormat' : 'userEnteredValue';
-      storageMoves.push({ appendCells: { sheetId: tab.sheetId, rows: storageRows, fields } });
+        return { item, values };
+      });
+      storageMoves.push(await storageAppend(request, tab, type, entries, getSetAverage, averages));
     }
     const requests = [...storageMoves];
     const sheetIds = new Set([...tabs.values()].map(tab => tab.sheetId));

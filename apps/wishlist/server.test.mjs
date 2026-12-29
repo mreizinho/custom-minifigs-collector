@@ -112,8 +112,8 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
     window: { collectorCatalogue: { pageSize: 48, renderPagination(pager, page, total) {
       if (pager) Object.assign(pager, { hidden: total <= 1, page, total });
     } } },
-    storageMode: undefined,
-    accountApi: { syncAccount: async () => ({ items: [
+    storageMode: undefined, editor: { open: false },
+    accountApi: { syncAccount: async () => ({ scope: 'owner:book', items: [
       { type: 'sets', id: '10300', name: 'Time Machine', status: 'acquired', location: 'Shelf' },
       { type: 'sets', id: '6000', name: 'Sale set', status: 'For Sale' },
       { type: 'minifigs', id: 'sw001', name: 'Luke' }
@@ -123,6 +123,7 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
     themeKey: value => value.trim().toLowerCase(),
     sortField: 'name', sortDirection: 'desc', card: item => item.name
   });
+  vm.runInContext(source.slice(source.indexOf('function canAddItem()'), source.indexOf('function setEditingEnabled(')), context);
   vm.runInContext(render, context);
   context.render();
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
@@ -135,11 +136,13 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   const storageMethod = source.slice(source.indexOf('  setStorage(active)'), source.indexOf('  get sort()'));
   const storage = vm.runInContext('({' + storageMethod + '})', context);
   storage.setStorage(true);
+  assert.equal(elements['#add'].disabled, true);
   assert.equal(setsFilter.checked, true);
   assert.equal(minifigsFilter.checked, false);
   assert.deepEqual(names, []);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(names, ['Time Machine']);
+  assert.equal(elements['#add'].disabled, false);
   minifigsFilter.checked = true;
   context.render();
   assert.deepEqual(names, ['Luke', 'Time Machine']);

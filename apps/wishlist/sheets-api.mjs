@@ -1,5 +1,5 @@
 import { refreshGoogleAccess, refreshWishlistOwnerAccess } from '../../worker/google-access.js';
-import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
+import { addStorageItems, synchronizeWishlist } from './wishlist-sheets-sync.mjs';
 import { lookupStorageSetAverage } from '../../worker/bricklink.js';
 import { validChange, readStorageItems, storageSheets, updateStorageSet } from './wishlist-sheets-data.mjs';
 
@@ -119,11 +119,25 @@ export async function wishlistResponse(request, env, user, origin, json, project
     const file = await drive('/files/' + id + '?fields=ownedByMe,trashed');
     if (!file.ownedByMe || file.trashed) return reply({ error: 'Only the spreadsheet owner can edit this wishlist.' }, 403);
     const sheetsRequest = googleRequest('https://sheets.googleapis.com/v4/spreadsheets/' + id, connection.accessToken);
+    const credentials = {
+      consumerKey: env.BRICKLINK_CONSUMER_KEY, consumerSecret: env.BRICKLINK_CONSUMER_SECRET,
+      token: env.BRICKLINK_TOKEN, tokenSecret: env.BRICKLINK_TOKEN_SECRET
+    };
+    const getSetAverage = env.BRICKLINK_ALLOWED_UID && user.localId === env.BRICKLINK_ALLOWED_UID
+      ? code => lookupStorageSetAverage(code, credentials) : undefined;
     if (message.storage === true) {
       const query = new URLSearchParams({ valueRenderOption: 'UNFORMATTED_VALUE' });
       for (const title of storageSheets) query.append('ranges', "'" + title + "'");
       const readTabs = async () => (await sheetsRequest('/values:batchGet?' + query)).valueRanges.map(tab => tab.values || []);
       const setEdit = message.storageSetEdit;
+      const additions = message.storageAdd;
+      if (additions !== undefined && (!message.scope || setEdit || !Array.isArray(additions)
+        || !additions.length || additions.length > 2000
+        || !additions.every(item => item && validChange({ type: item.type, id: item.id, item, operation: 'add' })
+          && (item.price == null || (Number.isFinite(item.price) && item.price >= 0))
+          && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 9999))) {
+        return reply({ error: 'Invalid Storage addition. Reopen Storage and try again.' }, 400);
+      }
       const deletingSet = setEdit?.after === null;
       let sheetId;
       if (deletingSet) {
@@ -132,18 +146,17 @@ export async function wishlistResponse(request, env, user, origin, json, project
         sheetId = workbook.sheets?.find(sheet => sheet.properties?.title === storageSheets[1])?.properties.sheetId;
       }
       let tabs = await readTabs();
+      if (additions) {
+        const storageAdded = await addStorageItems(sheetsRequest, readStorageItems(tabs), additions, getSetAverage);
+        if (storageAdded) tabs = await readTabs();
+        return reply({ scope, items: readStorageItems(tabs), storageAdded }, 200);
+      }
       if (setEdit) {
         await updateStorageSet(sheetsRequest, tabs[1] || [], setEdit, sheetId);
         tabs = await readTabs();
       }
       return reply({ scope, items: readStorageItems(tabs), storageSetUpdated: Boolean(setEdit), storageSetDeleted: deletingSet }, 200);
     }
-    const credentials = {
-      consumerKey: env.BRICKLINK_CONSUMER_KEY, consumerSecret: env.BRICKLINK_CONSUMER_SECRET,
-      token: env.BRICKLINK_TOKEN, tokenSecret: env.BRICKLINK_TOKEN_SECRET
-    };
-    const getSetAverage = env.BRICKLINK_ALLOWED_UID && user.localId === env.BRICKLINK_ALLOWED_UID
-      ? code => lookupStorageSetAverage(code, credentials) : undefined;
     const items = await synchronizeWishlist(sheetsRequest, message, getSetAverage);
     if (user.localId === env.WISHLIST_OWNER_UID && await env.GOOGLE_CONNECTIONS.get(sharedWorkbookKey(env)) !== id) {
       await env.GOOGLE_CONNECTIONS.put(sharedWorkbookKey(env), id);

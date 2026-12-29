@@ -475,9 +475,13 @@ function accountChanged(user) {
   }, legacyOrigin);
   if (allowed && user) syncWishlist();
 }
+function canAddItem() {
+  return editingEnabled && (!storageMode || Boolean(storageMode.scope && !storageMode.adding));
+}
+
 function setEditingEnabled(enabled) {
   editingEnabled = enabled;
-  if (!integration || window.collectorCatalogue.source) $('#add').disabled = !enabled || Boolean(storageMode);
+  if (!integration || window.collectorCatalogue.source) $('#add').disabled = !canAddItem();
   updateWishlistSelectionCount();
 }
 
@@ -1153,10 +1157,10 @@ function render() {
     }
     return types.includes(item.type);
   });
-  const addLabel = storageMode ? 'Add set' : types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
+  const addLabel = types.length > 1 ? 'Add item' : types[0] === 'sets' ? 'Add set' : 'Add minifig';
   $('#add').setAttribute('aria-label', addLabel);
   $('#add').title = addLabel;
-  $('#add').disabled = !editingEnabled || Boolean(storageMode);
+  $('#add').disabled = !canAddItem();
   renderThemes(all);
   if (integration) renderStorageTags(forSale || types.includes('sets') ? all : []);
   const query = $('#search').value.trim().toLowerCase();
@@ -1195,7 +1199,8 @@ function render() {
   const emptyTitle = all.length ? 'No items match these filters.' : storageMode ? 'No Storage items to display' : 'Wishlist is empty';
   if (integration) {
     $('#empty h2').textContent = emptyTitle;
-    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : editingEnabled && !storageMode ? 'Add an item to your wishlist.' : '';
+    const addHint = storageMode ? 'Add an item to Storage.' : 'Add an item to your wishlist.';
+    $('#empty p').textContent = all.length ? 'Try a different search or clear the active filters.' : canAddItem() ? addHint : '';
     $('#resetEmpty').hidden = !all.length;
     const reconnect = document.getElementById('reconnectGoogleAccess');
     if (reconnect) reconnect.hidden = true;
@@ -1449,9 +1454,9 @@ function openEditor(item = null, type = item?.type || 'minifigs', { code = '', f
   editScrapped.hidden = !editingItem || !isSet || storageSet;
   editScrapped.setAttribute('aria-pressed', String(item?.status === 'scrapped'));
   $('#quantity-field').hidden = addingSet;
-  $('#priority-field').hidden = isSet;
+  $('#priority-field').hidden = isSet || Boolean(storageMode);
   field('price').readOnly = !isSet;
-  $('#editor-price-label').textContent = storageSet ? 'Price RRP (€)' : 'Price (€)';
+  $('#editor-price-label').textContent = storageSet || (addingSet && storageMode) ? 'Price RRP (€)' : 'Price (€)';
   $('#storage-editor-fields').hidden = !storageSet;
   for (const name of ['name', 'group', 'quantity']) field(name).readOnly = storageSet;
   if (storageSet) {
@@ -1508,8 +1513,12 @@ function updateCatalogueSelection() {
   add.textContent = count ? 'Add selected (' + count + ')' : 'Add selected';
 }
 
+function existingMinifigIds() {
+  return new Set((storageMode?.items ?? items).filter(item => item.type === 'minifigs').map(item => item.id));
+}
+
 function renderCatalogueRows(entries, page, pages) {
-  const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));
+  const existing = existingMinifigIds();
   recentList.replaceChildren(...entries.map(item => {
     const row = node('label', 'recent-row');
     const checkbox = node('input');
@@ -1834,12 +1843,16 @@ catalogueFile.addEventListener('change', async () => {
 });
 $('#add-recent').addEventListener('click', () => {
   if (!catalogueSelection.size) return;
-  const existing = new Set(items.filter(item => item.type === 'minifigs').map(item => item.id));
+  const existing = existingMinifigIds();
   const added = [...catalogueSelection.values()].filter(item => !existing.has(item.id)).map(item => ({
     type: 'minifigs', id: item.id, name: item.name, group: item.group, image: item.image || '',
     collectionState: 'wishlist', priority: false, quantity: 1, notes: '', price: null, addedAt: Date.now()
   }));
   try {
+    if (storageMode) {
+      void saveStorageAdditions(added);
+      return;
+    }
     persist([...added, ...items]);
     editor.close();
     render();
@@ -2096,8 +2109,9 @@ form.addEventListener('submit', event => {
     field('name').focus();
     return;
   }
-  if (!editing && items.some(item => item.type === editorType && item.id === id)) {
-    feedback.textContent = 'That ID is already on this wishlist. Edit it to change its details or quantity.';
+  const key = identity({ type: editorType, id });
+  if (!editing && (storageMode?.items ?? items).some(item => identity(item) === key)) {
+    feedback.textContent = storageMode ? 'That ID is already in Storage.' : 'That ID is already on this wishlist. Edit it to change its details or quantity.';
     return;
   }
   const item = normalizeItem({
@@ -2113,6 +2127,10 @@ form.addEventListener('submit', event => {
     addedAt: editing ? editing.addedAt : Date.now()
   });
   try {
+    if (!editing && storageMode) {
+      void saveStorageAdditions([item]);
+      return;
+    }
     persist(editing ? items.map(old => old === editing ? item : old) : [item, ...items]);
     if (returnFromItemEdit) {
       editorSubmit.disabled = true;
@@ -2155,7 +2173,9 @@ function showAddOptions(type = '') {
   closeThemeOptions();
   addOptions.hidden = false;
   backToAdd.hidden = !type;
-  $('#editor-title').textContent = type === 'sets' ? 'Search sets' : 'Add to Wishlist';
+  const destination = storageMode ? 'Storage' : 'Wishlist';
+  $('#editor-title').textContent = type === 'sets' ? 'Search sets' : 'Add to ' + destination;
+  backToAdd.setAttribute('aria-label', 'Back to Add to ' + destination);
   $('#add-set-manually').hidden = type !== 'sets';
   $('#add-options-actions').hidden = Boolean(type);
   feedback.textContent = type === 'sets' ? 'Enter a set ID to look it up.' : '';
@@ -2166,8 +2186,37 @@ function showAddOptions(type = '') {
   addIdInputs[type || 'minifigs'].focus();
 }
 
+async function saveStorageAdditions(added) {
+  const session = storageMode;
+  if (!session || !canAddItem() || !added.length) return;
+  session.adding = true;
+  $('#add').disabled = true;
+  form.inert = true;
+  feedback.textContent = 'Adding to Storage…';
+  try {
+    const saved = await accountApi.syncAccount(accountUser, {
+      storage: true, scope: session.scope, pending: [], legacy: [], storageAdd: added
+    });
+    if (session !== storageMode) return;
+    if (!Number.isInteger(saved.storageAdded)) throw Error('Storage additions are temporarily unavailable.');
+    session.items = saved.items;
+    if (saved.storageAdded && !selectedTypes().includes(added[0].type)) {
+      for (const input of typeFilters) input.checked = input.value === added[0].type;
+    }
+    if (editor.open) editor.close();
+    const count = saved.storageAdded;
+    $('#notice').textContent = count ? `${count} item${count === 1 ? '' : 's'} added to Storage.` : 'Already in Storage.';
+  } catch (error) {
+    if (session === storageMode) (editor.open ? feedback : $('#notice')).textContent = error.message || 'Could not add to Storage.';
+  } finally {
+    session.adding = false;
+    form.inert = false;
+    if (session === storageMode) render();
+  }
+}
+
 function addItem() {
-  if (!editingEnabled || storageMode) return;
+  if (!canAddItem()) return;
   form.reset();
   showAddOptions();
 }
@@ -2354,6 +2403,7 @@ if (integration) integration.connect({
   clearSelection: clearWishlistSelection,
   setStorage(active) {
     if (active === Boolean(storageMode)) return;
+    if (editor.open) editor.close();
     clearWishlistSelection();
     const inputs = [...typeFilters, $('#priority-filter')];
     if (integration) {

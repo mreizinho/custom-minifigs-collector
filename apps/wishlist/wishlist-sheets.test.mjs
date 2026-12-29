@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { headers, setsHeaders, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow, readStorageItems, updateStorageSet } from './wishlist-sheets-data.mjs';
-import { synchronizeWishlist } from './wishlist-sheets-sync.mjs';
+import { addStorageItems, synchronizeWishlist } from './wishlist-sheets-sync.mjs';
 import { hasWishlistShare, wishlistOwnerProfile } from './sheets-api.mjs';
 import worker from '../../worker/reminder-api.js';
 
@@ -146,6 +146,30 @@ test('Wishlist Sets edits preserve the two price columns and Location', async ()
   const ranges = edits.flatMap(edit => edit.updateCells?.start.rowIndex === 1
     ? [[edit.updateCells.start.columnIndex, edit.updateCells.rows[0].values.length]] : []);
   assert.deepEqual(ranges, [[0, 5], [7, 1], [9, 8]]);
+});
+
+test('direct Storage adds use only the destination tab and skip previously stored IDs', async () => {
+  const set = { type: 'sets', id: '10300', name: 'Time Machine', price: 199.99 };
+  const minifig = { ...item('sw1', 'One'), priority: true };
+  const edits = [];
+  const request = async (path, body) => {
+    if (path.startsWith('?fields=')) return { sheets: ['Storage Minifigs', 'Storage Sets'].map((title, index) =>
+      ({ properties: { title, sheetId: index + 10 } })) };
+    if (path.startsWith('?ranges=')) return { sheets: [{ data: [
+      { rowData: [rowData(['ID', 'Name', 'Theme', 'Status', 'Price RRP', 'Price AVG BL'])] }
+    ] }] };
+    if (path.startsWith('/values:batchGet?')) return { valueRanges: [{ values: [['ID', 'Name', 'Status', 'Priority']] }] };
+    assert.equal(path, ':batchUpdate');
+    edits.push(...body.requests);
+  };
+  assert.equal(await addStorageItems(request, [], [set], async () => 183.12), 1);
+  assert.equal(await addStorageItems(request, [set], [{ ...set, id: '10300-1' }]), 0);
+  assert.equal(await addStorageItems(request, [], [minifig, minifig]), 1);
+  assert.deepEqual(edits.map(edit => edit.appendCells.sheetId), [11, 10]);
+  assert.deepEqual(edits[0].appendCells.rows, [rowData([10300, 'Time Machine', '', '', 199.99, 183.12])]);
+  assert.deepEqual(edits[1].appendCells.rows, [rowData(['sw1', 'One', 'owned', false])]);
+  await assert.rejects(addStorageItems(request, [], [set, minifig]), { status: 400 });
+  assert.equal(edits.length, 2);
 });
 
 test('moves newly owned minifigs and sets in one workbook update and clears Priority', async () => {
