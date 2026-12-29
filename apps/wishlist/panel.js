@@ -172,9 +172,9 @@ function mountPanel() {
   root.append(document.getElementById('collectorWishlistTemplate').content.cloneNode(true));
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = '/wishlist/style.css?v=138';
+  stylesheet.href = '/wishlist/style.css?v=139';
   const shared = stylesheet.cloneNode();
-  shared.href = '/catalogue-ui.css?v=48';
+  shared.href = '/catalogue-ui.css?v=49';
   root.prepend(shared, stylesheet);
   surface = showWishlistSurface(root);
   window.collectorCatalogue.wishlist = {
@@ -201,7 +201,7 @@ function mountPanel() {
       };
     }
   };
-  mounted = import('/wishlist/app.js?v=139');
+  mounted = import('/wishlist/app.js?v=140');
   return mounted;
 }
 

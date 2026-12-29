@@ -10,11 +10,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700&amp;family=DM+Mono:wght@400;500&amp;family=Outfit:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block" rel="stylesheet">
-  <link rel="stylesheet" href="/catalogue-ui.css?v=48">
+  <link rel="stylesheet" href="/catalogue-ui.css?v=49">
   <script type="module" src="/grid-photo-cutout.mjs?v=20261215-02"></script>
-  <link rel="stylesheet" href="./style.css?v=138">
+  <link rel="stylesheet" href="./style.css?v=139">
   <script src="/catalogue-ui.js?v=19"></script>
-  <script type="module" src="./app.js?v=139"></script>
+  <script type="module" src="./app.js?v=140"></script>
 </head>
 <body>
   <header class="masthead">
@@ -230,7 +230,15 @@
         <label id="quantity-field"><span class="quantity-label">Quantity</span><span class="qty-label">Qty</span><input name="quantity" type="number" step="1" min="1" max="9999" required></label>
       </div>
       <div id="storage-editor-fields" hidden>
-        <label>Location <input name="location" maxlength="500"></label>
+        <div class="storage-location-field">
+          <label for="storage-location">Location</label>
+          <div class="storage-location-control">
+            <input id="storage-location" name="location" maxlength="500" autocomplete="off" aria-haspopup="dialog" aria-controls="storage-locations">
+            <button type="button" id="show-locations" aria-label="Show used locations" aria-haspopup="dialog" aria-controls="storage-locations" title="Show used locations">
+              <span class="material-symbols-rounded" aria-hidden="true">search</span>
+            </button>
+          </div>
+        </div>
         <label>Status <input name="storageStatus" readonly></label>
         <label>Price AVG BL <input name="storageAverage" readonly></label>
         <label>Price MIN EUR <input name="storageMinimum" readonly></label>
@@ -248,6 +256,13 @@
         <button type="submit" class="primary"><span class="standard-submit-label">Save item</span><span class="add-submit-label">Save</span><span class="minifig-edit-submit"><span class="material-symbols-rounded" aria-hidden="true">save</span>Save</span></button>
       </div>
     </form>
+  </dialog>
+  <dialog id="storage-locations" aria-labelledby="storage-locations-title">
+    <div class="dialog-header">
+      <h2 id="storage-locations-title">Used locations</h2>
+      <button type="button" id="close-locations" class="dialog-close icon-button" aria-label="Close locations"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
+    </div>
+    <div class="theme-tags"></div>
   </dialog>
 </body>
 </html>

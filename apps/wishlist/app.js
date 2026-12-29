@@ -1258,6 +1258,16 @@ function renderThemes(itemsInSection) {
   $('#theme-filters').hidden = !themes.length;
 }
 
+function storageTagValues(catalogue, field) {
+  const values = new Map();
+  for (const item of catalogue) {
+    if (item.type !== 'sets' || !item[field]?.trim()) continue;
+    const value = item[field].trim();
+    values.set(themeKey(value), field === 'status' ? statuses[value] || value : value);
+  }
+  return values;
+}
+
 function renderStorageTags(catalogue) {
   const themeList = $('#theme-tags');
   const section = $('#theme-filters');
@@ -1272,8 +1282,7 @@ function renderStorageTags(catalogue) {
   }
   for (const { field, title, selected } of storageMode.tagFilters) {
     let group = groups.querySelector('[data-storage-field="' + field + '"]');
-    const values = new Map(catalogue.filter(item => item.type === 'sets' && item[field])
-      .map(item => [themeKey(item[field]), field === 'status' ? statuses[item[field]] || item[field] : item[field]]));
+    const values = storageTagValues(catalogue, field);
     for (const key of selected) if (!values.has(key)) selected.delete(key);
     if (!values.size) {
       group?.remove();
@@ -1325,6 +1334,47 @@ function switchSection() {
 }
 
 function field(name) { return form.elements.namedItem(name); }
+
+const locationPicker = $('#storage-locations');
+const locationInput = field('location');
+function showStorageLocations() {
+  if (!storageMode || !editor.open || locationPicker.open) return;
+  const locations = [...storageTagValues(storageMode.items, 'location').values()].sort((a, b) => a.localeCompare(b));
+  const options = locationPicker.querySelector('.theme-tags');
+  options.replaceChildren(...locations.map(location => {
+    const button = node('button', 'theme-tag', location);
+    button.type = 'button';
+    button.onclick = () => {
+      locationInput.value = location;
+      locationInput.dispatchEvent(new Event('input', { bubbles: true }));
+      locationPicker.close();
+      locationInput.focus({ preventScroll: true });
+    };
+    return button;
+  }));
+  if (!locations.length) options.append(node('p', '', 'No locations saved yet.'));
+  locationPicker.showModal();
+}
+
+locationInput.addEventListener('dblclick', event => {
+  event.preventDefault();
+  showStorageLocations();
+});
+let lastLocationTap = 0;
+locationInput.addEventListener('pointerup', event => {
+  if (event.pointerType !== 'touch') return;
+  const now = Date.now();
+  if (now - lastLocationTap < 350) {
+    event.preventDefault();
+    setTimeout(showStorageLocations, 0);
+  }
+  lastLocationTap = now;
+});
+$('#show-locations').addEventListener('click', showStorageLocations);
+$('#close-locations').addEventListener('click', () => locationPicker.close());
+locationPicker.addEventListener('click', event => {
+  if (event.target === locationPicker) locationPicker.close();
+});
 
 function setEditorNamePrefix(id = '') {
   const prefix = $('#editor-name-prefix');
@@ -2081,6 +2131,8 @@ backToAdd.addEventListener('click', () => {
   importButton.focus();
 });
 editor.addEventListener('close', () => {
+  lastLocationTap = 0;
+  locationPicker.close();
   catalogueRequest++;
   catalogueSession = undefined;
   closeThemeOptions();

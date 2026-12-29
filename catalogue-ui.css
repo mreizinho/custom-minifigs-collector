@@ -46,7 +46,7 @@ body, :host {
   }
 }
 
-:is(#closeDetail, #closeAddFigure, #detail .detail-edit-button, #close-detail, #edit-detail, #editor #cancel, #back-to-add, #close-parts) {
+:is(#closeDetail, #closeAddFigure, #detail .detail-edit-button, #close-detail, #edit-detail, #editor #cancel, #back-to-add, #close-parts, #close-locations) {
   display: grid;
   place-items: center;
   width: 38px;
@@ -85,7 +85,7 @@ body, :host {
 }
 
 @media (hover: hover) {
-  :is(#closeDetail, #closeAddFigure, #detail .detail-edit-button, #close-detail, #edit-detail, #editor #cancel, #back-to-add, #close-parts):hover:not(:disabled, [aria-disabled="true"]),
+  :is(#closeDetail, #closeAddFigure, #detail .detail-edit-button, #close-detail, #edit-detail, #editor #cancel, #back-to-add, #close-parts, #close-locations):hover:not(:disabled, [aria-disabled="true"]),
   :is(.detail-actions .detail-secondary-action, .detail-link, #editor #wishlist-add-options [data-browse-type]):hover:not(:disabled, [aria-disabled="true"], [aria-expanded="true"]) {
     border-color: var(--line);
     background: var(--control-secondary-hover);
@@ -93,16 +93,16 @@ body, :host {
   }
   #detail:is(dialog) :is(#closeDetail, #close-detail, #close-parts, #edit-detail, .detail-edit-button, .detail-link,
     .detail-actions button:not([aria-pressed="true"])):hover:not(:disabled, [aria-disabled="true"]),
-  :is(#closeSettings, #closeAddFigure, #editor #cancel):hover:not(:disabled, [aria-disabled="true"]) {
+  :is(#closeSettings, #closeAddFigure, #editor #cancel, #close-locations):hover:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--ink);
     background: var(--ink);
     color: var(--paper);
   }
 }
-:is(#closeSettings, #closeAddFigure, #closeDetail, #close-detail, #editor #cancel) {
+:is(#closeSettings, #closeAddFigure, #closeDetail, #close-detail, #editor #cancel, #close-locations) {
   transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
-:is(#closeSettings, #closeAddFigure, #closeDetail, #close-detail, #editor #cancel):focus-visible:not(:disabled, [aria-disabled="true"]) {
+:is(#closeSettings, #closeAddFigure, #closeDetail, #close-detail, #editor #cancel, #close-locations):focus-visible:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--paper);

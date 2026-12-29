@@ -444,6 +444,20 @@ dialog::backdrop { background: #1617129c; }
 #detail-storage-fields .detail-field-notes { grid-column: 1 / -1; }
 .detail-field-notes dd { white-space: pre-wrap; }
 #storage-editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.storage-location-field { min-width: 0; margin-bottom: 9px; }
+.storage-location-field label { margin-bottom: 0; }
+.storage-location-control { position: relative; display: grid; }
+#editor #editor-fields #storage-location { padding-inline-end: 40px; }
+#show-locations {
+  position: absolute; inset: 6px 1px 1px auto; width: 38px; min-height: 0;
+  display: grid; place-items: center; padding: 0; border: 0; border-left: 1px solid var(--line); background: transparent;
+}
+#show-locations .material-symbols-rounded { font-size: 19px; }
+#storage-locations { width: min(360px, calc(100vw - 48px)); max-height: min(320px, 85dvh); padding: 16px; }
+#storage-locations .dialog-header { margin-bottom: 10px; }
+#storage-locations h2 { margin: 0; font-size: 14px; }
+#storage-locations .theme-tag { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+#storage-locations p { margin: 0; font-size: 13px; color: var(--muted); }
 #detail-notes { margin-bottom: 16px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 #detail-wishlist-tags:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
 #detail-wishlist-tags li { padding: 4px 8px; border: 1px solid var(--line); color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
