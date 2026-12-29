@@ -93,16 +93,16 @@ body, :host {
   }
   #detail:is(dialog) :is(#closeDetail, #close-detail, #close-parts, #edit-detail, .detail-edit-button, .detail-link,
     .detail-actions button:not([aria-pressed="true"])):hover:not(:disabled, [aria-disabled="true"]),
-  #editor.minifig-edit-dialog #cancel:hover:not(:disabled) {
+  :is(#closeSettings, #closeAddFigure, #editor #cancel):hover:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--ink);
     background: var(--ink);
     color: var(--paper);
   }
 }
-:is(#closeDetail, #close-detail, #editor.minifig-edit-dialog #cancel) {
+:is(#closeSettings, #closeAddFigure, #closeDetail, #close-detail, #editor #cancel) {
   transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
-:is(#closeDetail, #close-detail, #editor.minifig-edit-dialog #cancel):focus-visible:not(:disabled) {
+:is(#closeSettings, #closeAddFigure, #closeDetail, #close-detail, #editor #cancel):focus-visible:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--paper);
