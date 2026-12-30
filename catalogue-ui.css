@@ -514,7 +514,15 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 }
 @media (max-width: 600px) {
   :is(#catalogue, #items) .card[data-item-type] > :is(.batch-selection-toggle, .bricklink-catalogue-link) { display: none; }
-  .card[data-item-type] .image-button { -webkit-touch-callout: none; user-select: none; }
+}
+@media (max-width: 600px), (any-pointer: coarse) {
+  .card .image-button,
+  .card .image-button img {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 .wishlist-pagination {
   gap: 6px;
