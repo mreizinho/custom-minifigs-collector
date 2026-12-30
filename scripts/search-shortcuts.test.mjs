@@ -8,7 +8,8 @@ function menu({visible=true,keyword='anim'}={}){
   const search={value:'Luke',focusCount:0,focus(){this.focusCount++;},dispatchEvent:event=>events.push(event.type)};
   const option={dataset:{secretSearch:keyword},getClientRects:()=>visible?[{}]:[]};
   const tooltip={querySelectorAll:()=>[],addEventListener:(name,fn)=>listeners.set(name,fn)};
-  vm.runInNewContext(source,{ $:selector=>selector==='#search'?search:tooltip,Event:class{constructor(type){this.type=type;}} });
+  const document = { body: { classList: { contains: () => false } } };
+  vm.runInNewContext(source,{ document, $:selector=>selector==='#search'?search:tooltip,Event:class{constructor(type){this.type=type;}} });
   const click=(target=option)=>listeners.get('click')({target:{closest:()=>target},preventDefault(){},stopPropagation(){}});
   return{search,events,click};
 }
@@ -66,7 +67,7 @@ test('floating search uses the shared input across route changes and closes when
   }
   const collection = search('Catalogue');
   const input = { addEventListener() {}, focus() {} };
-  const button = { setAttribute() {} };
+  const button = { firstElementChild: {}, setAttribute() {} };
   const floating = {
     querySelector: selector => selector === 'input' ? input : button,
     classList: classes(), contains: () => false, style: { setProperty() {} }
@@ -100,4 +101,13 @@ test('floating search uses the shared input across route changes and closes when
   observers[1].send(true);
   assert.equal(floating.classList.contains('is-visible'), false);
   assert.equal(floating.classList.contains('is-open'), false);
+  floating.classList.toggle('in-selection', true);
+  button.onclick();
+  assert.equal(floating.classList.contains('is-open'), true);
+  assert.equal(button.firstElementChild.textContent, 'close');
+  observers[1].send(true);
+  assert.equal(floating.classList.contains('is-open'), true);
+  input.value = 'Pilot';
+  vm.runInContext('submitQuickSearch()', context);
+  assert.deepEqual(calls.at(-1), ['Catalogue', 'Pilot']);
 });

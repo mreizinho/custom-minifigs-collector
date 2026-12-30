@@ -424,6 +424,7 @@ const searchTopbar=$('.topbar');
 let activeSearchControl,activeSearchInput,activeSearchObserver,searchControlVisible=true;
 function setQuickSearchOpen(open){
   quickSearch.classList.toggle('is-open',open);
+  quickSearchButton.firstElementChild.textContent = open && quickSearch.classList.contains('in-selection') ? 'close' : 'search';
   quickSearchButton.setAttribute('aria-expanded',String(open));
   quickSearchButton.setAttribute('aria-label',open?'Close quick search':'Open quick search');
   if(open){
@@ -445,13 +446,13 @@ function finishQuickSearch(){
 }
 quickSearchButton.onclick=()=>{
   if(quickSearch.classList.contains('is-open'))finishQuickSearch();
-  else if(activeSearchInput&&!searchControlVisible)setQuickSearchOpen(true);
+  else if(activeSearchInput && (!searchControlVisible || quickSearch.classList.contains('in-selection')))setQuickSearchOpen(true);
 };
 quickSearchInput.enterKeyHint='search';
 quickSearchInput.addEventListener('input',submitQuickSearch);
 quickSearchInput.addEventListener('keydown',event=>{
   if(event.key==='Enter'){event.preventDefault();finishQuickSearch()}
-  else if(event.key==='Escape'){event.preventDefault();setQuickSearchOpen(false);quickSearchButton.focus()}
+  else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setQuickSearchOpen(false);quickSearchButton.focus()}
 });
 quickSearchInput.addEventListener('search',finishQuickSearch);
 document.addEventListener('pointerdown',event=>{
@@ -461,7 +462,7 @@ function updateFloatingSearch(visible){
   searchControlVisible=visible;
   const floating=!!activeSearchInput&&!visible;
   addFigureButton.classList.toggle('is-floating',activeSearchControl===searchControl&&floating);
-  if(!floating){
+  if(!floating && !quickSearch.classList.contains('in-selection')){
     const hadFocus=quickSearch.contains(document.activeElement);
     setQuickSearchOpen(false);
     if(hadFocus)activeSearchInput?.focus({preventScroll:true});
@@ -1217,6 +1218,41 @@ document.body.append(batchTagBar);
 const batchViewControl = batchTagBar.querySelector('.batch-view-control');
 const batchViewToggle = batchTagBar.querySelector('[data-batch-views]');
 const batchViewMenu = batchTagBar.querySelector('#batch-view-menu');
+const batchViewStatus = batchTagBar.querySelector('#batch-view-status');
+function layoutBatchViews() {
+  closeBatchViews();
+  if (mobileHeaderQuery.matches) {
+    batchViewToggle.append(batchViewStatus);
+    batchViewToggle.setAttribute('aria-labelledby', batchViewStatus.id);
+  } else {
+    batchTagBar.querySelector('strong').append(batchViewStatus);
+    batchViewToggle.removeAttribute('aria-labelledby');
+  }
+}
+layoutBatchViews();
+mobileHeaderQuery.addEventListener('change', layoutBatchViews);
+
+// Keep the same search input and its live filter handlers when a selection bar opens.
+function syncMobileSelectionBar() {
+  const bar = window.collectorCatalogue.source?.selectionBar || batchTagBar;
+  const active = mobileHeaderQuery.matches && bar.offsetHeight ? bar : null;
+  const parent = active || document.body;
+  if (quickSearch.parentElement !== parent) {
+    setQuickSearchOpen(false);
+    quickSearch.classList.toggle('in-selection', Boolean(active));
+    parent.append(quickSearch);
+    updateFloatingSearch(searchControlVisible);
+  }
+  document.body.style.setProperty('--selection-height', (active?.offsetHeight || 0) + 'px');
+}
+const selectionBarObserver = new ResizeObserver(syncMobileSelectionBar);
+selectionBarObserver.observe(batchTagBar);
+window.addEventListener('collector-wishlist-route', () => {
+  selectionBarObserver.disconnect();
+  selectionBarObserver.observe(window.collectorCatalogue.source?.selectionBar || batchTagBar);
+  syncMobileSelectionBar();
+});
+mobileHeaderQuery.addEventListener('change', syncMobileSelectionBar);
 for (const [view, { current }] of Object.entries(batchViews)) {
   const option = document.createElement('button');
   option.type = 'button';
@@ -1247,7 +1283,7 @@ function syncBatchTagBar() {
   for (const option of batchViewMenu.children) {
     option.setAttribute('aria-checked', String(option.dataset.view === batchView));
   }
-  batchTagBar.querySelector('#batch-view-status').textContent = 'Viewing: ' + batchViews[batchView].current;
+  batchViewStatus.textContent = 'Viewing: ' + batchViews[batchView].current;
   button.querySelector('.material-symbols-rounded').textContent = batchViews[batchView].icon;
   button.querySelector('[data-batch-show-label]').textContent = batchViews[batchView].label;
 }
