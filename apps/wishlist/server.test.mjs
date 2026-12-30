@@ -68,6 +68,56 @@ test('BrickLink parts lookup shows LEGO colour names with BrickLink names as a f
   ]);
 });
 
+test('Wishlist batch actions include sets and reserve Brickset loose copies for minifigs', async () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const selectedWishlistCards = new Set(['sets:10316', 'sets:10300']);
+  const markWishlistSelectionButton = {}, tagWishlistSelectionButton = {}, notice = {};
+  const calls = [];
+  const context = vm.createContext({
+    selectedWishlistCards, markWishlistSelectionButton, tagWishlistSelectionButton,
+    wishlistSelectionBar: {}, wishlistSelectionCount: {}, pendingBricksetOwnership: new Set(), batchOwnershipBusy: false,
+    items: [
+      { type: 'sets', id: '10316-1', status: 'wanted', tags: ['Icons'] },
+      { type: 'sets', id: '10300', status: 'priority' },
+      { type: 'minifigs', id: 'sw1', collectionState: 'wishlist' }
+    ],
+    integration: true, storageMode: undefined, editingEnabled: true, accountUser: {}, wishlistRole: 'owner',
+    window: { collectorCatalogue: { source: 'wishlist' } },
+    accountApi: {
+      readBricksetMinifigOwnership: async (_, id) => { calls.push(id); return { ownedTotal: 0, ownedLoose: 0 }; },
+      markMinifigOwnedInBrickset: async (_, id) => calls.push(id)
+    },
+    $: () => notice, node: (type, cls, textContent) => ({ textContent, append(input) { this.input = input; } }),
+    confirmWishlistBatch: async (title, action, fields) => {
+      if (action === 'Add tag') fields[0].input.value = 'Icons';
+      else if (!calls.length) assert.match(fields[0].textContent, /2 selected sets/);
+      return true;
+    },
+    persist: next => { context.items = next; }, render() {}
+  });
+  const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
+  vm.runInContext([
+    section('const identity =', 'const selectedWishlistCards'),
+    section('const themeKey =', 'const wishlistTagValues'),
+    section('function selectedWishlistItems()', 'function clearWishlistSelection()'),
+    section('tagWishlistSelectionButton.onclick =', 'let editing = null;')
+  ].join('\n'), context);
+  context.updateWishlistSelectionCount();
+  assert.equal(markWishlistSelectionButton.hidden, false);
+  assert.equal(tagWishlistSelectionButton.hidden, false);
+  await tagWishlistSelectionButton.onclick();
+  assert.deepEqual(context.items.map(item => item.tags?.join()), ['Icons', 'Icons', undefined]);
+  await markWishlistSelectionButton.onclick();
+  assert.deepEqual(context.items.map(item => item.status), ['acquired', 'acquired', undefined]);
+  assert.equal(selectedWishlistCards.size, 0);
+  assert.deepEqual(calls, []);
+  selectedWishlistCards.add('sets:10300');
+  selectedWishlistCards.add('minifigs:sw1');
+  await markWishlistSelectionButton.onclick();
+  assert.deepEqual(calls, ['sw1', 'sw1']);
+  assert.equal(context.items[2].collectionState, 'owned');
+});
+
 test('Wishlist catalogue filters can show one type or both and recognize priority in each', () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const filters = source.slice(source.indexOf('function selectedTypes()'), source.indexOf('function render()'));

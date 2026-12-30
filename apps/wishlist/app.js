@@ -116,15 +116,21 @@ cancelBatch.onclick = () => wishlistBatchDialog.close('cancel');
 let batchOwnershipBusy = false;
 if (!integration) document.body.append(wishlistSelectionBar);
 
-function selectedWishlistMinifigs() {
-  return items.filter(item => item.type === 'minifigs' && selectedWishlistCards.has(identity(item)));
+function selectedWishlistItems() {
+  return items.filter(item => selectedWishlistCards.has(identity(item)));
+}
+
+function selectionNoun(targets) {
+  if (targets.every(item => item.type === 'sets')) return 'set';
+  if (targets.every(item => item.type === 'minifigs')) return 'minifig';
+  return 'item';
 }
 
 function updateWishlistSelectionCount() {
   const count = selectedWishlistCards.size;
   wishlistSelectionBar.hidden = !count;
   wishlistSelectionCount.textContent = count ? `${count} item${count === 1 ? '' : 's'} selected` : '';
-  const canEdit = editingEnabled && selectedWishlistMinifigs().length > 0;
+  const canEdit = editingEnabled && !storageMode && count > 0;
   markWishlistSelectionButton.hidden = tagWishlistSelectionButton.hidden = !canEdit;
   markWishlistSelectionButton.disabled = tagWishlistSelectionButton.disabled = batchOwnershipBusy;
 }
@@ -158,7 +164,8 @@ function confirmWishlistBatch(title, action, fields) {
 }
 
 tagWishlistSelectionButton.onclick = async () => {
-  const selected = new Set(selectedWishlistMinifigs().map(identity));
+  const targets = selectedWishlistItems();
+  const selected = new Set(targets.map(identity));
   if (!editingEnabled || !selected.size || batchOwnershipBusy) return;
   const owner = accountUser;
   const input = node('input');
@@ -182,28 +189,32 @@ tagWishlistSelectionButton.onclick = async () => {
       return { ...item, tags: [...tags, tag] };
     }));
     render();
-    $('#notice').textContent = count ? `Added “${tag}” to ${count} minifig${count === 1 ? '' : 's'}.` : 'The selected minifigs already have this tag.';
+    const noun = selectionNoun(targets);
+    $('#notice').textContent = count ? `Added “${tag}” to ${count} ${noun}${count === 1 ? '' : 's'}.` : `The selected ${noun}s already have this tag.`;
   } catch {
     $('#notice').textContent = 'Your browser could not save the tags.';
   }
 };
 
 markWishlistSelectionButton.onclick = async () => {
-  const targets = selectedWishlistMinifigs();
-  if (!editingEnabled || !targets.length || batchOwnershipBusy || targets.some(item => pendingBricksetOwnership.has(item.id))) return;
+  const targets = selectedWishlistItems();
+  if (!editingEnabled || !targets.length || batchOwnershipBusy || targets.some(item => pendingBricksetOwnership.has(identity(item)))) return;
   const owner = accountUser;
-  const syncBrickset = integration && wishlistRole === 'owner' && owner;
+  const minifigs = targets.filter(item => item.type === 'minifigs');
+  const syncBrickset = minifigs.length && integration && wishlistRole === 'owner' && owner;
+  const noun = selectionNoun(targets);
+  const label = noun + (targets.length === 1 ? '' : 's');
   const sameAccount = () => editingEnabled && accountUser === owner;
   const stillActive = () => sameAccount() && (!integration || window.collectorCatalogue.source)
     && targets.every(item => selectedWishlistCards.has(identity(item)));
   batchOwnershipBusy = true;
-  targets.forEach(item => pendingBricksetOwnership.add(item.id));
+  targets.forEach(item => pendingBricksetOwnership.add(identity(item)));
   updateWishlistSelectionCount();
   try {
     const newCopies = [], duplicates = [];
     if (syncBrickset) {
       $('#notice').textContent = 'Checking Brickset quantities…';
-      for (const item of targets) {
+      for (const item of minifigs) {
         if (!stillActive()) return;
         const quantity = await accountApi.readBricksetMinifigOwnership(owner, item.id);
         const entry = { item, ...quantity };
@@ -212,8 +223,8 @@ markWishlistSelectionButton.onclick = async () => {
     }
     if (!stillActive()) return;
     const description = node('p', '', syncBrickset
-      ? `${targets.length} minifig${targets.length === 1 ? '' : 's'} will be marked owned in Wishlist. Brickset will receive one loose copy for each new minifig (${newCopies.length}).`
-      : `Mark ${targets.length} selected minifig${targets.length === 1 ? '' : 's'} as owned in Wishlist?`);
+      ? `${targets.length} ${label} will move to Storage. Brickset will receive one loose copy for each new minifig (${newCopies.length}).`
+      : `Mark ${targets.length} selected ${label} as owned and move to Storage?`);
     const fields = [description];
     if (duplicates.length) {
       const group = node('fieldset');
@@ -229,7 +240,7 @@ markWishlistSelectionButton.onclick = async () => {
       fields.push(group);
     }
     $('#notice').textContent = '';
-    if (!await confirmWishlistBatch('Mark selected minifigs as owned', 'Mark as owned', fields) || !stillActive()) return;
+    if (!await confirmWishlistBatch(`Mark selected ${label} as owned`, 'Mark as owned', fields) || !stillActive()) return;
     const completed = new Set(), failed = [];
     const additions = [...newCopies, ...duplicates.filter(entry => entry.addCopy.checked)];
     for (const item of targets) completed.add(identity(item));
@@ -246,17 +257,20 @@ markWishlistSelectionButton.onclick = async () => {
     }
     if (!sameAccount()) return;
     if (completed.size) {
-      persist(items.map(item => completed.has(identity(item)) ? { ...item, collectionState: 'owned' } : item));
+      persist(items.map(item => {
+        if (!completed.has(identity(item))) return item;
+        return item.type === 'sets' ? { ...item, status: 'acquired' } : { ...item, collectionState: 'owned' };
+      }));
       completed.forEach(key => selectedWishlistCards.delete(key));
     }
     render();
     $('#notice').textContent = failed.length
       ? `Could not confirm Brickset ownership for ${failed.join(', ')}. These minifigs remain selected.`
-      : `Marked ${completed.size} minifig${completed.size === 1 ? '' : 's'} as owned.`;
+      : `Marked ${completed.size} ${label} as owned.`;
   } catch (error) {
-    $('#notice').textContent = error.message || 'Could not update the selected minifigs.';
+    $('#notice').textContent = error.message || `Could not update the selected ${noun}s.`;
   } finally {
-    targets.forEach(item => pendingBricksetOwnership.delete(item.id));
+    targets.forEach(item => pendingBricksetOwnership.delete(identity(item)));
     batchOwnershipBusy = false;
     updateWishlistSelectionCount();
   }
@@ -987,14 +1001,14 @@ function cardStatusAction(item, state, symbol, label) {
   button.setAttribute('aria-pressed', String(active));
   button.classList.toggle('selected', active);
   button.addEventListener('click', async () => {
-    if (!editingEnabled || pendingBricksetOwnership.has(item.id)) return;
+    if (!editingEnabled || pendingBricksetOwnership.has(identity(item))) return;
     let current = item;
     let bricksetUpdated = false;
     const addToBrickset = integration && wishlistRole === 'owner' && accountUser
       && !isSet && state === 'owned' && !active;
     if (addToBrickset) {
       const owner = accountUser;
-      pendingBricksetOwnership.add(item.id);
+      pendingBricksetOwnership.add(identity(item));
       button.disabled = true;
       try {
         const { ownedLoose, ownedTotal } = await accountApi.readBricksetMinifigOwnership(owner, item.id);
@@ -1021,7 +1035,7 @@ function cardStatusAction(item, state, symbol, label) {
         $('#notice').textContent = error.message || 'Could not mark the minifig as owned in Brickset.';
         return;
       } finally {
-        pendingBricksetOwnership.delete(item.id);
+        pendingBricksetOwnership.delete(identity(item));
         button.disabled = false;
       }
     }
