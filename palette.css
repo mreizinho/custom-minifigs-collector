@@ -1240,8 +1240,17 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
   align-self:stretch;
 }
 .batch-view-control button[data-batch-show] { justify-content:center; border-right:0; }
-.batch-view-control button[data-batch-views] { justify-content:center; padding:0; }
-.batch-view-control [data-batch-views][aria-expanded="true"] span { transform:rotate(180deg); }
+.batch-view-control button[data-batch-views] { position:relative; padding:0; border-inline-start:0; }
+.batch-view-control [data-batch-views]::after {
+  content:'';
+  position:absolute;
+  inset-inline-end:11px;
+  width:14px;
+  height:12px;
+  background:currentColor;
+  mask:var(--settings-select-arrow) center / contain no-repeat;
+}
+.batch-view-control [data-batch-views][aria-expanded="true"]::after { transform:rotate(180deg); }
 #batch-view-menu {
   position:absolute;
   bottom:calc(100% + 6px);

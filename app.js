@@ -1208,9 +1208,7 @@ batchTagBar.innerHTML = `
     <button type="button" data-batch-show aria-describedby="batch-view-status">
       <span class="material-symbols-rounded" aria-hidden="true"></span><span data-batch-show-label></span>
     </button>
-    <button type="button" data-batch-views aria-label="Choose selection view" aria-haspopup="menu" aria-expanded="false" aria-controls="batch-view-menu">
-      <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
-    </button>
+    <button type="button" data-batch-views aria-label="Choose selection view" aria-haspopup="menu" aria-expanded="false" aria-controls="batch-view-menu"></button>
     <div id="batch-view-menu" role="menu" aria-label="Selection view" hidden></div>
   </div>
   <button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button>
