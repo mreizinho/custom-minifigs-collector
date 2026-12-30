@@ -1,4 +1,4 @@
-import { sheets, headers, setsHeaders, storageSheets, currentWishlist, pendingChanges, itemKey, sheetRow, rowData } from './wishlist-sheets-data.mjs';
+import { sheets, headers, setsHeaders, storageSheets, readStorageItems, currentWishlist, pendingChanges, itemKey, sheetRow, rowData } from './wishlist-sheets-data.mjs';
 
 const syncKey = 'cmcollector-wishlist';
 const metadataStartId = 1924500000;
@@ -136,6 +136,53 @@ async function storageAppend(request, tab, type, entries, getSetAverage, average
   }
   const fields = idFormat && layout[0] === 'ID' ? 'userEnteredValue,userEnteredFormat' : 'userEnteredValue';
   return { appendCells: { sheetId: tab.sheetId, rows, fields } };
+}
+
+export async function updateStorageSelection(request, tabs, batch) {
+  const { field, value, targets } = batch ?? {};
+  const tagging = field === 'tag';
+  if ((!tagging && field !== 'location') || typeof value !== 'string' || !value.trim()
+      || value.length > (tagging ? 40 : 500) || !Array.isArray(targets) || !targets.length || targets.length > 2000) {
+    throw Object.assign(Error('Invalid Storage selection or value.'), { status: 400 });
+  }
+  const stale = () => Object.assign(Error('Storage changed. Reopen Storage and select the items again.'), { status: 409 });
+  const current = new Map(readStorageItems(tabs).map(item => [item.type + ':' + item.storageRow, item]));
+  const changes = new Map();
+  for (const target of targets) {
+    const key = target?.type + ':' + target?.storageRow;
+    const item = current.get(key);
+    if (!item || item.id !== target.id || item.location !== target.location) throw stale();
+    current.delete(key);
+    let next = value.trim();
+    if (tagging) {
+      if (item.tags.some(tag => tag.trim().toLowerCase() === next.toLowerCase())) continue;
+      next = JSON.stringify([...item.tags, next]);
+    } else if (item.location === next) continue;
+    if (!changes.has(item.type)) changes.set(item.type, []);
+    changes.get(item.type).push([item.storageRow, next]);
+  }
+  const count = [...changes.values()].reduce((sum, rows) => sum + rows.length, 0);
+  if (!count) return 0;
+  const workbook = await request('?fields=sheets.properties(sheetId,title,gridProperties(columnCount))');
+  const requests = [];
+  const label = tagging ? 'Tags' : 'Location';
+  for (const [type, rows] of changes) {
+    const index = type === 'sets' ? 1 : 0;
+    const tab = workbook.sheets.find(sheet => sheet.properties.title === storageSheets[index])?.properties;
+    const header = tabs[index][0];
+    if (!tab || header.indexOf(label) !== header.lastIndexOf(label)) throw stale();
+    let column = header.indexOf(label);
+    if (column === -1) {
+      column = tabs[index].reduce((width, row) => Math.max(width, row.length), 0);
+      if (column >= tab.gridProperties.columnCount) {
+        requests.push({ appendDimension: { sheetId: tab.sheetId, dimension: 'COLUMNS', length: 1 } });
+      }
+      requests.push(updateRows(tab.sheetId, 0, [[label]], column));
+    }
+    for (const [row, next] of rows) requests.push(updateRows(tab.sheetId, row, [[next]], column));
+  }
+  await request(':batchUpdate', { requests });
+  return count;
 }
 
 export async function addStorageItems(request, existing, additions, getSetAverage) {

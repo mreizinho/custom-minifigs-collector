@@ -64,6 +64,17 @@ export async function updateStorageSet(request, rows, { id, before, after }, she
   if (data.length) await request('/values:batchUpdate', { valueInputOption: 'RAW', data });
 }
 
+function readTags(value) {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter(tag => typeof tag === 'string');
+  } catch {
+    return String(value).split(',').map(tag => tag.trim()).filter(Boolean);
+  }
+  return [String(value).trim()].filter(Boolean);
+}
+
 export function readStorageItems(tabs) {
   return tabs.flatMap((rows, index) => {
     const [header = [], ...entries] = rows;
@@ -71,7 +82,7 @@ export function readStorageItems(tabs) {
     const type = index === 0 ? 'minifigs' : 'sets';
     const string = value => String(value ?? '').trim();
     const number = value => value !== '' && value != null && Number.isFinite(Number(value)) ? Number(value) : null;
-    return entries.flatMap(row => {
+    return entries.flatMap((row, index) => {
       const field = label => row[columns.get(label)];
       const id = string(field('ID'));
       if (!id) return [];
@@ -82,7 +93,7 @@ export function readStorageItems(tabs) {
         averageBrickLinkPrice: number(field('Price AVG BL')), minimumPriceEur: number(field('Price MIN EUR')),
         quantity: number(field('Quantity')) ?? 1, priority: field('Priority') === true,
         ...(type === 'sets' ? { status: string(field('Status')) } : { collectionState: 'owned' }),
-        fromStorage: true
+        fromStorage: true, storageRow: index + 1, tags: readTags(field('Tags'))
       }];
     });
   });
@@ -188,12 +199,7 @@ function itemFromRow(type, row) {
   if (addedAt !== '' && addedAt != null) item.addedAt = addedAt;
   if (priceCondition || priceRetrievedAt) item.priceInfo = { condition: priceCondition, retrievedAt: priceRetrievedAt };
   if (themeSource || themeRetrievedAt) item.themeInfo = { source: themeSource, retrievedAt: themeRetrievedAt };
-  if (tags) {
-    try {
-      const parsed = JSON.parse(tags);
-      if (Array.isArray(parsed)) item.tags = parsed.filter(tag => typeof tag === 'string');
-    } catch { item.tags = String(tags).split(',').map(tag => tag.trim()).filter(Boolean); }
-  }
+  if (tags) item.tags = readTags(tags);
   if (row.length > headers.length || !validChange({ type, id: item.id, item, operation: 'row' })) {
     throw Error('A Wishlist row is invalid. No rows were changed.');
   }

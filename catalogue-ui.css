@@ -488,6 +488,17 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 .wishlist-batch-dialog::backdrop { background: #0008; }
 .wishlist-batch-dialog h2 { margin: 0 0 16px; }
 .wishlist-batch-dialog p { margin: 0 0 12px; }
+.wishlist-batch-dialog .batch-location-picker {
+  display: block;
+  margin-top: 10px;
+  padding: 8px 14px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+@media (hover: hover) {
+  .wishlist-batch-dialog .batch-location-picker:hover { background: var(--ink); color: var(--paper); }
+}
 .wishlist-batch-dialog fieldset { display: grid; gap: 8px; border: 1px solid var(--line); }
 .wishlist-batch-dialog fieldset label { display: flex; align-items: flex-start; gap: 8px; }
 .wishlist-batch-dialog input[type="checkbox"] { accent-color: var(--accent); }
@@ -499,6 +510,7 @@ body:has(#catalogue.list, #items[data-view="list"]) .wishlist-selection-bar,
 @media (hover: none), (max-width: 600px) {
   .wishlist-selection-bar:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 20px); }
   .wishlist-selection-bar button { width: auto; padding-inline: 8px; }
+  .wishlist-selection-bar strong { flex-basis: 100%; text-align: center; }
 }
 @media (max-width: 600px) {
   :is(#catalogue, #items) .card[data-item-type] > :is(.batch-selection-toggle, .bricklink-catalogue-link) { display: none; }

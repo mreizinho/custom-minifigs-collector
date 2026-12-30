@@ -1,5 +1,5 @@
 import { refreshGoogleAccess, refreshWishlistOwnerAccess } from '../../worker/google-access.js';
-import { addStorageItems, synchronizeWishlist } from './wishlist-sheets-sync.mjs';
+import { addStorageItems, synchronizeWishlist, updateStorageSelection } from './wishlist-sheets-sync.mjs';
 import { lookupStorageSetAverage } from '../../worker/bricklink.js';
 import { validChange, readStorageItems, storageSheets, updateStorageSet } from './wishlist-sheets-data.mjs';
 
@@ -131,6 +131,11 @@ export async function wishlistResponse(request, env, user, origin, json, project
       const readTabs = async () => (await sheetsRequest('/values:batchGet?' + query)).valueRanges.map(tab => tab.values || []);
       const setEdit = message.storageSetEdit;
       const additions = message.storageAdd;
+      if (message.storageBatch !== undefined) {
+        if (!message.scope || setEdit || additions) return reply({ error: 'Reopen Storage before editing the selection.' }, 409);
+        const storageUpdated = await updateStorageSelection(sheetsRequest, await readTabs(), message.storageBatch);
+        return reply({ scope, items: readStorageItems(await readTabs()), storageUpdated }, 200);
+      }
       if (additions !== undefined && (!message.scope || setEdit || !Array.isArray(additions)
         || !additions.length || additions.length > 2000
         || !additions.every(item => item && validChange({ type: item.type, id: item.id, item, operation: 'add' })

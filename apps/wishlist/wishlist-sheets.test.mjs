@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { headers, setsHeaders, legacyHeaders, currentWishlist, pendingChanges, rowData, sheetRow, readStorageItems, updateStorageSet } from './wishlist-sheets-data.mjs';
-import { addStorageItems, synchronizeWishlist } from './wishlist-sheets-sync.mjs';
+import { addStorageItems, synchronizeWishlist, updateStorageSelection } from './wishlist-sheets-sync.mjs';
 import { hasWishlistShare, wishlistOwnerProfile } from './sheets-api.mjs';
 import worker from '../../worker/reminder-api.js';
 
@@ -9,6 +9,41 @@ const item = (id, name, type = 'minifigs') => ({ id, name, type, notes: '=litera
 const change = (item, operation) => ({ id: item.id, type: item.type, item, operation });
 const historyRow = ({ id, item, operation }, action = item ? 'Saved' : 'Removed') =>
   [id, ...Array(8).fill(''), action, operation, item ? JSON.stringify(item) : ''];
+
+test('Storage batch edits preserve other cells, handle repeated IDs and update both tabs atomically', async () => {
+  const tabs = [
+    [['ID', 'Name', 'Location'], ['sw1', 'Pilot', 'Shelf'], [], ['sw1', 'Pilot', 'Box']],
+    [['ID', 'Tags', 'Location', 'Notes'], [10316, '["Icons"]', 'Shelf', 'Keep'], [123, 'Other, Spare', 'Box']]
+  ];
+  const [pilot, other, set, spare] = readStorageItems(tabs);
+  assert.deepEqual(spare.tags, ['Other', 'Spare']);
+  const writes = [];
+  const request = async (path, body) => {
+    if (path.startsWith('?fields=')) return { sheets: ['Storage Minifigs', 'Storage Sets'].map((title, sheetId) =>
+      ({ properties: { title, sheetId, gridProperties: { columnCount: 3 } } })) };
+    assert.equal(path, ':batchUpdate');
+    writes.push(body.requests);
+  };
+  const targets = [other, set];
+  assert.equal(await updateStorageSelection(request, tabs, { field: 'tag', value: 'New', targets }), 2);
+  assert.equal(writes.length, 1);
+  assert.ok(writes[0][0].appendDimension);
+  const edits = writes[0].slice(1).map(({ updateCells: edit }) =>
+    [edit.start.sheetId, edit.start.rowIndex, edit.start.columnIndex, edit.rows[0].values[0].userEnteredValue.stringValue]);
+  assert.deepEqual(edits, [[0, 0, 3, 'Tags'], [0, 3, 3, '["New"]'], [1, 1, 1, '["Icons","New"]']]);
+  assert.equal(await updateStorageSelection(request, tabs, { field: 'location', value: '=Box', targets }), 2);
+  assert.equal(writes[1].length, 2);
+  for (const { updateCells: edit } of writes[1]) {
+    assert.equal(edit.start.columnIndex, 2);
+    assert.deepEqual(edit.rows, [rowData(['=Box'])]);
+  }
+  assert.equal(await updateStorageSelection(request, tabs, { field: 'tag', value: 'icons', targets: [set] }), 0);
+  await assert.rejects(updateStorageSelection(request, tabs, {
+    field: 'location', value: 'Desk', targets: [pilot, { ...set, location: 'Moved' }]
+  }), { status: 409 });
+  await assert.rejects(updateStorageSelection(request, tabs, { field: 'Notes', value: 'Bad', targets }), { status: 400 });
+  assert.equal(writes.length, 2);
+});
 
 test('Storage deletion targets the confirmed row and rejects stale or identical duplicates', async () => {
   const header = ['ID', 'Name', 'Price RRP', 'Location', 'Notes', 'Quantity'];

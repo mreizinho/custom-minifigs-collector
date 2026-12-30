@@ -101,12 +101,18 @@ const legacyOpener = new URLSearchParams(location.search).get('legacy') === '1' 
 const syncStatus = $('#spreadsheet-status');
 const collectorLink = $('#collector-settings');
 const identity = item => item.type + ':' + (item.type === 'sets' ? item.id.replace(/-1$/, '') : item.id);
+const selectionKey = item => item.fromStorage ? identity(item) + ':' + item.storageRow : identity(item);
 const selectedWishlistCards = new Set();
 const wishlistSelectionBar = node('div', 'batch-tag-bar wishlist-selection-bar');
 wishlistSelectionBar.hidden = true;
 wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Mark as owned</button><button type="button" data-batch-add>Add tag</button><button type="button">Clear</button>';
 const [wishlistSelectionCount, markWishlistSelectionButton, tagWishlistSelectionButton, clearWishlistSelectionButton] = wishlistSelectionBar.children;
 tagWishlistSelectionButton.prepend(icon('new_label'));
+const locationSelectionButton = node('button', '', 'Location');
+locationSelectionButton.type = 'button';
+locationSelectionButton.hidden = true;
+locationSelectionButton.prepend(icon('location_on'));
+clearWishlistSelectionButton.before(locationSelectionButton);
 const wishlistBatchDialog = node('dialog', 'wishlist-batch-dialog');
 wishlistBatchDialog.setAttribute('aria-labelledby', 'wishlist-batch-title');
 wishlistBatchDialog.innerHTML = '<form method="dialog"><h2 id="wishlist-batch-title"></h2><div class="wishlist-batch-fields"></div><div class="wishlist-batch-buttons"><button type="button">Cancel</button><button type="submit" value="confirm">Confirm</button></div></form>';
@@ -118,7 +124,7 @@ let batchOwnershipBusy = false;
 if (!integration) document.body.append(wishlistSelectionBar);
 
 function selectedWishlistItems() {
-  return items.filter(item => selectedWishlistCards.has(identity(item)));
+  return (storageMode?.items ?? items).filter(item => selectedWishlistCards.has(selectionKey(item)));
 }
 
 function selectionNoun(targets) {
@@ -131,9 +137,12 @@ function updateWishlistSelectionCount() {
   const count = selectedWishlistCards.size;
   wishlistSelectionBar.hidden = !count;
   wishlistSelectionCount.textContent = count ? `${count} item${count === 1 ? '' : 's'} selected` : '';
-  const canEdit = editingEnabled && !storageMode && count > 0;
-  markWishlistSelectionButton.hidden = tagWishlistSelectionButton.hidden = !canEdit;
-  markWishlistSelectionButton.disabled = tagWishlistSelectionButton.disabled = batchOwnershipBusy;
+  const canEdit = editingEnabled && count > 0;
+  markWishlistSelectionButton.hidden = !canEdit || Boolean(storageMode);
+  tagWishlistSelectionButton.hidden = !canEdit;
+  locationSelectionButton.hidden = !canEdit || !storageMode;
+  const busy = batchOwnershipBusy || Boolean(storageMode && (!storageMode.scope || storageMode.savingBatch || storageMode.adding));
+  markWishlistSelectionButton.disabled = tagWishlistSelectionButton.disabled = locationSelectionButton.disabled = busy;
 }
 
 function clearWishlistSelection() {
@@ -164,7 +173,67 @@ function confirmWishlistBatch(title, action, fields) {
   }, { once: true }));
 }
 
+locationSelectionButton.onclick = () => editStorageSelection('location');
+
+async function editStorageSelection(field) {
+  const session = storageMode;
+  const owner = accountUser;
+  if (!session?.scope || session.savingBatch || session.adding || savingStorageSet || !editingEnabled || !owner) return;
+  const targets = selectedWishlistItems();
+  if (!targets.length || targets.length !== selectedWishlistCards.size) return;
+  const location = field === 'location';
+  const input = node('input');
+  input.required = true;
+  input.autofocus = true;
+  input.maxLength = location ? 500 : 40;
+  input.pattern = '.*\\S.*';
+  const label = node('label', '', location ? 'New location' : 'Tag name');
+  label.append(input);
+  const fields = [label];
+  if (location) {
+    const picker = node('button', 'batch-location-picker', 'Choose existing location');
+    picker.type = 'button';
+    picker.onclick = () => showStorageLocations(input);
+    bindLocationPicker(input);
+    fields.push(picker);
+  }
+  const title = location ? 'Change location' : 'Add tag';
+  const count = targets.length;
+  const active = () => storageMode === session && accountUser === owner && editingEnabled;
+  if (!await confirmWishlistBatch(title + ' · ' + count + (count === 1 ? ' item' : ' items'),
+      location ? 'Set location' : 'Add tag', fields) || !active() || !input.value.trim()) return;
+  session.savingBatch = true;
+  updateWishlistSelectionCount();
+  $('#add').disabled = true;
+  $('#notice').textContent = 'Saving Storage changes…';
+  try {
+    const saved = await accountApi.syncAccount(owner, {
+      storage: true, scope: session.scope, pending: [], legacy: [],
+      storageBatch: {
+        field, value: input.value.trim(),
+        targets: targets.map(({ type, id, storageRow, location }) => ({ type, id, storageRow, location }))
+      }
+    });
+    if (!active()) return;
+    if (!Number.isInteger(saved.storageUpdated)) throw Error('Storage batch editing is temporarily unavailable.');
+    session.items = saved.items;
+    const updated = saved.storageUpdated;
+    $('#notice').textContent = updated
+      ? 'Updated ' + updated + (updated === 1 ? ' item' : ' items') + ' in Storage.'
+      : 'The selected items already have this ' + field + '.';
+  } catch (error) {
+    if (active()) $('#notice').textContent = error.message || 'Could not save Storage changes.';
+  } finally {
+    session.savingBatch = false;
+    if (active()) {
+      updateWishlistSelectionCount();
+      render();
+    }
+  }
+}
+
 tagWishlistSelectionButton.onclick = async () => {
+  if (storageMode) return editStorageSelection('tag');
   const targets = selectedWishlistItems();
   const selected = new Set(targets.map(identity));
   if (!editingEnabled || !selected.size || batchOwnershipBusy) return;
@@ -198,6 +267,7 @@ tagWishlistSelectionButton.onclick = async () => {
 };
 
 markWishlistSelectionButton.onclick = async () => {
+  if (storageMode) return;
   const targets = selectedWishlistItems();
   if (!editingEnabled || !targets.length || batchOwnershipBusy || targets.some(item => pendingBricksetOwnership.has(identity(item)))) return;
   const owner = accountUser;
@@ -491,7 +561,7 @@ function accountChanged(user) {
   if (allowed && user) syncWishlist();
 }
 function canAddItem() {
-  return editingEnabled && (!storageMode || Boolean(storageMode.scope && !storageMode.adding));
+  return editingEnabled && (!storageMode || Boolean(storageMode.scope && !storageMode.adding && !storageMode.savingBatch));
 }
 
 function setEditingEnabled(enabled) {
@@ -1078,7 +1148,7 @@ function card(item, minifigs) {
     open: () => openDetail(item, minifigs)
   });
   result.dataset.itemType = item.type;
-  const key = identity(item);
+  const key = selectionKey(item);
   const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, toggleSelection);
   window.collectorCatalogue.installMobileCardLongPress(result, toggleSelection);
   updateSelection(selectedWishlistCards.has(key));
@@ -1183,10 +1253,10 @@ function render() {
   $('#add').title = addLabel;
   $('#add').disabled = !canAddItem();
   renderThemes(all);
-  if (integration) renderStorageTags(forSale || types.includes('sets') ? all : []);
+  if (integration) renderStorageTags(all);
   const query = $('#search').value.trim().toLowerCase();
   const priorityOnly = !storageMode && $('#priority-filter').checked;
-  const storageFilters = forSale || types.includes('sets') ? storageMode?.tagFilters ?? [] : [];
+  const storageFilters = storageMode?.tagFilters ?? [];
   const visible = all.filter(item => (!selectedThemes.size || wishlistTagValues(item).some(tag => selectedThemes.has(themeKey(tag))))
     && (!priorityOnly || isPriority(item))
     && storageFilters.every(({ field, selected }) => !selected.size || selected.has(themeKey(item[field] || '')))
@@ -1260,7 +1330,7 @@ function renderThemes(itemsInSection) {
         event.preventDefault();
         for (const item of items) {
           if (item.type === 'minifigs' && wishlistTagValues(item).some(tag => themeKey(tag) === key)) {
-            selectedWishlistCards.add(identity(item));
+            selectedWishlistCards.add(selectionKey(item));
           }
         }
         updateWishlistSelectionCount();
@@ -1282,7 +1352,7 @@ function renderThemes(itemsInSection) {
 function storageTagValues(catalogue, field) {
   const values = new Map();
   for (const item of catalogue) {
-    if (item.type !== 'sets' || !item[field]?.trim()) continue;
+    if ((field === 'status' && item.type !== 'sets') || !item[field]?.trim()) continue;
     const value = item[field].trim();
     values.set(themeKey(value), field === 'status' ? statuses[value] || value : value);
   }
@@ -1293,7 +1363,7 @@ function renderStorageTags(catalogue) {
   const themeList = $('#theme-tags');
   const section = $('#theme-filters');
   let groups = section.querySelector('.storage-tag-groups');
-  if (!storageMode || !catalogue.some(item => item.type === 'sets')) {
+  if (!storageMode || !catalogue.length) {
     groups?.remove();
     return;
   }
@@ -1358,18 +1428,18 @@ function field(name) { return form.elements.namedItem(name); }
 
 const locationPicker = $('#storage-locations');
 const locationInput = field('location');
-function showStorageLocations() {
-  if (!storageMode || !editor.open || locationPicker.open) return;
+function showStorageLocations(input = locationInput) {
+  if (!storageMode || !(input === locationInput ? editor.open : wishlistBatchDialog.open) || locationPicker.open) return;
   const locations = [...storageTagValues(storageMode.items, 'location').values()].sort((a, b) => a.localeCompare(b));
   const options = locationPicker.querySelector('.theme-tags');
   options.replaceChildren(...locations.map(location => {
     const button = node('button', 'theme-tag', location);
     button.type = 'button';
     button.onclick = () => {
-      locationInput.value = location;
-      locationInput.dispatchEvent(new Event('input', { bubbles: true }));
+      input.value = location;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       locationPicker.close();
-      locationInput.focus({ preventScroll: true });
+      input.focus({ preventScroll: true });
     };
     return button;
   }));
@@ -1377,21 +1447,24 @@ function showStorageLocations() {
   locationPicker.showModal();
 }
 
-locationInput.addEventListener('dblclick', event => {
-  event.preventDefault();
-  showStorageLocations();
-});
-let lastLocationTap = 0;
-locationInput.addEventListener('pointerup', event => {
-  if (event.pointerType !== 'touch') return;
-  const now = Date.now();
-  if (now - lastLocationTap < 350) {
+function bindLocationPicker(input) {
+  let lastLocationTap = 0;
+  input.addEventListener('dblclick', event => {
     event.preventDefault();
-    setTimeout(showStorageLocations, 0);
-  }
-  lastLocationTap = now;
-});
-$('#show-locations').addEventListener('click', showStorageLocations);
+    showStorageLocations(input);
+  });
+  input.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'touch') return;
+    const now = Date.now();
+    if (now - lastLocationTap < 350) {
+      event.preventDefault();
+      setTimeout(() => showStorageLocations(input), 0);
+    }
+    lastLocationTap = now;
+  });
+}
+bindLocationPicker(locationInput);
+$('#show-locations').addEventListener('click', () => showStorageLocations());
 $('#close-locations').addEventListener('click', () => locationPicker.close());
 locationPicker.addEventListener('click', event => {
   if (event.target === locationPicker) locationPicker.close();
@@ -1437,7 +1510,7 @@ function finishItemEdit(item) {
 }
 async function changeStorageSet(item, after) {
   const session = storageMode;
-  if (!session || savingStorageSet === item) return;
+  if (!session || session.savingBatch || savingStorageSet === item) return;
   const deleting = after === null;
   savingStorageSet = item;
   editorSubmit.disabled = removeItemButton.disabled = true;
@@ -1452,7 +1525,7 @@ async function changeStorageSet(item, after) {
     }
     if (storageMode !== session) return;
     session.items = saved.items;
-    if (deleting && selectedWishlistCards.delete(identity(item))) updateWishlistSelectionCount();
+    if (deleting) clearWishlistSelection();
     render();
     if (editor.open && editing === item) {
       if (deleting) editor.close();

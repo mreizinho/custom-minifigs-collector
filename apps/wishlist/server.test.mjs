@@ -122,7 +122,7 @@ test('Wishlist batch actions include sets and reserve Brickset loose copies for 
   const markWishlistSelectionButton = {}, tagWishlistSelectionButton = {}, notice = {};
   const calls = [];
   const context = vm.createContext({
-    selectedWishlistCards, markWishlistSelectionButton, tagWishlistSelectionButton,
+    selectedWishlistCards, markWishlistSelectionButton, tagWishlistSelectionButton, locationSelectionButton: {},
     wishlistSelectionBar: {}, wishlistSelectionCount: {}, pendingBricksetOwnership: new Set(), batchOwnershipBusy: false,
     items: [
       { type: 'sets', id: '10316-1', status: 'wanted', tags: ['Icons'] },
@@ -164,6 +164,54 @@ test('Wishlist batch actions include sets and reserve Brickset loose copies for 
   await markWishlistSelectionButton.onclick();
   assert.deepEqual(calls, ['sw1', 'sw1']);
   assert.equal(context.items[2].collectionState, 'owned');
+});
+
+test('Storage selection offers tag and location, respects Cancel and sends only selected rows', async () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
+  const items = [
+    { type: 'sets', id: '10316', storageRow: 1, fromStorage: true, location: 'Shelf' },
+    { type: 'sets', id: '10316', storageRow: 2, fromStorage: true, location: 'Box' },
+    { type: 'minifigs', id: 'sw1', storageRow: 1, fromStorage: true, location: '' }
+  ];
+  const calls = [];
+  const context = vm.createContext({
+    selectedWishlistCards: new Set(['sets:10316:2', 'minifigs:sw1:1']),
+    storageMode: { scope: 'test', items }, editingEnabled: true, accountUser: {}, savingStorageSet: null,
+    locationSelectionButton: {}, markWishlistSelectionButton: {}, tagWishlistSelectionButton: {},
+    wishlistSelectionBar: {}, wishlistSelectionCount: {}, batchOwnershipBusy: false,
+    $: () => ({}), render() {}, bindLocationPicker() {},
+    node: () => ({ append(input) { this.input = input; } }),
+    confirmWishlistBatch: async (title, action, fields) => {
+      assert.match(title, /2 items/);
+      fields[0].input.value = action === 'Add tag' ? 'Display' : 'Office';
+      return context.accept;
+    },
+    accountApi: { syncAccount: async (_, data) => {
+      calls.push(data.storageBatch);
+      return { storageUpdated: 2, items };
+    } }
+  });
+  vm.runInContext([
+    section('const identity =', 'const selectedWishlistCards'),
+    section('function selectedWishlistItems()', 'function clearWishlistSelection()'),
+    section('locationSelectionButton.onclick =', 'markWishlistSelectionButton.onclick =')
+  ].join('\n'), context);
+  context.updateWishlistSelectionCount();
+  assert.equal(context.markWishlistSelectionButton.hidden, true);
+  assert.equal(context.tagWishlistSelectionButton.hidden, false);
+  assert.equal(context.locationSelectionButton.hidden, false);
+  context.accept = false;
+  await context.locationSelectionButton.onclick();
+  assert.equal(calls.length, 0);
+  context.accept = true;
+  await context.tagWishlistSelectionButton.onclick();
+  await context.locationSelectionButton.onclick();
+  assert.deepEqual(calls.map(batch => [batch.field, batch.value]), [['tag', 'Display'], ['location', 'Office']]);
+  for (const batch of calls) {
+    assert.deepEqual(Array.from(batch.targets, target => target.storageRow), [2, 1]);
+    assert.deepEqual(Array.from(batch.targets, target => target.id), ['10316', 'sw1']);
+  }
 });
 
 test('Wishlist catalogue filters can show one type or both and recognize priority in each', () => {
