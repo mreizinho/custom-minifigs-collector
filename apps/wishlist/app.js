@@ -990,6 +990,31 @@ function prepareDetailParts(item) {
 
 const pendingBricksetOwnership = new Set();
 
+async function confirmWishlistOwnership(item, owner) {
+  const name = `${item.name} (${item.id})`;
+  if (item.type === 'minifigs' && integration && wishlistRole === 'owner' && owner) {
+    const { ownedLoose, ownedTotal } = await accountApi.readBricksetMinifigOwnership(owner, item.id);
+    if (accountUser !== owner || !editingEnabled || !window.collectorCatalogue.source) return;
+    const message = ownedTotal
+      ? `Mark ${name} as owned and move it to Storage? Brickset already shows ${ownedTotal} owned (${ownedLoose} loose). You can also add another loose copy to Brickset.`
+      : `Mark ${name} as owned and move it to Storage? You can also add one owned loose copy to Brickset.`;
+    const confirmed = await askConfirmation(
+      message,
+      ownedTotal ? 'Move and add another copy' : 'Move and add to Brickset',
+      'Move to Storage only'
+    );
+    if (!confirmed || accountUser !== owner || !editingEnabled || !window.collectorCatalogue.source) return;
+    if (confirmed === true) {
+      await accountApi.markMinifigOwnedInBrickset(owner, item.id, ownedLoose);
+      window.collectorInvalidateBricksetSnapshot?.();
+      return { bricksetUpdated: true };
+    }
+    return { bricksetUpdated: false };
+  }
+  const message = node('p', '', `Mark ${name} as owned and move it to Storage?`);
+  if (await confirmWishlistBatch('Mark as owned', 'Mark as owned', [message])) return { bricksetUpdated: false };
+}
+
 function cardStatusAction(item, state, symbol, label) {
   const button = window.collectorCatalogue.statusButton(integration ? (state === 'owned' ? 'own' : 'wish') : 'card-action collection-action', symbol);
   const isSet = item.type === 'sets';
@@ -1004,35 +1029,18 @@ function cardStatusAction(item, state, symbol, label) {
     if (!editingEnabled || pendingBricksetOwnership.has(identity(item))) return;
     let current = item;
     let bricksetUpdated = false;
-    const addToBrickset = integration && wishlistRole === 'owner' && accountUser
-      && !isSet && state === 'owned' && !active;
-    if (addToBrickset) {
+    if (state === 'owned' && !active) {
       const owner = accountUser;
       pendingBricksetOwnership.add(identity(item));
       button.disabled = true;
       try {
-        const { ownedLoose, ownedTotal } = await accountApi.readBricksetMinifigOwnership(owner, item.id);
-        if (accountUser?.uid !== owner.uid || !editingEnabled || !window.collectorCatalogue.source) return;
-        const name = `${item.name} (${item.id})`;
-        const message = ownedTotal
-          ? `Move ${name} to Storage? Brickset already shows ${ownedTotal} owned (${ownedLoose} loose). You can also add another loose copy to Brickset.`
-          : `Move ${name} to Storage? You can also add one owned loose copy to Brickset.`;
-        const confirmed = await askConfirmation(
-          message,
-          ownedTotal ? 'Move and add another copy' : 'Move and add to Brickset',
-          'Move to Storage only'
-        );
-        if (!confirmed || accountUser?.uid !== owner.uid || !editingEnabled) return;
-        if (confirmed === true) {
-          await accountApi.markMinifigOwnedInBrickset(owner, item.id, ownedLoose);
-          bricksetUpdated = true;
-          window.collectorInvalidateBricksetSnapshot?.();
-        }
-        if (accountUser?.uid !== owner.uid || !editingEnabled) return;
+        const result = await confirmWishlistOwnership(item, owner);
+        if (!result || accountUser !== owner || !editingEnabled || storageMode || (integration && !window.collectorCatalogue.source)) return;
+        bricksetUpdated = result.bricksetUpdated;
         current = items.find(entry => entry.type === item.type && entry.id === item.id);
         if (!current) return;
       } catch (error) {
-        $('#notice').textContent = error.message || 'Could not mark the minifig as owned in Brickset.';
+        $('#notice').textContent = error.message || 'Could not mark this item as owned.';
         return;
       } finally {
         pendingBricksetOwnership.delete(identity(item));

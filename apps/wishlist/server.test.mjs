@@ -68,6 +68,54 @@ test('BrickLink parts lookup shows LEGO colour names with BrickLink names as a f
   ]);
 });
 
+test('Wishlist cards require confirmation before marking sets and minifigs as owned', async () => {
+  const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+  const prompts = [], saved = [], brickset = [];
+  const button = {
+    dataset: {}, classList: { toggle() {} }, setAttribute() {}, matches: () => false,
+    addEventListener(event, handler) { this[event] = handler; }
+  };
+  const context = vm.createContext({
+    window: { collectorCatalogue: { source: 'wishlist', statusButton: () => button } },
+    integration: true, editingEnabled: true, wishlistRole: 'owner', accountUser: {}, storageMode: undefined,
+    node: (_, cls, textContent) => ({ textContent }),
+    confirmWishlistBatch: async (_, action, fields) => { prompts.push(fields[0].textContent); return context.answer; },
+    askConfirmation: async message => { prompts.push(message); return context.answer; },
+    accountApi: {
+      readBricksetMinifigOwnership: async () => ({ ownedLoose: 0, ownedTotal: 0 }),
+      markMinifigOwnedInBrickset: async (_, id) => brickset.push(id)
+    },
+    persist: next => saved.push(next[0]), render() {}
+  });
+  vm.runInContext(source.slice(source.indexOf('const identity ='), source.indexOf('const selectedWishlistCards'))
+    + source.slice(source.indexOf('const pendingBricksetOwnership ='), source.indexOf('function card(item, minifigs)')), context);
+  for (const item of [
+    { type: 'sets', id: '10316', name: 'Rivendell', status: 'wanted' },
+    { type: 'minifigs', id: 'sw1', name: 'Pilot', collectionState: 'wishlist' }
+  ]) {
+    context.items = [item];
+    context.cardStatusAction(item, 'owned', 'check', 'Mark as owned');
+    context.answer = false;
+    await button.click();
+    assert.ok(prompts.pop().includes(item.name + ' (' + item.id + ')'));
+    assert.equal(saved.length, 0);
+    assert.deepEqual(brickset, []);
+    assert.equal(button.disabled, false);
+    context.answer = true;
+    await button.click();
+    assert.equal(prompts.pop().includes(item.id), true);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].status || saved[0].collectionState, item.type === 'sets' ? 'acquired' : 'owned');
+    saved.pop();
+  }
+  assert.deepEqual(brickset, ['sw1']);
+  context.wishlistRole = 'editor';
+  context.answer = false;
+  await button.click();
+  assert.match(prompts.pop(), /Pilot.*Storage/);
+  assert.equal(saved.length, 0);
+});
+
 test('Wishlist batch actions include sets and reserve Brickset loose copies for minifigs', async () => {
   const source = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const selectedWishlistCards = new Set(['sets:10316', 'sets:10300']);
