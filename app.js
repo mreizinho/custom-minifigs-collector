@@ -1221,13 +1221,18 @@ const batchViewMenu = batchTagBar.querySelector('#batch-view-menu');
 const batchViewStatus = batchTagBar.querySelector('#batch-view-status');
 function layoutBatchViews() {
   closeBatchViews();
+  const source = window.collectorCatalogue.source;
+  const bar = mobileHeaderQuery.matches && source ? source.selectionBar : batchTagBar;
+  bar.querySelector('strong').after(batchViewControl);
   if (mobileHeaderQuery.matches) {
     batchViewToggle.append(batchViewStatus);
     batchViewToggle.setAttribute('aria-labelledby', batchViewStatus.id);
   } else {
+    if (source && source.selectionView !== 'filters') source.setSelectionView('filters');
     batchTagBar.querySelector('strong').append(batchViewStatus);
     batchViewToggle.removeAttribute('aria-labelledby');
   }
+  syncBatchViewControls(bar === batchTagBar ? batchView : source.selectionView);
 }
 layoutBatchViews();
 mobileHeaderQuery.addEventListener('change', layoutBatchViews);
@@ -1238,6 +1243,7 @@ function syncMobileSelectionBar() {
   const active = mobileHeaderQuery.matches && bar.offsetHeight ? bar : null;
   const parent = active || document.body;
   if (quickSearch.parentElement !== parent) {
+    if (active && active !== batchTagBar) syncBatchViewControls(window.collectorCatalogue.source.selectionView);
     setQuickSearchOpen(false);
     quickSearch.classList.toggle('in-selection', Boolean(active));
     parent.append(quickSearch);
@@ -1248,6 +1254,7 @@ function syncMobileSelectionBar() {
 const selectionBarObserver = new ResizeObserver(syncMobileSelectionBar);
 selectionBarObserver.observe(batchTagBar);
 window.addEventListener('collector-wishlist-route', () => {
+  layoutBatchViews();
   selectionBarObserver.disconnect();
   selectionBarObserver.observe(window.collectorCatalogue.source?.selectionBar || batchTagBar);
   syncMobileSelectionBar();
@@ -1279,23 +1286,25 @@ function syncBatchTagBar() {
     for (const id of batchSelectedFigureIds) if (!visibleIds.has(id)) hiddenCount++;
   }
   batchTagBar.querySelector('[data-batch-count]').textContent = `${formatFigureCount(count)} minifig${count === 1 ? '' : 's'} selected${hiddenCount ? ` · ${formatFigureCount(hiddenCount)} hidden by filters` : ''}`;
-  const button = batchTagBar.querySelector('[data-batch-show]');
+  if (batchViewControl.parentElement === batchTagBar) syncBatchViewControls(batchView);
+}
+function syncBatchViewControls(view) {
+  const button = batchViewControl.querySelector('[data-batch-show]');
   for (const option of batchViewMenu.children) {
-    option.setAttribute('aria-checked', String(option.dataset.view === batchView));
+    option.setAttribute('aria-checked', String(option.dataset.view === view));
   }
-  batchViewStatus.textContent = 'Viewing: ' + batchViews[batchView].current;
-  button.querySelector('.material-symbols-rounded').textContent = batchViews[batchView].icon;
-  button.querySelector('[data-batch-show-label]').textContent = batchViews[batchView].label;
+  batchViewStatus.textContent = 'Viewing: ' + batchViews[view].current;
+  button.querySelector('.material-symbols-rounded').textContent = batchViews[view].icon;
+  button.querySelector('[data-batch-show-label]').textContent = batchViews[view].label;
 }
 function clearBatchTagSelection(){batchSelectedFigureIds.clear();batchView='filters';document.querySelectorAll('#catalogue .card').forEach(card=>{card.classList.remove('batch-selected');card.setAttribute('aria-selected','false');const toggle=card.querySelector('.batch-selection-toggle');if(!toggle)return;toggle.classList.remove('is-selected');toggle.setAttribute('aria-pressed','false');toggle.title=toggle.title.replace(/^Unselect /,'Select ');toggle.setAttribute('aria-label',toggle.title)});render()}
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !batchSelectedFigureIds.size) return;
-  if (batchViewMenu.hidden) clearBatchTagSelection();
-  else {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  if (!batchViewMenu.hidden) {
     event.preventDefault();
     closeBatchViews();
     batchViewToggle.focus({ preventScroll: true });
-  }
+  } else if (!window.collectorCatalogue.source && batchSelectedFigureIds.size) clearBatchTagSelection();
 });
 $('#tagFilters').addEventListener('click', event => {
   if ((!event.ctrlKey && !event.metaKey) || document.body.classList.contains('wishlist-source')) return;
@@ -1342,6 +1351,12 @@ function setBatchView(view) {
   if (!batchViewMenu.hidden) {
     closeBatchViews();
     batchViewToggle.focus({ preventScroll: true });
+  }
+  const source = window.collectorCatalogue.source;
+  if (source) {
+    syncBatchViewControls(view);
+    source.setSelectionView(view);
+    return;
   }
   batchView = view;
   render();

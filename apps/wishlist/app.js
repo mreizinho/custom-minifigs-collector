@@ -103,6 +103,7 @@ const collectorLink = $('#collector-settings');
 const identity = item => item.type + ':' + (item.type === 'sets' ? item.id.replace(/-1$/, '') : item.id);
 const selectionKey = item => item.fromStorage ? identity(item) + ':' + item.storageRow : identity(item);
 const selectedWishlistCards = new Set();
+let selectionView = 'filters';
 const wishlistSelectionBar = node('div', 'batch-tag-bar wishlist-selection-bar');
 wishlistSelectionBar.hidden = true;
 wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Mark as owned</button><button type="button" data-batch-add>Add tag</button><button type="button">Clear</button>';
@@ -112,7 +113,9 @@ const locationSelectionButton = node('button', '', 'Location');
 locationSelectionButton.type = 'button';
 locationSelectionButton.hidden = true;
 locationSelectionButton.prepend(icon('garage_home'));
-tagWishlistSelectionButton.before(locationSelectionButton);
+const selectionActions = node('div', 'selection-actions');
+selectionActions.append(markWishlistSelectionButton, locationSelectionButton, tagWishlistSelectionButton, clearWishlistSelectionButton);
+wishlistSelectionBar.append(selectionActions);
 const wishlistBatchDialog = node('dialog', 'wishlist-batch-dialog');
 wishlistBatchDialog.setAttribute('aria-labelledby', 'wishlist-batch-title');
 wishlistBatchDialog.innerHTML = '<form method="dialog"><h2 id="wishlist-batch-title"></h2><div class="wishlist-batch-fields"></div><div class="wishlist-batch-buttons"><button type="button">Cancel</button><button type="submit" value="confirm">Confirm</button></div></form>';
@@ -135,6 +138,7 @@ function selectionNoun(targets) {
 
 function updateWishlistSelectionCount() {
   const count = selectedWishlistCards.size;
+  if (!count) selectionView = 'filters';
   wishlistSelectionBar.hidden = !count;
   wishlistSelectionCount.textContent = count ? `${count} item${count === 1 ? '' : 's'} selected` : '';
   const canEdit = editingEnabled && count > 0;
@@ -158,7 +162,7 @@ clearWishlistSelectionButton.onclick = () => {
 };
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && selectedWishlistCards.size && !detail.open && !editor.open
+  if (event.key === 'Escape' && !event.defaultPrevented && selectedWishlistCards.size && !detail.open && !editor.open
       && !wishlistBatchDialog.open && !document.querySelector('dialog[open]')) clearWishlistSelectionButton.click();
 });
 
@@ -1153,10 +1157,12 @@ function card(item, minifigs) {
   window.collectorCatalogue.installMobileCardLongPress(result, toggleSelection);
   updateSelection(selectedWishlistCards.has(key));
   function toggleSelection() {
+    const refresh = selectionView !== 'filters';
     if (selectedWishlistCards.has(key)) selectedWishlistCards.delete(key);
     else selectedWishlistCards.add(key);
     updateSelection(selectedWishlistCards.has(key));
     updateWishlistSelectionCount();
+    if (refresh) render();
   }
   title.title = item.name;
   if (!integration) description.className = 'card-meta';
@@ -1257,10 +1263,18 @@ function render() {
   const query = $('#search').value.trim().toLowerCase();
   const priorityOnly = !storageMode && $('#priority-filter').checked;
   const storageFilters = storageMode?.tagFilters ?? [];
-  const visible = all.filter(item => (!selectedThemes.size || wishlistTagValues(item).some(tag => selectedThemes.has(themeKey(tag))))
+  let visible = all.filter(item => (!selectedThemes.size || wishlistTagValues(item).some(tag => selectedThemes.has(themeKey(tag))))
     && (!priorityOnly || isPriority(item))
     && storageFilters.every(({ field, selected }) => !selected.size || selected.has(themeKey(item[field] || '')))
     && [item.id, item.name, item.group, item.notes, item.location, ...(item.tags || [])].some(value => (value || '').toLowerCase().includes(query)));
+  if (selectionView !== 'filters' && selectedWishlistCards.size) {
+    const selected = selectedWishlistItems();
+    if (selectionView === 'only') visible = selected;
+    else {
+      const matches = new Set(visible);
+      visible.push(...selected.filter(item => !matches.has(item)));
+    }
+  }
   const sorters = {
     id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
     name: (a, b) => a.name.localeCompare(b.name),
@@ -1278,13 +1292,14 @@ function render() {
     }
     return direction * sorters[sortField](a, b);
   });
-  const count = visible.length === all.length ? String(all.length) : visible.length + ' of ' + all.length;
-  $('#summary').textContent = count + (all.length === 1 ? ' item' : ' items');
+  const total = selectionView === 'filters' ? all.length : catalogue.length;
+  const count = visible.length === total ? String(total) : visible.length + ' of ' + total;
+  $('#summary').textContent = count + (total === 1 ? ' item' : ' items');
   if (storageMode?.status) $('#summary').textContent += ' · ' + storageMode.status;
   pagedResults = visible;
   detailMinifigs = visible.filter(item => item.type === 'minifigs');
   const selectedStorageTags = storageFilters.map(({ selected }) => [...selected].sort());
-  const key = JSON.stringify([Boolean(storageMode), types, query, priorityOnly, forSale, [...selectedThemes].sort(), selectedStorageTags, sortField, sortDirection]);
+  const key = JSON.stringify([Boolean(storageMode), selectionView, types, query, priorityOnly, forSale, [...selectedThemes].sort(), selectedStorageTags, sortField, sortDirection]);
   $('#items').replaceChildren(...pageResults(visible, key).map(item => card(item, detailMinifigs)));
   $('#empty').hidden = visible.length !== 0;
   const emptyTitle = all.length ? 'No items match these filters.' : storageMode ? 'No Storage items to display' : 'Wishlist is empty';
@@ -2547,6 +2562,11 @@ if (integration) integration.connect({
   render,
   pager,
   selectionBar: wishlistSelectionBar,
+  get selectionView() { return selectionView; },
+  setSelectionView(view) {
+    selectionView = view;
+    render();
+  },
   clearSelection: clearWishlistSelection,
   setStorage(active) {
     if (active === Boolean(storageMode)) return;

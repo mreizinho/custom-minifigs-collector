@@ -239,7 +239,7 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
     { type: 'minifigs', name: 'Yoda' },
     { type: 'minifigs', name: 'Leia', priority: true },
     { type: 'minifigs', name: 'Han', priority: true },
-    { type: 'sets', name: 'X-wing', status: 'priority' }
+    { type: 'sets', id: '10316-1', name: 'X-wing', status: 'priority' }
   ];
   let names;
   const elements = {
@@ -258,7 +258,7 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
     window: { collectorCatalogue: { pageSize: 48, renderPagination(pager, page, total) {
       if (pager) Object.assign(pager, { hidden: total <= 1, page, total });
     } } },
-    storageMode: undefined, editor: { open: false },
+    storageMode: undefined, editor: { open: false }, selectedWishlistCards: new Set(), selectionView: 'filters',
     accountApi: { syncAccount: async () => ({ scope: 'owner:book', items: [
       { type: 'sets', id: '10300', name: 'Time Machine', status: 'acquired', location: 'Shelf' },
       { type: 'sets', id: '6000', name: 'Sale set', status: 'For Sale' },
@@ -270,6 +270,8 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
     sortField: 'name', sortDirection: 'desc', card: item => item.name
   });
   vm.runInContext(source.slice(source.indexOf('function canAddItem()'), source.indexOf('function setEditingEnabled(')), context);
+  vm.runInContext(source.slice(source.indexOf('const identity ='), source.indexOf('const selectedWishlistCards'))
+    + source.slice(source.indexOf('function selectedWishlistItems()'), source.indexOf('function selectionNoun(')), context);
   vm.runInContext(render, context);
   context.render();
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
@@ -288,6 +290,15 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   assert.deepEqual(names, []);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(names, ['Time Machine']);
+  const views = vm.runInContext('({' + source.slice(source.indexOf('  get selectionView()'), source.indexOf('  clearSelection:')) + '})', context);
+  vm.runInContext('selectedWishlistCards.add(selectionKey(storageMode.items[2]))', context);
+  views.setSelectionView('also');
+  assert.deepEqual(names, ['Time Machine', 'Luke']);
+  views.setSelectionView('only');
+  assert.deepEqual(names, ['Luke']);
+  views.setSelectionView('filters');
+  assert.deepEqual(names, ['Time Machine']);
+  context.selectedWishlistCards.clear();
   assert.equal(elements['#add'].disabled, false);
   minifigsFilter.checked = true;
   context.render();
@@ -308,6 +319,17 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   context.render();
   assert.deepEqual(names, ['Time Machine', 'Sale set']);
   storage.setStorage(false);
+  context.selectedWishlistCards.add('sets:10316');
+  elements['#search'].value = 'Leia';
+  views.setSelectionView('also');
+  assert.deepEqual(names, ['Leia', 'X-wing']);
+  views.setSelectionView('only');
+  assert.deepEqual(names, ['X-wing']);
+  views.setSelectionView('filters');
+  assert.deepEqual(names, ['Leia']);
+  context.selectedWishlistCards.clear();
+  elements['#search'].value = '';
+  context.render();
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
   assert.equal(context.pager.hidden, true);
 
