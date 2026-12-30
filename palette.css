@@ -1319,7 +1319,8 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
   body:has(> .batch-tag-bar > #quickSearch) {
     padding-bottom:calc(var(--selection-height, 0px) + max(20px, env(safe-area-inset-bottom)));
   }
-  body:has(> .batch-tag-bar > #quickSearch) #addFigure { visibility:hidden; }
+  body:has(> .batch-tag-bar > #quickSearch) #addFigure { display:none; }
+  body:has(> .batch-tag-bar > #quickSearch) .toolbar .search { grid-column:1 / -1; }
   .batch-tag-bar button { min-height:44px; }
   .batch-tag-bar > [data-batch-add] { grid-column:1; }
   .batch-tag-bar > [data-batch-clear] { grid-column:2 / -1; }
