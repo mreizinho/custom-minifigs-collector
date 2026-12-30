@@ -1186,9 +1186,9 @@ openDetail=figure=>{openDetailBeforeEditing(figure);const copy=$('#detail .detai
 // Desktop batch tagging: Ctrl/Cmd+click cards, then apply one custom tag.
 const batchSelectedFigureIds = new Set(), batchTagBar = document.createElement('div'), batchTagDialog = document.createElement('dialog');
 const batchViews = {
-  filters: { current: 'Filtered results', next: 'only', label: 'Show Only Selected', icon: 'visibility' },
-  only: { current: 'Selected only', next: 'also', label: 'Show Also Selected', icon: 'playlist_add' },
-  also: { current: 'Filters + selected', next: 'filters', label: 'Restore Filters', icon: 'filter_alt' }
+  filters: { current: 'Filtered results', next: 'also', label: 'Show Also Selected', icon: 'playlist_add' },
+  also: { current: 'Filters + selected', next: 'only', label: 'Show Only Selected', icon: 'visibility' },
+  only: { current: 'Selected only', next: 'filters', label: 'Restore Filters', icon: 'filter_alt' }
 };
 let batchView = 'filters';
 const filteredWithoutBatchReveal = filtered;
@@ -1200,7 +1200,7 @@ filtered = () => {
   const matches = batchView === 'only' ? visible.filter(figure => batchSelectedFigureIds.has(figure.id)) : visible;
   return [...matches, ...extra];
 };
-batchTagBar.className='batch-tag-bar';batchTagBar.hidden=true;batchTagBar.innerHTML='<strong role="status"><span data-batch-count></span><span id="batch-view-status"></span></strong><button type="button" data-batch-show aria-describedby="batch-view-status"><span class="material-symbols-rounded" aria-hidden="true">visibility</span><span data-batch-show-label>Show Only Selected</span></button><button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button><button type="button" data-batch-clear>Clear</button>';document.body.append(batchTagBar);
+batchTagBar.className='batch-tag-bar';batchTagBar.hidden=true;batchTagBar.innerHTML='<strong role="status"><span data-batch-count></span><span id="batch-view-status"></span></strong><button type="button" data-batch-show aria-describedby="batch-view-status"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span><span data-batch-show-label>Show Also Selected</span></button><button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button><button type="button" data-batch-clear>Clear</button>';document.body.append(batchTagBar);
 batchTagDialog.className='batch-tag-dialog';batchTagDialog.setAttribute('aria-labelledby','batchTagTitle');batchTagDialog.innerHTML='<button type="button" class="close" data-batch-close aria-label="Close"><span class="material-symbols-rounded">close</span></button><form><h2 id="batchTagTitle">Add tag</h2><p data-batch-description></p><div class="detail-tag-editor batch-tag-editor"><label for="batchTagInput">Custom tag</label><div><input id="batchTagInput" maxlength="40" autocomplete="off" placeholder="Type or choose a tag"><button type="button" class="detail-tag-search" data-batch-search aria-label="Show tag suggestions" title="Show tag suggestions"><span class="material-symbols-rounded" aria-hidden="true">search</span></button><button type="submit">Add</button></div><div class="detail-tag-suggestions" data-batch-suggestions hidden><button type="button" class="detail-tag-suggestions-close" data-batch-suggestions-close aria-label="Close suggestions" title="Close suggestions"><span class="material-symbols-rounded" aria-hidden="true">close</span></button><span data-batch-suggestion-buttons></span></div></div></form>';document.body.append(batchTagDialog);
 const batchTagInput=batchTagDialog.querySelector('#batchTagInput'),batchTagSuggestions=batchTagDialog.querySelector('[data-batch-suggestions]'),batchTagSuggestionButtons=batchTagDialog.querySelector('[data-batch-suggestion-buttons]');
 function syncBatchTagBar() {
