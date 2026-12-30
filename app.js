@@ -1217,7 +1217,7 @@ function syncBatchTagBar() {
   }
   batchTagBar.querySelector('[data-batch-count]').textContent = `${formatFigureCount(count)} minifig${count === 1 ? '' : 's'} selected${hiddenCount ? ` · ${formatFigureCount(hiddenCount)} hidden by filters` : ''}`;
   const button = batchTagBar.querySelector('[data-batch-show]');
-  batchTagBar.querySelector('#batch-view-status').textContent = 'View: ' + batchViews[batchView].current;
+  batchTagBar.querySelector('#batch-view-status').textContent = 'Viewing: ' + batchViews[batchView].current;
   button.querySelector('.material-symbols-rounded').textContent = batchViews[batchView].icon;
   button.querySelector('[data-batch-show-label]').textContent = batchViews[batchView].label;
 }
