@@ -1224,7 +1224,6 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
 }
 .filter-heading { position:relative; }
 
-.batch-tag-bar [data-batch-add] { border-color:var(--accent); background:var(--accent); color:#fff; }
 .batch-tag-bar strong[role="status"] {
   grid-column:1 / -1;
   grid-row:2;

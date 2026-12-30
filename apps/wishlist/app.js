@@ -104,8 +104,9 @@ const identity = item => item.type + ':' + (item.type === 'sets' ? item.id.repla
 const selectedWishlistCards = new Set();
 const wishlistSelectionBar = node('div', 'batch-tag-bar wishlist-selection-bar');
 wishlistSelectionBar.hidden = true;
-wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Mark as owned</button><button type="button">Add tag</button><button type="button">Clear</button>';
+wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Mark as owned</button><button type="button" data-batch-add>Add tag</button><button type="button">Clear</button>';
 const [wishlistSelectionCount, markWishlistSelectionButton, tagWishlistSelectionButton, clearWishlistSelectionButton] = wishlistSelectionBar.children;
+tagWishlistSelectionButton.prepend(icon('new_label'));
 const wishlistBatchDialog = node('dialog', 'wishlist-batch-dialog');
 wishlistBatchDialog.setAttribute('aria-labelledby', 'wishlist-batch-title');
 wishlistBatchDialog.innerHTML = '<form method="dialog"><h2 id="wishlist-batch-title"></h2><div class="wishlist-batch-fields"></div><div class="wishlist-batch-buttons"><button type="button">Cancel</button><button type="submit" value="confirm">Confirm</button></div></form>';
