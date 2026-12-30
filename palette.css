@@ -1303,7 +1303,7 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
     grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 44px;
   }
   .batch-tag-bar strong[role="status"] {
-    grid-column:1 / 3;
+    grid-column:1 / -1;
     grid-row:1;
     padding:0 4px;
     text-align:left;
@@ -1333,7 +1333,7 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
   .batch-tag-bar #quickSearch {
     position:static;
     grid-column:3;
-    grid-row:1 / 3;
+    grid-row:2;
     display:flex;
     width:44px;
     height:44px;
