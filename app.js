@@ -1184,12 +1184,45 @@ const openDetailBeforeEditing=openDetail;
 openDetail=figure=>{openDetailBeforeEditing(figure);const copy=$('#detail .detail-copy');if(!copy)return;copy.classList.remove('detail-editing');const edit=document.createElement('button');edit.type='button';edit.className='detail-edit-button';edit.title='Edit';edit.setAttribute('aria-label','Edit');edit.innerHTML='<span class="material-symbols-rounded" aria-hidden="true">edit</span>';edit.onclick=()=>transitionDetailPanel(()=>openDetailEditor(figure));copy.append(edit)};
 
 // Desktop batch tagging: Ctrl/Cmd+click cards, then apply one custom tag.
-const batchSelectedFigureIds=new Set(),batchTagBar=document.createElement('div'),batchTagDialog=document.createElement('dialog');let revealBatchSelected=false;const filteredWithoutBatchReveal=filtered;filtered=()=>{const visible=filteredWithoutBatchReveal();if(!revealBatchSelected)return visible;const visibleIds=new Set(visible.map(figure=>figure.id));return [...visible,...figures.filter(figure=>batchSelectedFigureIds.has(figure.id)&&!visibleIds.has(figure.id))]};
-batchTagBar.className='batch-tag-bar';batchTagBar.hidden=true;batchTagBar.innerHTML='<strong data-batch-count></strong><button type="button" data-batch-show hidden><span class="material-symbols-rounded" aria-hidden="true">visibility</span><span data-batch-show-label>Show selected</span></button><button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button><button type="button" data-batch-clear>Clear</button>';document.body.append(batchTagBar);
+const batchSelectedFigureIds = new Set(), batchTagBar = document.createElement('div'), batchTagDialog = document.createElement('dialog');
+const batchViews = {
+  filters: { next: 'only', label: 'Show Only Selected', icon: 'visibility' },
+  only: { next: 'also', label: 'Show Also Selected', icon: 'playlist_add' },
+  also: { next: 'filters', label: 'Restore Filters', icon: 'filter_alt' }
+};
+let batchView = 'filters';
+const filteredWithoutBatchReveal = filtered;
+filtered = () => {
+  const visible = filteredWithoutBatchReveal();
+  if (batchView === 'filters' || !batchSelectedFigureIds.size) return visible;
+  const visibleIds = new Set(visible.map(figure => figure.id));
+  const extra = figures.filter(figure => batchSelectedFigureIds.has(figure.id) && !visibleIds.has(figure.id));
+  const matches = batchView === 'only' ? visible.filter(figure => batchSelectedFigureIds.has(figure.id)) : visible;
+  return [...matches, ...extra];
+};
+batchTagBar.className='batch-tag-bar';batchTagBar.hidden=true;batchTagBar.innerHTML='<strong data-batch-count></strong><button type="button" data-batch-show><span class="material-symbols-rounded" aria-hidden="true">visibility</span><span data-batch-show-label>Show Only Selected</span></button><button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button><button type="button" data-batch-clear>Clear</button>';document.body.append(batchTagBar);
 batchTagDialog.className='batch-tag-dialog';batchTagDialog.setAttribute('aria-labelledby','batchTagTitle');batchTagDialog.innerHTML='<button type="button" class="close" data-batch-close aria-label="Close"><span class="material-symbols-rounded">close</span></button><form><h2 id="batchTagTitle">Add tag</h2><p data-batch-description></p><div class="detail-tag-editor batch-tag-editor"><label for="batchTagInput">Custom tag</label><div><input id="batchTagInput" maxlength="40" autocomplete="off" placeholder="Type or choose a tag"><button type="button" class="detail-tag-search" data-batch-search aria-label="Show tag suggestions" title="Show tag suggestions"><span class="material-symbols-rounded" aria-hidden="true">search</span></button><button type="submit">Add</button></div><div class="detail-tag-suggestions" data-batch-suggestions hidden><button type="button" class="detail-tag-suggestions-close" data-batch-suggestions-close aria-label="Close suggestions" title="Close suggestions"><span class="material-symbols-rounded" aria-hidden="true">close</span></button><span data-batch-suggestion-buttons></span></div></div></form>';document.body.append(batchTagDialog);
 const batchTagInput=batchTagDialog.querySelector('#batchTagInput'),batchTagSuggestions=batchTagDialog.querySelector('[data-batch-suggestions]'),batchTagSuggestionButtons=batchTagDialog.querySelector('[data-batch-suggestion-buttons]');
-function syncBatchTagBar(){const count=batchSelectedFigureIds.size;batchTagBar.hidden=!count;const visibleIds=new Set(filteredWithoutBatchReveal().map(figure=>figure.id)),visibleCount=[...batchSelectedFigureIds].filter(id=>visibleIds.has(id)).length,hiddenCount=count-visibleCount,showButton=batchTagBar.querySelector('[data-batch-show]');batchTagBar.querySelector('[data-batch-count]').textContent=`${formatFigureCount(count)} minifig${count===1?'':'s'} selected${hiddenCount?` · ${formatFigureCount(hiddenCount)} hidden by filters`:''}`;showButton.hidden=!hiddenCount&&!revealBatchSelected;showButton.classList.toggle('active',revealBatchSelected);showButton.setAttribute('aria-pressed',String(revealBatchSelected));showButton.querySelector('.material-symbols-rounded').textContent=revealBatchSelected?'filter_alt':'visibility';showButton.querySelector('[data-batch-show-label]').textContent=revealBatchSelected?'Restore filters':'Show selected'}
-function clearBatchTagSelection(){batchSelectedFigureIds.clear();revealBatchSelected=false;document.querySelectorAll('#catalogue .card').forEach(card=>{card.classList.remove('batch-selected');card.setAttribute('aria-selected','false');const toggle=card.querySelector('.batch-selection-toggle');if(!toggle)return;toggle.classList.remove('is-selected');toggle.setAttribute('aria-pressed','false');toggle.title=toggle.title.replace(/^Unselect /,'Select ');toggle.setAttribute('aria-label',toggle.title)});render()}
+function syncBatchTagBar() {
+  const count = batchSelectedFigureIds.size;
+  batchTagBar.hidden = !count;
+  if (!count) {
+    batchView = 'filters';
+    return;
+  }
+  let hiddenCount = 0;
+  if (batchView === 'filters') {
+    const visibleIds = new Set(filteredWithoutBatchReveal().map(figure => figure.id));
+    for (const id of batchSelectedFigureIds) if (!visibleIds.has(id)) hiddenCount++;
+  }
+  batchTagBar.querySelector('[data-batch-count]').textContent = `${formatFigureCount(count)} minifig${count === 1 ? '' : 's'} selected${hiddenCount ? ` · ${formatFigureCount(hiddenCount)} hidden by filters` : ''}`;
+  const button = batchTagBar.querySelector('[data-batch-show]');
+  button.classList.toggle('active', batchView !== 'filters');
+  button.setAttribute('aria-pressed', String(batchView !== 'filters'));
+  button.querySelector('.material-symbols-rounded').textContent = batchViews[batchView].icon;
+  button.querySelector('[data-batch-show-label]').textContent = batchViews[batchView].label;
+}
+function clearBatchTagSelection(){batchSelectedFigureIds.clear();batchView='filters';document.querySelectorAll('#catalogue .card').forEach(card=>{card.classList.remove('batch-selected');card.setAttribute('aria-selected','false');const toggle=card.querySelector('.batch-selection-toggle');if(!toggle)return;toggle.classList.remove('is-selected');toggle.setAttribute('aria-pressed','false');toggle.title=toggle.title.replace(/^Unselect /,'Select ');toggle.setAttribute('aria-label',toggle.title)});render()}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&batchSelectedFigureIds.size)clearBatchTagSelection()});
 $('#tagFilters').addEventListener('click', event => {
   if ((!event.ctrlKey && !event.metaKey) || document.body.classList.contains('wishlist-source')) return;
@@ -1206,18 +1239,34 @@ function syncBatchSelectionButton(figure,card,selected){
   if(!window.matchMedia('(min-width: 601px)').matches)return;
   window.collectorCatalogue.selectionButton(card,figure.name,()=>toggleBatchTagSelection(figure,card))(selected);
 }
-function toggleBatchTagSelection(figure,card){if(batchSelectedFigureIds.has(figure.id))batchSelectedFigureIds.delete(figure.id);else batchSelectedFigureIds.add(figure.id);const selected=batchSelectedFigureIds.has(figure.id);card.classList.toggle('batch-selected',selected);card.setAttribute('aria-selected',String(selected));syncBatchSelectionButton(figure,card,selected);syncBatchTagBar()}
+function toggleBatchTagSelection(figure, card) {
+  if (batchSelectedFigureIds.has(figure.id)) batchSelectedFigureIds.delete(figure.id);
+  else batchSelectedFigureIds.add(figure.id);
+  const selected = batchSelectedFigureIds.has(figure.id);
+  if (!batchSelectedFigureIds.size || batchView === 'only' || (batchView === 'also' && !selected)) {
+    if (!batchSelectedFigureIds.size) batchView = 'filters';
+    render();
+    return;
+  }
+  card.classList.toggle('batch-selected', selected);
+  card.setAttribute('aria-selected', String(selected));
+  syncBatchSelectionButton(figure, card, selected);
+  syncBatchTagBar();
+}
 function installMobileCardLongPress(figure,card){const imageButton=card.querySelector('.image-button');if(!imageButton||!window.matchMedia('(max-width: 600px)').matches)return;imageButton.querySelectorAll('img').forEach(image=>image.draggable=false);imageButton.addEventListener('contextmenu',event=>event.preventDefault());let timer=0,startX=0,startY=0,suppressClickUntil=0;const cancel=()=>{clearTimeout(timer);timer=0};imageButton.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'||!event.target.closest('img'))return;cancel();startX=event.clientX;startY=event.clientY;timer=setTimeout(()=>{timer=0;suppressClickUntil=Date.now()+800;navigator.vibrate?.(18);toggleBatchTagSelection(figure,card)},520)});imageButton.addEventListener('pointermove',event=>{if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>10)cancel()},{passive:true});imageButton.addEventListener('pointerup',cancel);imageButton.addEventListener('pointercancel',cancel);imageButton.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation()}},{capture:true})}
 function closeBatchTagDialog(){if(batchTagDialog.open)batchTagDialog.close()}
 batchTagBar.querySelector('[data-batch-clear]').onclick=clearBatchTagSelection;
-batchTagBar.querySelector('[data-batch-show]').onclick=()=>{revealBatchSelected=!revealBatchSelected;render()};
+batchTagBar.querySelector('[data-batch-show]').onclick = () => {
+  batchView = batchViews[batchView].next;
+  render();
+};
 function updateBatchTagSuggestions(){const query=batchTagInput.value.trim().toLowerCase();let visible=0;batchTagSuggestionButtons.querySelectorAll('[data-batch-tag-suggestion]').forEach(button=>{const matches=!query||button.dataset.batchTagSuggestion.toLowerCase().includes(query);button.hidden=!matches;if(matches)visible++});batchTagSuggestions.hidden=!visible}
 function openBatchTagSuggestions(){updateBatchTagSuggestions()}
 batchTagBar.querySelector('[data-batch-add]').onclick=()=>{const count=batchSelectedFigureIds.size;if(!count)return;batchTagDialog.querySelector('[data-batch-description]').textContent=`Apply one tag to ${formatFigureCount(count)} selected minifig${count===1?'':'s'}.`;batchTagSuggestionButtons.replaceChildren(...customTagSuggestions().map(tag=>{const button=document.createElement('button');button.type='button';button.dataset.batchTagSuggestion=tag;button.textContent=tag;return button}));batchTagInput.value='';batchTagSuggestions.hidden=true;batchTagDialog.showModal();batchTagInput.focus()};
 batchTagDialog.querySelector('[data-batch-close]').onclick=closeBatchTagDialog;batchTagDialog.querySelector('[data-batch-search]').onclick=event=>{event.stopPropagation();openBatchTagSuggestions()};batchTagDialog.querySelector('[data-batch-suggestions-close]').onclick=event=>{event.stopPropagation();batchTagSuggestions.hidden=true;batchTagInput.focus({preventScroll:true})};batchTagInput.ondblclick=event=>{event.preventDefault();openBatchTagSuggestions()};batchTagInput.oninput=()=>{if(!batchTagSuggestions.hidden)updateBatchTagSuggestions()};batchTagSuggestionButtons.onclick=event=>{const button=event.target.closest('[data-batch-tag-suggestion]');if(!button)return;batchTagInput.value=button.dataset.batchTagSuggestion;batchTagSuggestions.hidden=true;batchTagInput.focus()};batchTagDialog.addEventListener('click',event=>{if(event.target===batchTagDialog)closeBatchTagDialog()});
 batchTagDialog.querySelector('form').onsubmit=event=>{event.preventDefault();let tag=clean(batchTagInput.value);if(!tag)return;const existing=customTagSuggestions().find(value=>value.toLowerCase()===tag.toLowerCase());tag=existing||tag;const targets=figures.filter(figure=>batchSelectedFigureIds.has(figure.id));for(const figure of targets)if(!customTagsFor(figure).some(value=>value.toLowerCase()===tag.toLowerCase()))customTagsByFigure[figure.id]=[...customTagsFor(figure),tag];persistCustomTags();renderFilters();closeBatchTagDialog();clearBatchTagSelection();render();$('#resultCount').textContent=`Added “${tag}” to ${targets.length} minifig${targets.length===1?'':'s'}.`};
 const renderWithoutBatchTagSelection=render;
-render=()=>{renderWithoutBatchTagSelection();const currentIds=new Set(figures.map(figure=>figure.id));for(const id of batchSelectedFigureIds)if(!currentIds.has(id))batchSelectedFigureIds.delete(id);const items=visibleCollectionItems;document.querySelectorAll('#catalogue .card').forEach((card,index)=>{const figure=items[index],selected=figure&&batchSelectedFigureIds.has(figure.id);card.classList.toggle('batch-selected',selected);card.setAttribute('aria-selected',String(Boolean(selected)));if(figure){syncBatchSelectionButton(figure,card,selected);installMobileCardLongPress(figure,card)}card.addEventListener('click',event=>{if(!figure||!window.matchMedia('(min-width: 601px)').matches||(!event.ctrlKey&&!event.metaKey)||event.target.closest('.actions button,.add-photo-overlay,.batch-selection-toggle'))return;event.preventDefault();event.stopImmediatePropagation();toggleBatchTagSelection(figure,card)},{capture:true})});syncBatchTagBar()};
+render=()=>{const currentIds=new Set(figures.map(figure=>figure.id));for(const id of batchSelectedFigureIds)if(!currentIds.has(id))batchSelectedFigureIds.delete(id);renderWithoutBatchTagSelection();const items=visibleCollectionItems;document.querySelectorAll('#catalogue .card').forEach((card,index)=>{const figure=items[index],selected=figure&&batchSelectedFigureIds.has(figure.id);card.classList.toggle('batch-selected',selected);card.setAttribute('aria-selected',String(Boolean(selected)));if(figure){syncBatchSelectionButton(figure,card,selected);installMobileCardLongPress(figure,card)}card.addEventListener('click',event=>{if(!figure||!window.matchMedia('(min-width: 601px)').matches||(!event.ctrlKey&&!event.metaKey)||event.target.closest('.actions button,.add-photo-overlay,.batch-selection-toggle'))return;event.preventDefault();event.stopImmediatePropagation();toggleBatchTagSelection(figure,card)},{capture:true})});syncBatchTagBar()};
 
 // Personal catalogues are private: read Sheets and Drive through the user's
 // OAuth token. The built-in guest/demo catalogue keeps its public JSONP path.
