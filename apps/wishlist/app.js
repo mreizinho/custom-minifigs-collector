@@ -1079,16 +1079,14 @@ function card(item, minifigs) {
   });
   result.dataset.itemType = item.type;
   const key = identity(item);
-  if (!item.fromStorage) {
-    const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, toggleSelection);
-    window.collectorCatalogue.installMobileCardLongPress(result, toggleSelection);
+  const updateSelection = window.collectorCatalogue.selectionButton(result, item.name, toggleSelection);
+  window.collectorCatalogue.installMobileCardLongPress(result, toggleSelection);
+  updateSelection(selectedWishlistCards.has(key));
+  function toggleSelection() {
+    if (selectedWishlistCards.has(key)) selectedWishlistCards.delete(key);
+    else selectedWishlistCards.add(key);
     updateSelection(selectedWishlistCards.has(key));
-    function toggleSelection() {
-      if (selectedWishlistCards.has(key)) selectedWishlistCards.delete(key);
-      else selectedWishlistCards.add(key);
-      updateSelection(selectedWishlistCards.has(key));
-      updateWishlistSelectionCount();
-    }
+    updateWishlistSelectionCount();
   }
   title.title = item.name;
   if (!integration) description.className = 'card-meta';
@@ -1454,6 +1452,7 @@ async function changeStorageSet(item, after) {
     }
     if (storageMode !== session) return;
     session.items = saved.items;
+    if (deleting && selectedWishlistCards.delete(identity(item))) updateWishlistSelectionCount();
     render();
     if (editor.open && editing === item) {
       if (deleting) editor.close();
