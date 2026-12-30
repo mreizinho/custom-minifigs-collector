@@ -1200,13 +1200,42 @@ filtered = () => {
   const matches = batchView === 'only' ? visible.filter(figure => batchSelectedFigureIds.has(figure.id)) : visible;
   return [...matches, ...extra];
 };
-batchTagBar.className='batch-tag-bar';batchTagBar.hidden=true;batchTagBar.innerHTML='<strong role="status"><span data-batch-count></span><span id="batch-view-status"></span></strong><button type="button" data-batch-show aria-describedby="batch-view-status"><span class="material-symbols-rounded" aria-hidden="true">playlist_add</span><span data-batch-show-label>Show Also Selected</span></button><button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button><button type="button" data-batch-clear>Clear</button>';document.body.append(batchTagBar);
+batchTagBar.className = 'batch-tag-bar';
+batchTagBar.hidden = true;
+batchTagBar.innerHTML = `
+  <strong role="status"><span data-batch-count></span><span id="batch-view-status"></span></strong>
+  <div class="batch-view-control">
+    <button type="button" data-batch-show aria-describedby="batch-view-status">
+      <span class="material-symbols-rounded" aria-hidden="true"></span><span data-batch-show-label></span>
+    </button>
+    <button type="button" data-batch-views aria-label="Choose selection view" aria-haspopup="menu" aria-expanded="false" aria-controls="batch-view-menu">
+      <span class="material-symbols-rounded" aria-hidden="true">expand_more</span>
+    </button>
+    <div id="batch-view-menu" role="menu" aria-label="Selection view" hidden></div>
+  </div>
+  <button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button>
+  <button type="button" data-batch-clear>Clear</button>`;
+document.body.append(batchTagBar);
+const batchViewControl = batchTagBar.querySelector('.batch-view-control');
+const batchViewToggle = batchTagBar.querySelector('[data-batch-views]');
+const batchViewMenu = batchTagBar.querySelector('#batch-view-menu');
+for (const [view, { current }] of Object.entries(batchViews)) {
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.tabIndex = -1;
+  option.setAttribute('role', 'menuitemradio');
+  option.dataset.view = view;
+  option.textContent = current;
+  option.onclick = () => setBatchView(view);
+  batchViewMenu.append(option);
+}
 batchTagDialog.className='batch-tag-dialog';batchTagDialog.setAttribute('aria-labelledby','batchTagTitle');batchTagDialog.innerHTML='<button type="button" class="close" data-batch-close aria-label="Close"><span class="material-symbols-rounded">close</span></button><form><h2 id="batchTagTitle">Add tag</h2><p data-batch-description></p><div class="detail-tag-editor batch-tag-editor"><label for="batchTagInput">Custom tag</label><div><input id="batchTagInput" maxlength="40" autocomplete="off" placeholder="Type or choose a tag"><button type="button" class="detail-tag-search" data-batch-search aria-label="Show tag suggestions" title="Show tag suggestions"><span class="material-symbols-rounded" aria-hidden="true">search</span></button><button type="submit">Add</button></div><div class="detail-tag-suggestions" data-batch-suggestions hidden><button type="button" class="detail-tag-suggestions-close" data-batch-suggestions-close aria-label="Close suggestions" title="Close suggestions"><span class="material-symbols-rounded" aria-hidden="true">close</span></button><span data-batch-suggestion-buttons></span></div></div></form>';document.body.append(batchTagDialog);
 const batchTagInput=batchTagDialog.querySelector('#batchTagInput'),batchTagSuggestions=batchTagDialog.querySelector('[data-batch-suggestions]'),batchTagSuggestionButtons=batchTagDialog.querySelector('[data-batch-suggestion-buttons]');
 function syncBatchTagBar() {
   const count = batchSelectedFigureIds.size;
   batchTagBar.hidden = !count;
   if (!count) {
+    closeBatchViews();
     batchView = 'filters';
     return;
   }
@@ -1217,12 +1246,23 @@ function syncBatchTagBar() {
   }
   batchTagBar.querySelector('[data-batch-count]').textContent = `${formatFigureCount(count)} minifig${count === 1 ? '' : 's'} selected${hiddenCount ? ` · ${formatFigureCount(hiddenCount)} hidden by filters` : ''}`;
   const button = batchTagBar.querySelector('[data-batch-show]');
+  for (const option of batchViewMenu.children) {
+    option.setAttribute('aria-checked', String(option.dataset.view === batchView));
+  }
   batchTagBar.querySelector('#batch-view-status').textContent = 'Viewing: ' + batchViews[batchView].current;
   button.querySelector('.material-symbols-rounded').textContent = batchViews[batchView].icon;
   button.querySelector('[data-batch-show-label]').textContent = batchViews[batchView].label;
 }
 function clearBatchTagSelection(){batchSelectedFigureIds.clear();batchView='filters';document.querySelectorAll('#catalogue .card').forEach(card=>{card.classList.remove('batch-selected');card.setAttribute('aria-selected','false');const toggle=card.querySelector('.batch-selection-toggle');if(!toggle)return;toggle.classList.remove('is-selected');toggle.setAttribute('aria-pressed','false');toggle.title=toggle.title.replace(/^Unselect /,'Select ');toggle.setAttribute('aria-label',toggle.title)});render()}
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&batchSelectedFigureIds.size)clearBatchTagSelection()});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !batchSelectedFigureIds.size) return;
+  if (batchViewMenu.hidden) clearBatchTagSelection();
+  else {
+    event.preventDefault();
+    closeBatchViews();
+    batchViewToggle.focus({ preventScroll: true });
+  }
+});
 $('#tagFilters').addEventListener('click', event => {
   if ((!event.ctrlKey && !event.metaKey) || document.body.classList.contains('wishlist-source')) return;
   const tag = event.target.closest('label')?.querySelector('.tag-filter')?.value;
@@ -1255,10 +1295,42 @@ function toggleBatchTagSelection(figure, card) {
 function installMobileCardLongPress(figure,card){const imageButton=card.querySelector('.image-button');if(!imageButton||!window.matchMedia('(max-width: 600px)').matches)return;imageButton.querySelectorAll('img').forEach(image=>image.draggable=false);imageButton.addEventListener('contextmenu',event=>event.preventDefault());let timer=0,startX=0,startY=0,suppressClickUntil=0;const cancel=()=>{clearTimeout(timer);timer=0};imageButton.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'||!event.target.closest('img'))return;cancel();startX=event.clientX;startY=event.clientY;timer=setTimeout(()=>{timer=0;suppressClickUntil=Date.now()+800;navigator.vibrate?.(18);toggleBatchTagSelection(figure,card)},520)});imageButton.addEventListener('pointermove',event=>{if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>10)cancel()},{passive:true});imageButton.addEventListener('pointerup',cancel);imageButton.addEventListener('pointercancel',cancel);imageButton.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation()}},{capture:true})}
 function closeBatchTagDialog(){if(batchTagDialog.open)batchTagDialog.close()}
 batchTagBar.querySelector('[data-batch-clear]').onclick=clearBatchTagSelection;
-batchTagBar.querySelector('[data-batch-show]').onclick = () => {
-  batchView = batchViews[batchView].next;
+function closeBatchViews() {
+  batchViewMenu.hidden = true;
+  batchViewToggle.setAttribute('aria-expanded', 'false');
+}
+function openBatchViews() {
+  batchViewMenu.hidden = false;
+  batchViewToggle.setAttribute('aria-expanded', 'true');
+  batchViewMenu.querySelector('[aria-checked="true"]').focus({ preventScroll: true });
+}
+function setBatchView(view) {
+  if (!batchViewMenu.hidden) {
+    closeBatchViews();
+    batchViewToggle.focus({ preventScroll: true });
+  }
+  batchView = view;
   render();
-};
+}
+batchTagBar.querySelector('[data-batch-show]').onclick = () => setBatchView(batchViews[batchView].next);
+batchViewToggle.onclick = () => batchViewMenu.hidden ? openBatchViews() : closeBatchViews();
+batchViewControl.addEventListener('keydown', event => {
+  const keys = ['ArrowUp', 'ArrowDown', 'Home', 'End'];
+  if (!keys.includes(event.key)) return;
+  event.preventDefault();
+  if (batchViewMenu.hidden) return openBatchViews();
+  const options = [...batchViewMenu.children];
+  const index = options.indexOf(event.target);
+  const step = event.key === 'ArrowUp' ? -1 : 1;
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + step + options.length) % options.length;
+  options[next].focus({ preventScroll: true });
+});
+batchViewControl.addEventListener('focusout', event => {
+  if (event.relatedTarget && !batchViewControl.contains(event.relatedTarget)) closeBatchViews();
+});
+document.addEventListener('pointerdown', event => {
+  if (!batchViewMenu.hidden && !batchViewControl.contains(event.target)) closeBatchViews();
+});
 function updateBatchTagSuggestions(){const query=batchTagInput.value.trim().toLowerCase();let visible=0;batchTagSuggestionButtons.querySelectorAll('[data-batch-tag-suggestion]').forEach(button=>{const matches=!query||button.dataset.batchTagSuggestion.toLowerCase().includes(query);button.hidden=!matches;if(matches)visible++});batchTagSuggestions.hidden=!visible}
 function openBatchTagSuggestions(){updateBatchTagSuggestions()}
 batchTagBar.querySelector('[data-batch-add]').onclick=()=>{const count=batchSelectedFigureIds.size;if(!count)return;batchTagDialog.querySelector('[data-batch-description]').textContent=`Apply one tag to ${formatFigureCount(count)} selected minifig${count===1?'':'s'}.`;batchTagSuggestionButtons.replaceChildren(...customTagSuggestions().map(tag=>{const button=document.createElement('button');button.type='button';button.dataset.batchTagSuggestion=tag;button.textContent=tag;return button}));batchTagInput.value='';batchTagSuggestions.hidden=true;batchTagDialog.showModal();batchTagInput.focus()};
