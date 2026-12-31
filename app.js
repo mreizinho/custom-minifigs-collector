@@ -1219,31 +1219,34 @@ const batchViewControl = batchTagBar.querySelector('.batch-view-control');
 const batchViewToggle = batchTagBar.querySelector('[data-batch-views]');
 const batchViewMenu = batchTagBar.querySelector('#batch-view-menu');
 const batchViewStatus = batchTagBar.querySelector('#batch-view-status');
+function currentBatchView() {
+  return window.collectorCatalogue.source?.selectionView ?? batchView;
+}
 function layoutBatchViews() {
   closeBatchViews();
-  const source = window.collectorCatalogue.source;
-  const bar = mobileHeaderQuery.matches && source ? source.selectionBar : batchTagBar;
-  bar.querySelector('strong').after(batchViewControl);
+  const bar = window.collectorCatalogue.source?.selectionBar || batchTagBar;
+  const status = bar.querySelector('strong');
+  status.after(batchViewControl);
   if (mobileHeaderQuery.matches) {
     batchViewToggle.append(batchViewStatus);
     batchViewToggle.setAttribute('aria-labelledby', batchViewStatus.id);
   } else {
-    if (source && source.selectionView !== 'filters') source.setSelectionView('filters');
-    batchTagBar.querySelector('strong').append(batchViewStatus);
+    status.append(batchViewStatus);
     batchViewToggle.removeAttribute('aria-labelledby');
   }
-  syncBatchViewControls(bar === batchTagBar ? batchView : source.selectionView);
+  syncBatchViewControls(currentBatchView());
 }
 layoutBatchViews();
 mobileHeaderQuery.addEventListener('change', layoutBatchViews);
 
 // Keep the same search input and its live filter handlers when a selection bar opens.
-function syncMobileSelectionBar() {
+function syncSelectionBarLayout() {
   const bar = window.collectorCatalogue.source?.selectionBar || batchTagBar;
+  if (bar.hidden) closeBatchViews();
+  else syncBatchViewControls(currentBatchView());
   const active = mobileHeaderQuery.matches && bar.offsetHeight ? bar : null;
   const parent = active || document.body;
   if (quickSearch.parentElement !== parent) {
-    if (active && active !== batchTagBar) syncBatchViewControls(window.collectorCatalogue.source.selectionView);
     setQuickSearchOpen(false);
     quickSearch.classList.toggle('in-selection', Boolean(active));
     parent.append(quickSearch);
@@ -1251,15 +1254,15 @@ function syncMobileSelectionBar() {
   }
   document.body.style.setProperty('--selection-height', (active?.offsetHeight || 0) + 'px');
 }
-const selectionBarObserver = new ResizeObserver(syncMobileSelectionBar);
+const selectionBarObserver = new ResizeObserver(syncSelectionBarLayout);
 selectionBarObserver.observe(batchTagBar);
 window.addEventListener('collector-wishlist-route', () => {
   layoutBatchViews();
   selectionBarObserver.disconnect();
   selectionBarObserver.observe(window.collectorCatalogue.source?.selectionBar || batchTagBar);
-  syncMobileSelectionBar();
+  syncSelectionBarLayout();
 });
-mobileHeaderQuery.addEventListener('change', syncMobileSelectionBar);
+mobileHeaderQuery.addEventListener('change', syncSelectionBarLayout);
 for (const [view, { current }] of Object.entries(batchViews)) {
   const option = document.createElement('button');
   option.type = 'button';
@@ -1361,7 +1364,7 @@ function setBatchView(view) {
   batchView = view;
   render();
 }
-batchTagBar.querySelector('[data-batch-show]').onclick = () => setBatchView(batchViews[batchView].next);
+batchViewControl.querySelector('[data-batch-show]').onclick = () => setBatchView(batchViews[currentBatchView()].next);
 batchViewToggle.onclick = () => batchViewMenu.hidden ? openBatchViews() : closeBatchViews();
 batchViewControl.addEventListener('keydown', event => {
   const keys = ['ArrowUp', 'ArrowDown', 'Home', 'End'];

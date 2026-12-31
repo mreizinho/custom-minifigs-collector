@@ -1286,17 +1286,22 @@ body.dark.pointer-focus #detail #closeDetail:focus-visible { outline: none; }
 }
 @media (min-width:601px){
   .batch-tag-bar { width:max-content; max-width:calc(100% - 20px); }
-  .batch-tag-bar:not([hidden], .wishlist-selection-bar) {
+  .batch-tag-bar:not([hidden]) {
     display:grid;
     width:460px;
     grid-template-columns:minmax(0,1fr) max-content max-content;
     row-gap:10px;
     padding:12px;
   }
+  .batch-tag-bar.wishlist-selection-bar {
+    width:580px;
+    grid-template-columns:minmax(0,1fr) max-content;
+  }
+  .wishlist-selection-bar .selection-actions { display:flex; gap:inherit; }
+  .wishlist-selection-bar .selection-actions button { padding-inline:8px; }
   .batch-tag-bar strong { white-space:normal; }
   .batch-tag-bar button { white-space:nowrap; }
 }
-.wishlist-selection-bar .selection-actions { display:contents; }
 @media(max-width:600px){
   .batch-tag-bar:not([hidden]) {
     display:grid;

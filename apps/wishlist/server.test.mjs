@@ -123,6 +123,7 @@ test('Wishlist batch actions include sets and reserve Brickset loose copies for 
   const calls = [];
   const context = vm.createContext({
     selectedWishlistCards, markWishlistSelectionButton, tagWishlistSelectionButton, locationSelectionButton: {},
+    selectionView: 'filters', pagedResults: [],
     wishlistSelectionBar: {}, wishlistSelectionCount: {}, pendingBricksetOwnership: new Set(), batchOwnershipBusy: false,
     items: [
       { type: 'sets', id: '10316-1', status: 'wanted', tags: ['Icons'] },
@@ -177,6 +178,7 @@ test('Storage selection offers tag and location, respects Cancel and sends only 
   const calls = [];
   const context = vm.createContext({
     selectedWishlistCards: new Set(['sets:10316:2', 'minifigs:sw1:1']),
+    selectionView: 'filters', pagedResults: items,
     storageMode: { scope: 'test', items }, editingEnabled: true, accountUser: {}, savingStorageSet: null,
     locationSelectionButton: {}, markWishlistSelectionButton: {}, tagWishlistSelectionButton: {},
     wishlistSelectionBar: {}, wishlistSelectionCount: {}, batchOwnershipBusy: false,
@@ -259,6 +261,8 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
       if (pager) Object.assign(pager, { hidden: total <= 1, page, total });
     } } },
     storageMode: undefined, editor: { open: false }, selectedWishlistCards: new Set(), selectionView: 'filters',
+    wishlistSelectionBar: {}, wishlistSelectionCount: {}, markWishlistSelectionButton: {}, locationSelectionButton: {},
+    tagWishlistSelectionButton: {}, batchOwnershipBusy: false,
     accountApi: { syncAccount: async () => ({ scope: 'owner:book', items: [
       { type: 'sets', id: '10300', name: 'Time Machine', status: 'acquired', location: 'Shelf' },
       { type: 'sets', id: '6000', name: 'Sale set', status: 'For Sale' },
@@ -271,7 +275,7 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   });
   vm.runInContext(source.slice(source.indexOf('function canAddItem()'), source.indexOf('function setEditingEnabled(')), context);
   vm.runInContext(source.slice(source.indexOf('const identity ='), source.indexOf('const selectedWishlistCards'))
-    + source.slice(source.indexOf('function selectedWishlistItems()'), source.indexOf('function selectionNoun(')), context);
+    + source.slice(source.indexOf('function selectedWishlistItems()'), source.indexOf('function clearWishlistSelection()')), context);
   vm.runInContext(render, context);
   context.render();
   assert.deepEqual(names, ['Leia', 'Han', 'Yoda', 'X-wing']);
@@ -296,7 +300,9 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   assert.deepEqual(names, ['Time Machine', 'Luke']);
   views.setSelectionView('only');
   assert.deepEqual(names, ['Luke']);
+  assert.equal(context.wishlistSelectionCount.textContent, '1 item selected');
   views.setSelectionView('filters');
+  assert.match(context.wishlistSelectionCount.textContent, /1 hidden by filters/);
   assert.deepEqual(names, ['Time Machine']);
   context.selectedWishlistCards.clear();
   assert.equal(elements['#add'].disabled, false);
@@ -325,7 +331,9 @@ test('Wishlist sorts priority minifigs and Storage replaces both Wishlist groups
   assert.deepEqual(names, ['Leia', 'X-wing']);
   views.setSelectionView('only');
   assert.deepEqual(names, ['X-wing']);
+  assert.equal(context.wishlistSelectionCount.textContent, '1 item selected');
   views.setSelectionView('filters');
+  assert.match(context.wishlistSelectionCount.textContent, /1 hidden by filters/);
   assert.deepEqual(names, ['Leia']);
   context.selectedWishlistCards.clear();
   elements['#search'].value = '';

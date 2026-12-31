@@ -106,8 +106,9 @@ const selectedWishlistCards = new Set();
 let selectionView = 'filters';
 const wishlistSelectionBar = node('div', 'batch-tag-bar wishlist-selection-bar');
 wishlistSelectionBar.hidden = true;
-wishlistSelectionBar.innerHTML = '<strong role="status"></strong><button type="button">Mark as owned</button><button type="button" data-batch-add>Add tag</button><button type="button">Clear</button>';
-const [wishlistSelectionCount, markWishlistSelectionButton, tagWishlistSelectionButton, clearWishlistSelectionButton] = wishlistSelectionBar.children;
+wishlistSelectionBar.innerHTML = '<strong role="status"><span data-batch-count></span></strong><button type="button">Mark as owned</button><button type="button" data-batch-add>Add tag</button><button type="button">Clear</button>';
+const wishlistSelectionCount = wishlistSelectionBar.querySelector('[data-batch-count]');
+const [, markWishlistSelectionButton, tagWishlistSelectionButton, clearWishlistSelectionButton] = wishlistSelectionBar.children;
 tagWishlistSelectionButton.prepend(icon('new_label'));
 const locationSelectionButton = node('button', '', 'Location');
 locationSelectionButton.type = 'button';
@@ -141,6 +142,12 @@ function updateWishlistSelectionCount() {
   if (!count) selectionView = 'filters';
   wishlistSelectionBar.hidden = !count;
   wishlistSelectionCount.textContent = count ? `${count} item${count === 1 ? '' : 's'} selected` : '';
+  if (count && selectionView === 'filters') {
+    const matches = new Set(pagedResults.map(selectionKey));
+    let hiddenCount = 0;
+    for (const key of selectedWishlistCards) if (!matches.has(key)) hiddenCount++;
+    if (hiddenCount) wishlistSelectionCount.textContent += ` · ${hiddenCount} hidden by filters`;
+  }
   const canEdit = editingEnabled && count > 0;
   markWishlistSelectionButton.hidden = !canEdit || Boolean(storageMode);
   tagWishlistSelectionButton.hidden = !canEdit;
@@ -1297,6 +1304,7 @@ function render() {
   $('#summary').textContent = count + (total === 1 ? ' item' : ' items');
   if (storageMode?.status) $('#summary').textContent += ' · ' + storageMode.status;
   pagedResults = visible;
+  if (selectedWishlistCards.size) updateWishlistSelectionCount();
   detailMinifigs = visible.filter(item => item.type === 'minifigs');
   const selectedStorageTags = storageFilters.map(({ selected }) => [...selected].sort());
   const key = JSON.stringify([Boolean(storageMode), selectionView, types, query, priorityOnly, forSale, [...selectedThemes].sort(), selectedStorageTags, sortField, sortDirection]);
