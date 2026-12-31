@@ -1187,9 +1187,9 @@ openDetail=figure=>{openDetailBeforeEditing(figure);const copy=$('#detail .detai
 // Desktop batch tagging: Ctrl/Cmd+click cards, then apply one custom tag.
 const batchSelectedFigureIds = new Set(), batchTagBar = document.createElement('div'), batchTagDialog = document.createElement('dialog');
 const batchViews = {
-  filters: { current: 'Filtered results', next: 'also', label: 'Show Also Selected', icon: 'playlist_add' },
-  also: { current: 'Filters + selected', next: 'only', label: 'Show Only Selected', icon: 'visibility' },
-  only: { current: 'Selected only', next: 'filters', label: 'Restore Filters', icon: 'filter_alt' }
+  filters: 'Filtered results',
+  also: 'Filters + selected',
+  only: 'Selected only'
 };
 let batchView = 'filters';
 const filteredWithoutBatchReveal = filtered;
@@ -1204,12 +1204,11 @@ filtered = () => {
 batchTagBar.className = 'batch-tag-bar';
 batchTagBar.hidden = true;
 batchTagBar.innerHTML = `
-  <strong role="status"><span data-batch-count></span><span id="batch-view-status"></span></strong>
+  <strong role="status"><span data-batch-count></span></strong>
   <div class="batch-view-control">
-    <button type="button" data-batch-show aria-describedby="batch-view-status">
-      <span class="material-symbols-rounded" aria-hidden="true"></span><span data-batch-show-label></span>
+    <button type="button" data-batch-views aria-haspopup="menu" aria-expanded="false" aria-controls="batch-view-menu">
+      <span id="batch-view-status"></span>
     </button>
-    <button type="button" data-batch-views aria-label="Choose selection view" aria-haspopup="menu" aria-expanded="false" aria-controls="batch-view-menu"></button>
     <div id="batch-view-menu" role="menu" aria-label="Selection view" hidden></div>
   </div>
   <button type="button" data-batch-add><span class="material-symbols-rounded" aria-hidden="true">new_label</span>Add tag</button>
@@ -1225,19 +1224,10 @@ function currentBatchView() {
 function layoutBatchViews() {
   closeBatchViews();
   const bar = window.collectorCatalogue.source?.selectionBar || batchTagBar;
-  const status = bar.querySelector('strong');
-  status.after(batchViewControl);
-  if (mobileHeaderQuery.matches) {
-    batchViewToggle.append(batchViewStatus);
-    batchViewToggle.setAttribute('aria-labelledby', batchViewStatus.id);
-  } else {
-    status.append(batchViewStatus);
-    batchViewToggle.removeAttribute('aria-labelledby');
-  }
+  bar.querySelector('strong').after(batchViewControl);
   syncBatchViewControls(currentBatchView());
 }
 layoutBatchViews();
-mobileHeaderQuery.addEventListener('change', layoutBatchViews);
 
 // Keep the same search input and its live filter handlers when a selection bar opens.
 function syncSelectionBarLayout() {
@@ -1263,7 +1253,7 @@ window.addEventListener('collector-wishlist-route', () => {
   syncSelectionBarLayout();
 });
 mobileHeaderQuery.addEventListener('change', syncSelectionBarLayout);
-for (const [view, { current }] of Object.entries(batchViews)) {
+for (const [view, current] of Object.entries(batchViews)) {
   const option = document.createElement('button');
   option.type = 'button';
   option.tabIndex = -1;
@@ -1292,13 +1282,10 @@ function syncBatchTagBar() {
   if (batchViewControl.parentElement === batchTagBar) syncBatchViewControls(batchView);
 }
 function syncBatchViewControls(view) {
-  const button = batchViewControl.querySelector('[data-batch-show]');
   for (const option of batchViewMenu.children) {
     option.setAttribute('aria-checked', String(option.dataset.view === view));
   }
-  batchViewStatus.textContent = 'Viewing: ' + batchViews[view].current;
-  button.querySelector('.material-symbols-rounded').textContent = batchViews[view].icon;
-  button.querySelector('[data-batch-show-label]').textContent = batchViews[view].label;
+  batchViewStatus.textContent = 'Viewing: ' + batchViews[view];
 }
 function clearBatchTagSelection(){batchSelectedFigureIds.clear();batchView='filters';document.querySelectorAll('#catalogue .card').forEach(card=>{card.classList.remove('batch-selected');card.setAttribute('aria-selected','false');const toggle=card.querySelector('.batch-selection-toggle');if(!toggle)return;toggle.classList.remove('is-selected');toggle.setAttribute('aria-pressed','false');toggle.title=toggle.title.replace(/^Unselect /,'Select ');toggle.setAttribute('aria-label',toggle.title)});render()}
 document.addEventListener('keydown', event => {
@@ -1364,7 +1351,6 @@ function setBatchView(view) {
   batchView = view;
   render();
 }
-batchViewControl.querySelector('[data-batch-show]').onclick = () => setBatchView(batchViews[currentBatchView()].next);
 batchViewToggle.onclick = () => batchViewMenu.hidden ? openBatchViews() : closeBatchViews();
 batchViewControl.addEventListener('keydown', event => {
   const keys = ['ArrowUp', 'ArrowDown', 'Home', 'End'];
