@@ -21,6 +21,8 @@ import {
   setDoc
 } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js';
 
+import { recordSpreadsheetUsage } from './spreadsheet-usage.js?v=1';
+
 const db = getFirestore(app);
 window.collectorFirebaseServices = { auth, db };
 const provider = new GoogleAuthProvider();
@@ -152,15 +154,18 @@ const REDIRECT_SIGN_IN_KEY = 'collector-google-redirect-pending';
 // Keep redirect only as a fallback for browsers that explicitly block popups.
 const useRedirectSignIn = false;
 
-async function hasPremiumAccess(user) {
-  if (!user) return false;
+function writeSeenProfile(user) {
   const email = String(user.email || '').trim().toLowerCase();
-  await setDoc(doc(db, 'premiumProfiles', user.uid), {
+  return setDoc(doc(db, 'premiumProfiles', user.uid), {
     uid: user.uid,
     email,
     displayName: user.displayName || '',
     lastSeenAt: serverTimestamp()
   }, { merge: true });
+}
+
+async function hasPremiumAccess(user) {
+  if (!user) return false;
   if (user.uid === 'rh8WrITlLTXrsDj5mbJHzA1D4Bk2') return true;
   const snapshot = await getDoc(doc(db, 'premiumEntitlements', user.uid));
   const entitlement = snapshot.data() || {};
@@ -209,6 +214,33 @@ function spreadsheetIdFromValue(value = '') {
   const match = String(value).match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
   return match?.[1] || (/^[a-zA-Z0-9_-]{20,}$/.test(String(value).trim()) ? String(value).trim() : '');
 }
+
+const usageStore = { db, doc, runTransaction, serverTimestamp };
+let pendingSheetLink;
+let observedSheet;
+const discoveredLinkKey = 'collector-new-drive-link';
+function trackSpreadsheet(id, action) {
+  const uid = auth.currentUser?.uid;
+  if (!uid || uid !== currentUser?.uid || !id || id === GUEST_SPREADSHEET_ID
+      || (typeof SECRET_DEMO_SHEET_ID !== 'undefined' && id === SECRET_DEMO_SHEET_ID)) return;
+  if (action === 'observed' && observedSheet === id) return;
+  observedSheet = id;
+  recordSpreadsheetUsage(usageStore, uid, id, action).catch(error => {
+    if (observedSheet === id) observedSheet = undefined;
+    console.warn('Spreadsheet activity could not be recorded.', error.code);
+  });
+}
+
+// A manual URL or Drive picker choice counts only after the selected sheet loads.
+window.addEventListener('collector-spreadsheet-opened', ({ detail }) => {
+  const id = detail?.spreadsheetId;
+  if (!id || id !== localStorage.getItem('minifig-spreadsheet-id') || detail.uid !== auth.currentUser?.uid) return;
+  const linked = pendingSheetLink?.id === id && pendingSheetLink.uid === detail.uid;
+  pendingSheetLink = undefined;
+  const discovered = sessionStorage.getItem(discoveredLinkKey) === detail.uid + ':' + id;
+  sessionStorage.removeItem(discoveredLinkKey);
+  trackSpreadsheet(id, linked ? 'linked' : discovered ? 'discovered' : 'observed');
+});
 
 function normalizeSpreadsheetSettings(settings = {}) {
   const normalized = { ...settings };
@@ -302,7 +334,12 @@ function scheduleSave() {
 }
 
 Storage.prototype.setItem = function patchedSetItem(key, value) {
+  const choosingSheet = this === localStorage && key === 'minifig-spreadsheet-id' && !applyingRemote;
+  const previous = choosingSheet && this.getItem(key);
   nativeSetItem.call(this, key, value);
+  if (choosingSheet && previous !== String(value)) {
+    pendingSheetLink = { uid: auth.currentUser?.uid, id: String(value) };
+  }
   if (this === localStorage && isCloudSettingKey(key)) scheduleSave();
 };
 
@@ -718,14 +755,19 @@ async function connectUser(user) {
   if (revision !== authStateRevision) return;
   const remoteData = snapshot.data() || {};
   const localSpreadsheetId = spreadsheetIdFromValue(localStorage.getItem('minifig-spreadsheet-id') || '');
+  const remoteSettings = settingsFromRemoteData(remoteData);
+  const remoteSpreadsheetId = remoteSettings?.['minifig-spreadsheet-id'] || '';
+  // Drive discovery can reload the page before the first successful Sheets read.
+  if (discoveredSpreadsheetChanged && (!spreadsheetBeforeDiscovery || spreadsheetBeforeDiscovery === GUEST_SPREADSHEET_ID)
+      && (!remoteSpreadsheetId || remoteSpreadsheetId === GUEST_SPREADSHEET_ID)) {
+    sessionStorage.setItem(discoveredLinkKey, user.uid + ':' + discoveredSpreadsheet.id);
+  }
   if (!shouldOfferCloudDownload && localSpreadsheetId && localSpreadsheetId !== GUEST_SPREADSHEET_ID && discoveredSpreadsheet !== null) {
     status(`Signed in as ${user.email || 'Google user'}.${discoveredSpreadsheet ? ' Your existing collection spreadsheet was found.' : ''}`);
     if (discoveredSpreadsheetChanged) location.reload();
     return;
   }
 
-  const remoteSettings = settingsFromRemoteData(remoteData);
-  const remoteSpreadsheetId = remoteSettings?.['minifig-spreadsheet-id'] || '';
   if (!remoteSettings || !remoteSpreadsheetId || remoteSpreadsheetId === GUEST_SPREADSHEET_ID) {
     if (localSpreadsheetId && localSpreadsheetId !== GUEST_SPREADSHEET_ID && discoveredSpreadsheet !== null) {
       status(`Signed in as ${user.email || 'Google user'}. Your current personal spreadsheet was kept.`);
@@ -763,7 +805,9 @@ async function connectUser(user) {
   location.reload();
 }
 
-window.addEventListener('collector-onboarding-complete', () => {
+window.addEventListener('collector-onboarding-complete', ({ detail }) => {
+  pendingSheetLink = undefined;
+  trackSpreadsheet(detail.spreadsheetId, 'created');
   saveNow(true).then(() => status('Your collection spreadsheet is ready and its configuration was saved.')).catch(error => status(`Spreadsheet created, but configuration sync failed: ${error.message}`, true));
 });
 
@@ -864,7 +908,12 @@ setPersistence(auth, browserLocalPersistence)
         status(`Sign-in failed: ${error.message}`, true);
       }
     }
-    onAuthStateChanged(auth, user => connectUser(user).catch(error => status(`Sync failed: ${error.message}`, true)));
+    onAuthStateChanged(auth, user => {
+      pendingSheetLink = undefined;
+      observedSheet = undefined;
+      if (user) writeSeenProfile(user).catch(error => console.warn('Profile update failed.', error.code));
+      connectUser(user).catch(error => status(`Sync failed: ${error.message}`, true));
+    });
   })
   .catch(error => status(`Sign-in persistence failed: ${error.message}`, true));
 

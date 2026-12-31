@@ -1492,10 +1492,12 @@ load=async()=>{
   try{
     if(!window.collectorFirebaseUser)throw Error('Sign in with Google in Settings to open your private collection.');
     await restoreSheetsAccess();
+    const uid=window.collectorFirebaseUser,spreadsheetId=SHEET_ID;
     const escapedCollection=activeCollection.replace(/'/g,"''"),range=encodeURIComponent(`'${escapedCollection}'!A:ZZ`),response=await sheetsRequest(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}?majorDimension=ROWS`),records=rowsFromSheetValues((await response.json()).values||[]);
     if(revision!==authenticatedLoadRevision)return;
     if($('#reconnectGoogleAccess'))$('#reconnectGoogleAccess').hidden=true;
     figures=mapRows(records.map(record=>record.raw));
+    window.dispatchEvent(new CustomEvent('collector-spreadsheet-opened',{detail:{uid,spreadsheetId}}));
     figures.forEach((figure,index)=>{figure.sheetRow=records[index].sheetRow;figure.sheetCollection=activeCollection});
     renderFilters();
     render();

@@ -94,8 +94,24 @@ main {
 }
 
 @media (max-width: 600px) {
+  .admin-brand { min-width:0; flex-wrap:wrap; row-gap:0; line-height:22px; }
+  .admin-topbar #authButton svg, .admin-topbar #authButton .material-symbols-rounded { max-width:24px; overflow:hidden; }
   .admin-topbar { height: 60px; padding-inline: 20px; }
   .admin-brand { font-size: clamp(18px, 5.2vw, 23px); }
   .admin-topbar #authButton { display: grid; place-items: center; flex: 0 0 44px; height: 44px; padding: 0; }
   #authButtonLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+.admin-nav { display:flex; gap:24px; border-bottom:1px solid var(--line); margin-bottom:20px; }
+.admin-nav a { color:var(--ink); padding:10px 0; font-weight:600; text-decoration:none; border-bottom:3px solid transparent; }
+.admin-nav a[aria-current="page"], .admin-nav a:hover { border-color:var(--accent); }
+.usage-filters { display:flex; gap:12px; margin-bottom:20px; }
+.usage-filters select { max-width:300px; }
+#usagePage .status { text-transform:none; }
+#usagePage .table-wrap { max-width:100%; }
+#usageMessage:empty { display:none; }
+@media (max-width:600px) {
+  .usage-filters { flex-direction:column; }
+  .usage-filters select { max-width:none; }
+  #usagePage .section-heading { align-items:start; flex-wrap:wrap; }
 }

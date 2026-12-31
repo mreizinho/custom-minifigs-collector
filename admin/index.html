@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
   <link rel="stylesheet" href="/desktop-scrollbars.css?v=20261120-01">
-  <link rel="stylesheet" href="admin.css?v=20261217-01">
+  <link rel="stylesheet" href="admin.css?v=20261218-01">
   <link rel="stylesheet" href="../date-time-picker.css?v=20260910-12">
 </head>
 <body>
@@ -27,6 +27,11 @@
   <main>
     <section id="accessPanel" class="access-panel"><h1>Admin Console</h1><p id="authStatus" role="status" aria-live="polite">Sign in with the administrator Google account.</p></section>
     <div id="adminWorkspace" hidden>
+      <nav class="admin-nav" aria-label="Admin pages">
+        <a id="overviewNav" href="#overview">Overview</a>
+        <a id="usageNav" href="#usage">Usage</a>
+      </nav>
+      <div id="adminOverview">
       <section class="editor ferdium-editor">
         <div>
           <h2>Ferdium sign-in</h2>
@@ -56,10 +61,39 @@
       <section class="audit"><div class="section-heading"><div><h2>Audit log</h2><p>The latest 100 administrative changes.</p></div><button id="refreshData" type="button">Refresh</button></div><div id="auditEntries" class="audit-entries"></div></section>
       <section class="editor release-admin-editor"><div><h2>Global Drop Calendar</h2><p>Publish a drop event to every collector.</p></div><form id="globalReleaseForm"><input id="globalReleaseId" type="hidden"><label>Name<input id="globalReleaseName" required maxlength="140" autocomplete="off"></label><label>Website name<input id="globalReleaseSite" maxlength="100" autocomplete="off"></label><label class="notes">Website URL<input id="globalReleaseUrl" type="text" inputmode="url" autocomplete="url" placeholder="example.com"></label><label>Date and time<input id="globalReleaseTime" type="datetime-local" required></label><label>Time zone<select id="globalReleaseZone" required></select></label><label class="notes">Notes<textarea id="globalReleaseNotes" rows="3" maxlength="1500"></textarea></label><div class="release-admin-actions"><button type="button" id="cancelGlobalRelease">Clear</button><button id="saveGlobalRelease" type="submit">Publish drop</button></div><p id="globalReleaseStatus" role="status" aria-live="polite"></p></form></section>
       <section class="directory"><div class="section-heading"><div><h2>Published drops</h2><p>Events visible in every user's Drop Calendar.</p></div></div><div id="globalReleaseList" class="global-release-list"></div><p id="emptyGlobalReleases" hidden>No global drops published.</p></section>
+      </div>
+      <section id="usagePage" hidden>
+        <div class="summary">
+          <article><span>Signed-in accounts</span><strong id="usageTotal">—</strong></article>
+          <article><span>Created a spreadsheet</span><strong id="usageCreated">—</strong></article>
+          <article><span>Linked an existing spreadsheet</span><strong id="usageLinked">—</strong></article>
+        </div>
+        <div class="directory">
+          <div class="section-heading">
+            <div><h2>Usage</h2><p>Last seen shows the latest recorded sign-in or app session in your local time. Older connections may have an unknown origin.</p></div>
+            <button type="button" id="refreshUsage">Refresh</button>
+          </div>
+          <div class="usage-filters">
+            <input id="usageSearch" type="search" aria-label="Search email" placeholder="Search email" autocomplete="off">
+            <select id="usageFilter" aria-label="Spreadsheet activity">
+              <option value="">All accounts</option>
+              <option value="created">Created a spreadsheet</option>
+              <option value="linked">Linked an existing spreadsheet</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Signed-in accounts">
+              <thead><tr><th>Email</th><th>Last seen</th><th>Spreadsheet status</th><th>Last created</th><th>Last linked</th></tr></thead>
+              <tbody id="usageRows"></tbody>
+            </table>
+          </div>
+          <p id="usageMessage" role="status"></p>
+        </div>
+      </section>
     </div>
   </main>
   <script src="../date-time-format.js?v=20260908-15"></script>
-  <script type="module" src="admin.js?v=20261211-06"></script>
+  <script type="module" src="admin.js?v=20261218-01"></script>
   <script type="module" src="../date-time-picker.js?v=20260918-1"></script>
 </body>
 </html>

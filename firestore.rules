@@ -28,6 +28,37 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // A small usage projection keeps private user settings out of the admin directory.
+    match /spreadsheetUsage/{userId} {
+      function owner() {
+        return signedIn() && request.auth.uid == userId && request.auth.token.email_verified == true;
+      }
+      function validStatus() {
+        return request.resource.data.status in ['created', 'linked', 'unknown', 'none']
+          && request.resource.data.updatedAt == request.time;
+      }
+      function allowedChanges(fields) {
+        return fields.hasOnly(['status', 'updatedAt', 'lastCreatedAt', 'lastLinkedAt'])
+          && (!fields.hasAny(['lastCreatedAt']) || (request.resource.data.status == 'created'
+            && request.resource.data.lastCreatedAt == request.time))
+          && (!fields.hasAny(['lastLinkedAt']) || (request.resource.data.status == 'linked'
+            && request.resource.data.lastLinkedAt == request.time));
+      }
+      allow list: if isAdmin();
+      allow get: if owner() || isAdmin();
+      allow create: if owner() && validStatus() && allowedChanges(request.resource.data.keys());
+      allow update: if owner() && validStatus()
+        && allowedChanges(request.resource.data.diff(resource.data).affectedKeys());
+
+      match /origins/{sheetKey} {
+        allow get: if owner();
+        allow create: if owner() && sheetKey.matches('^[a-f0-9]{64}$')
+          && request.resource.data.keys().hasOnly(['kind', 'recordedAt'])
+          && request.resource.data.kind in ['created', 'linked']
+          && request.resource.data.recordedAt == request.time;
+      }
+    }
+
     match /premiumEntitlements/{userId} {
       allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
       allow list, create, update: if isAdmin();

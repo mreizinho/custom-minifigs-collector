@@ -32,6 +32,7 @@ const productionFiles = [
   'demo-catalogue.js',
   'assets/demo',
   'firebase-sync.js',
+  'spreadsheet-usage.js',
   'collector-auth.js',
   'ferdium-access.js',
   'sign-in',
